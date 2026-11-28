@@ -50,6 +50,8 @@ type Actions = {
 }
 
 const commandsFor = (act: { current: Actions }): CommandDefinition[] => [
+  // The viewer's own Full screen is Sidepage's Focus: only the pages, and the way out.
+  { id: 'view:fullscreen', label: 'Full screen', icon: 'fullscreen', run: () => { window.dispatchEvent(new Event('sidepage:focus')) } },
   { id: 'sidepage:quote', label: 'Quote', icon: 'quote', run: () => act.current.quote() },
   { id: 'sidepage:look-up', label: 'Look up', icon: 'book', run: () => act.current.lookUp() },
   { id: 'sidepage:translate', label: 'Translate', icon: 'translate', run: () => act.current.translate() },

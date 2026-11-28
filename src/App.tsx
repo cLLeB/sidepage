@@ -379,6 +379,12 @@ export default function App() {
 
   // Focus: nothing on screen but the page and the notes. Escape, or the corner button, brings the bars back.
   const [focus, setFocus] = useState(false)
+  // A reader's own Full screen button (the PDF viewer has one) means Focus.
+  useEffect(() => {
+    const enter = () => setFocus(on => !on)
+    window.addEventListener('sidepage:focus', enter)
+    return () => window.removeEventListener('sidepage:focus', enter)
+  }, [])
   // Reading two books side by side, full screen (see readSideBySide).
   const [reading, setReading] = useState(false)
   const [autoUpdate, setAutoUpdate] = usePref('auto-update', true)
