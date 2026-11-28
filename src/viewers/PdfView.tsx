@@ -12,7 +12,7 @@ import { PacerBar, usePacer, type PacerHost } from './Pacer'
 import { PictureCardMaker, addPictureCards } from '../notes/PictureCards'
 import { KNOWN, QuestionsMenu, RecapCard, StudySheet, usePageMarks, type Sheet } from './PageStudy'
 import { SelectionSheet, type Selected } from './SelectionTools'
-import { BookmarksMenu, HIGHLIGHT_COLOURS, HighlightsMenu } from './ReaderMenus'
+import { BookmarksMenu, HIGHLIGHT_COLOURS } from './ReaderMenus'
 import { openReader, readText } from '../lib/ocr'
 import { readableText } from '../lib/insight'
 import { planToday, loadHighlights, saveHighlights, setProgress, useBookmarks, saveCover, type Highlight } from '../lib/reading'
@@ -68,7 +68,15 @@ const commandsFor = (act: { current: Actions }): CommandDefinition[] => [
   { id: 'sidepage:clip-cards', label: 'Picture cards', icon: 'squares', run: () => act.current.clip('cards') },
 ] as CommandDefinition[]
 
-const layoutOfViewer = (layout: Layout) => {
+// While reading, the viewer's bar floats over the pages and fades once nothing moves, and comes back at a touch or
+// when the pointer moves (Sidepage's own top bar is already above it). In Focus there are no bars at all: the
+// pages, the clock and the way out of Focus.
+const layoutOfViewer = (focus: boolean) => (layout: Layout) => {
+  if (focus) {
+    for (const bar of ['main', 'pager']) { try { layout.removeBar(bar) } catch { /* not there */ } }
+  } else {
+    layout.place('main', { float: 'top', hideWhenIdle: true })
+  }
   layout.add({ custom: 'sidepage-start' }, { to: 'main', section: 'start' }).add({ custom: 'sidepage' }, { to: 'main', section: 'end' })
   for (const id of ['sidepage:quote', 'sidepage:look-up', 'sidepage:translate', 'sidepage:ask', 'sidepage:text-more']) layout.add(id, { to: 'selection' })
   layout.addMenu('sidepage-text', [['sidepage:explained', 'sidepage:uses', 'sidepage:question'], ['sidepage:cloze', 'sidepage:plot', 'sidepage:units', 'sidepage:cite']])
@@ -574,6 +582,18 @@ export default function PdfView({ file }: { file: File }) {
   }
 
   const viewerTheme = useMemo(() => themeOf(theme), [theme])
+  // Focus (the app's own full screen): the viewer is set up again without its bars.
+  const [focus, setFocus] = useState(false)
+  useEffect(() => {
+    const app = wrap.current?.closest('.app')
+    if (!app) return
+    const look = () => setFocus(app.classList.contains('focus'))
+    look()
+    const watch = new MutationObserver(look)
+    watch.observe(app, { attributes: true, attributeFilter: ['class'] })
+    return () => watch.disconnect()
+  }, [src])
+  const layout = useMemo(() => layoutOfViewer(focus), [focus])
 
   return (
     <div className="viewer embed-viewer" ref={wrap}
@@ -589,11 +609,12 @@ export default function PdfView({ file }: { file: File }) {
     >
       {src && (
         <PDFViewer
+          key={focus ? 'focus' : 'reading'}
           src={src}
           theme={viewerTheme}
           commands={commands}
           icons={ICONS}
-          layout={layoutOfViewer}
+          layout={layout}
           features={{ snapshots: true }}
           locale={uiLanguage()}
           onReady={onReady}
@@ -615,10 +636,7 @@ export default function PdfView({ file }: { file: File }) {
               {voice.speaking && <Tool quiet icon={voice.paused ? Play : Pause} label={voice.paused ? 'Resume reading' : 'Pause reading'} on={voice.paused} onClick={voice.paused ? voice.resume : voice.pause} />}
               {voice.speaking && <Tool quiet icon={Square} label="Stop reading" on onClick={readAloud} />}
               <BookmarksMenu marks={bookmarks} here={{ place: `page=${page}`, label: `Page ${page}` }} onGo={place => go(pageOf(place))} />
-              <HighlightsMenu marks={highlights} notebook={notebook} onHighlight={() => void viewerRef.current?.commands.execute('selection:highlight')} onGo={place => go(pageOf(place))}
-                onChange={(place, change) => saveMarks(marks.current.map(mark => (mark.cfi === place ? { ...mark, ...change } : mark)))}
-                onRemove={place => saveMarks(marks.current.filter(mark => mark.cfi !== place))} />
-              <QuestionsMenu book={file.name} marks={studied} onGo={place => go(pageOf(place))} />
+              {studied.questions.some(q => !q.answered) && <QuestionsMenu book={file.name} marks={studied} onGo={place => go(pageOf(place))} />}
               <Menu quiet icon={Ellipsis} label="Sidepage" hint="Reading aids, taking from the page, study marks" wide>
                 <p className="menu-head">Reading</p>
                 <div className="menu-tiles">
