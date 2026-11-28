@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as pdfjs from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { PDFViewer, ToolbarItem, type Layout, type Viewer, type CommandDefinition } from '@embedpdf/viewer-react'
-import { BookOpen, ChevronsDown, Ellipsis, Gauge, ListTree, Pause, Play, Pointer, ScanText, Square, TextQuote, Volume2, WrapText, Crop, Table2, SquareDashed } from 'lucide-react'
+import { BookOpen, ChevronsDown, Sparkles, Gauge, ListTree, Pause, Play, Pointer, ScanText, Square, TextQuote, Volume2, WrapText, Crop, Table2, SquareDashed } from 'lucide-react'
 import FlipBook from './FlipBook'
 import Reflow from './Reflow'
 import PageMap from './PageMap'
@@ -73,16 +73,17 @@ const commandsFor = (act: { current: Actions }): CommandDefinition[] => [
 // While reading, the viewer's bar floats over the pages and fades once nothing moves, and comes back at a touch or
 // when the pointer moves (Sidepage's own top bar is already above it). In Focus there are no bars at all: the
 // pages, the clock and the way out of Focus.
-const layoutOfViewer = (focus: boolean) => (layout: Layout) => {
-  if (focus) {
-    for (const bar of ['main', 'pager']) { try { layout.removeBar(bar) } catch { /* not there */ } }
-  } else {
-    layout.place('main', { float: 'top', hideWhenIdle: true })
+const layoutOfViewer = (focus: boolean) => (base: Layout): Layout => {
+  // Each change gives back a new layout: it is kept, change after change.
+  let layout = base
+  if (focus) layout = layout.removeBar(['main', 'pager'])
+  else {
+    layout = layout.place('main', { float: 'top', hideWhenIdle: true })
+    layout = layout.add({ custom: 'sidepage-start' }, { to: 'main', section: 'start' }).add({ custom: 'sidepage' }, { to: 'main', section: 'end' })
   }
-  layout.add({ custom: 'sidepage-start' }, { to: 'main', section: 'start' }).add({ custom: 'sidepage' }, { to: 'main', section: 'end' })
-  for (const id of ['sidepage:quote', 'sidepage:look-up', 'sidepage:translate', 'sidepage:ask', 'sidepage:text-more']) layout.add(id, { to: 'selection' })
-  layout.addMenu('sidepage-text', [['sidepage:explained', 'sidepage:uses', 'sidepage:question'], ['sidepage:cloze', 'sidepage:plot', 'sidepage:units', 'sidepage:cite']])
-  for (const id of ['sidepage:clip', 'sidepage:clip-words', 'sidepage:clip-table', 'sidepage:clip-cards']) layout.add(id, { to: 'snapshot' })
+  for (const id of ['sidepage:quote', 'sidepage:look-up', 'sidepage:translate', 'sidepage:ask', 'sidepage:text-more']) layout = layout.add(id, { to: 'selection' })
+  layout = layout.addMenu('sidepage-text', [['sidepage:explained', 'sidepage:uses', 'sidepage:question'], ['sidepage:cloze', 'sidepage:plot', 'sidepage:units', 'sidepage:cite']])
+  for (const id of ['sidepage:clip', 'sidepage:clip-words', 'sidepage:clip-table', 'sidepage:clip-cards']) layout = layout.add(id, { to: 'snapshot' })
   return layout
 }
 
@@ -587,14 +588,14 @@ export default function PdfView({ file }: { file: File }) {
   // Focus (the app's own full screen): the viewer is set up again without its bars.
   const [focus, setFocus] = useState(false)
   useEffect(() => {
-    const app = wrap.current?.closest('.app')
+    const app = wrap.current?.closest('.app') ?? document.querySelector('.app')
     if (!app) return
     const look = () => setFocus(app.classList.contains('focus'))
     look()
     const watch = new MutationObserver(look)
     watch.observe(app, { attributes: true, attributeFilter: ['class'] })
     return () => watch.disconnect()
-  }, [src])
+  }, [])
   const layout = useMemo(() => layoutOfViewer(focus), [focus])
 
   return (
@@ -639,7 +640,7 @@ export default function PdfView({ file }: { file: File }) {
               {voice.speaking && <Tool quiet icon={Square} label="Stop reading" on onClick={readAloud} />}
               <BookmarksMenu marks={bookmarks} here={{ place: `page=${page}`, label: `Page ${page}` }} onGo={place => go(pageOf(place))} />
               {studied.questions.some(q => !q.answered) && <QuestionsMenu book={file.name} marks={studied} onGo={place => go(pageOf(place))} />}
-              <Menu quiet icon={Ellipsis} label="Sidepage" hint="Reading aids, taking from the page, study marks" wide>
+              <Menu quiet icon={Sparkles} label="Sidepage" hint="Reading aids, taking from the page, study marks" wide>
                 <p className="menu-head">Reading</p>
                 <div className="menu-tiles">
                   <Tool icon={BookOpen} label="Like paper" hint="Turn pages like paper" onClick={() => { rememberFlip(true); setMode('flip') }} />
