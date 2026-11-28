@@ -554,18 +554,19 @@ export default function PdfView({ file }: { file: File }) {
     const view = stageRect()
     const outer = wrap.current?.getBoundingClientRect()
     if (!view || !outer) return null
-    const place = (r: DOMRect) => ({ left: r.left - outer.left, top: r.top - outer.top, width: r.width, height: r.height })
+    // Laid out from the corner of the pages' area; the sheet is that area, so nothing spills over the bars. (A CSS
+    // clip on it would keep the dark shading from seeing the pages it shades.)
+    const place = (r: DOMRect) => ({ left: r.left - view.left, top: r.top - view.top, width: r.width, height: r.height })
     const parts: React.ReactNode[] = []
     const stage = viewerRef.current?.tryGet('stage')
-    if (theme !== 'light' && stage) {
+    // Dark pages: the page pictures themselves are darkened inside the viewer (see the style put into it below); here,
+    // the photos and drawings on them are turned back to their own colours.
+    if (theme === 'dark' && stage) {
       for (const number of visiblePages()) {
-        const size = sizes.current.get(number)
-        const whole = size && toScreen(number, { x: 0, y: 0, w: size.w, h: size.h })
-        if (!whole) continue
-        // The pictures are left out of the shading, so they keep their colours.
-        const holes = (picturesNow.current.get(number) ?? []).map(p => toScreen(number, p)).filter((r): r is DOMRect => !!r)
-        const path = [`M0 0H${whole.width}V${whole.height}H0Z`, ...holes.map(h => `M${h.left - whole.left} ${h.top - whole.top}h${h.width}v${h.height}h${-h.width}Z`)].join(' ')
-        parts.push(<div key={`t${number}`} className="pdf-tint" style={{ ...place(whole), backdropFilter: pageFilter(theme), WebkitBackdropFilter: pageFilter(theme), clipPath: `path(evenodd, '${path}')` }} />)
+        for (const [i, picture] of (picturesNow.current.get(number) ?? []).entries()) {
+          const r = toScreen(number, picture)
+          if (r) parts.push(<div key={`p${number}-${i}`} className="pdf-picture" style={{ ...place(r), backdropFilter: pageFilter('dark'), WebkitBackdropFilter: pageFilter('dark') }} />)
+        }
       }
     }
     for (const mark of highlights) {
@@ -580,11 +581,23 @@ export default function PdfView({ file }: { file: File }) {
     }
     if (speaking) speaking.strips.forEach((s, i) => { const r = toScreen(speaking.page, s); if (r) parts.push(<div key={`s${i}`} className="pdf-speaking" style={place(r)} />) })
     if (pacer.word) { const r = toScreen(pacer.word.page, { x: pacer.word.x - 2, y: pacer.word.y - 2, w: pacer.word.w + 4, h: pacer.word.h + 4 }); if (r) parts.push(<div key="pacer" className="pacer-mark" style={place(r)} />) }
-    const clip = place(view)
-    return <div className="pdf-over" style={{ clipPath: `inset(${clip.top}px ${outer.width - clip.left - clip.width}px ${outer.height - clip.top - clip.height}px ${clip.left}px)` }}>{parts}</div>
+    return <div className="pdf-over" style={{ left: view.left - outer.left, top: view.top - outer.top, width: view.width, height: view.height }}>{parts}</div>
   }
 
   const viewerTheme = useMemo(() => themeOf(theme), [theme])
+  // The pages' own pictures take the theme's shading (dark or sepia), inside the viewer's sealed box.
+  useEffect(() => {
+    const host = wrap.current?.querySelector('[data-epdf-wrapped]') as HTMLElement | null
+    if (!host) return
+    host.style.setProperty('--sidepage-page-filter', theme === 'light' ? 'none' : pageFilter(theme))
+    const root = host.shadowRoot
+    if (root && !root.querySelector('style[data-sidepage]')) {
+      const style = document.createElement('style')
+      style.dataset.sidepage = ''
+      style.textContent = 'img[draggable="false"][src^="blob:"] { filter: var(--sidepage-page-filter, none); }'
+      root.appendChild(style)
+    }
+  })
   // Focus (the app's own full screen): the viewer is set up again without its bars.
   const [focus, setFocus] = useState(false)
   useEffect(() => {
