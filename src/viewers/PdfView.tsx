@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as pdfjs from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { PDFViewer, ToolbarItem, type Layout, type Viewer, type CommandDefinition } from '@embedpdf/viewer-react'
+import { PDFViewer, type Layout, type Viewer, type CommandDefinition } from '@embedpdf/viewer-react'
 import { BookOpen, ChevronsDown, Sparkles, Gauge, ListTree, Pause, Play, Pointer, ScanText, Square, TextQuote, Volume2, WrapText, Crop, Table2, SquareDashed } from 'lucide-react'
 import FlipBook from './FlipBook'
 import Reflow from './Reflow'
@@ -10,9 +10,9 @@ import LectureChip from './LectureChip'
 import { usePeek } from './Peek'
 import { PacerBar, usePacer, type PacerHost } from './Pacer'
 import { PictureCardMaker, addPictureCards } from '../notes/PictureCards'
-import { KNOWN, QuestionsMenu, RecapCard, StudySheet, usePageMarks, type Sheet } from './PageStudy'
+import { KNOWN, RecapCard, StudySheet, usePageMarks, type Sheet } from './PageStudy'
 import { SelectionSheet, type Selected } from './SelectionTools'
-import { BookmarksMenu, HIGHLIGHT_COLOURS } from './ReaderMenus'
+import { HIGHLIGHT_COLOURS } from './ReaderMenus'
 import { openReader, readText } from '../lib/ocr'
 import { readableText } from '../lib/insight'
 import { planToday, loadHighlights, saveHighlights, setProgress, useBookmarks, saveCover, type Highlight } from '../lib/reading'
@@ -42,14 +42,21 @@ const ICONS = {
   quote: ['M17 5H3', 'M21 12H8', 'M21 19H8', 'M3 12v7'],
   translate: ['m5 8 6 6', 'm4 14 6-6 2-3', 'M2 5h12', 'M7 2h1', 'm22 22-5-10-5 10', 'M14 18h6'],
   table: ['M12 3v18', 'M3 3h18v18H3z', 'M3 9h18', 'M3 15h18'],
+  sparkles: ['M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z', 'M20 3v4', 'M22 5h-4', 'M4 17v2', 'M5 18H3'],
+  bookmark: ['m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z'],
 }
 
 type Actions = {
   quote(): void; lookUp(): void; translate(): void; ask(): void; more(kind: string): void
   clip(kind: 'picture' | 'words' | 'table' | 'cards'): void
+  bookmark(): void
 }
 
 const commandsFor = (act: { current: Actions }): CommandDefinition[] => [
+  // Sidepage's own buttons on the viewer's bar, made as the viewer's own so it sizes them and folds them into its
+  // "More" menu like any other when the bar is short of room.
+  { id: 'sidepage:menu', label: 'Sidepage', icon: 'sparkles', run: () => { window.dispatchEvent(new Event('sidepage:pdf-menu')) } },
+  { id: 'sidepage:bookmark', label: 'Bookmark this page', icon: 'bookmark', active: ({ appState }: { appState: { bookmarked?: boolean } }) => !!appState?.bookmarked, run: () => act.current.bookmark() },
   // One full screen only: Sidepage's Focus (only the pages, and the way out). The viewer's own is hidden.
   { id: 'view:fullscreen', label: 'Full screen', icon: 'fullscreen', visible: () => false, run: () => { window.dispatchEvent(new Event('sidepage:focus')) } },
   { id: 'sidepage:quote', label: 'Quote', icon: 'quote', run: () => act.current.quote() },
@@ -79,7 +86,7 @@ const layoutOfViewer = (focus: boolean) => (base: Layout): Layout => {
   if (focus) layout = layout.removeBar(['main', 'pager'])
   else {
     layout = layout.place('main', { float: 'top', hideWhenIdle: true })
-    layout = layout.add({ custom: 'sidepage-start' }, { to: 'main', section: 'start' }).add({ custom: 'sidepage' }, { to: 'main', section: 'end' })
+    layout = layout.add('sidepage:bookmark', { to: 'main', section: 'end' }).add('sidepage:menu', { to: 'main', section: 'end' })
   }
   for (const id of ['sidepage:quote', 'sidepage:look-up', 'sidepage:translate', 'sidepage:ask', 'sidepage:text-more']) layout = layout.add(id, { to: 'selection' })
   layout = layout.addMenu('sidepage-text', [['sidepage:explained', 'sidepage:uses', 'sidepage:question'], ['sidepage:cloze', 'sidepage:plot', 'sidepage:units', 'sidepage:cite']])
@@ -287,6 +294,7 @@ export default function PdfView({ file }: { file: File }) {
   const [cardImage, setCardImage] = useState<{ image: string; page: number } | null>(null)
   const act = useRef<Actions>(null as unknown as Actions)
   act.current = {
+    bookmark: () => bookmarks.toggle({ place: `page=${page}`, label: `Page ${page}` }),
     quote: () => void selected().then(found => {
       if (!found) return
       void viewerRef.current?.commands.execute('selection:highlight')
@@ -634,26 +642,34 @@ export default function PdfView({ file }: { file: File }) {
           features={{ snapshots: true }}
           locale={uiLanguage()}
           onReady={onReady}
+          appState={{ bookmarked: bookmarks.has(`page=${page}`) }}
           style={{ height: '100%', width: '100%' }}
         >
-          <ToolbarItem id="sidepage-start">
-            <span className="embed-chips">
-              {cameFrom > 0 && cameFrom !== page && <button className="viewer-pos" title="Return to the page you were on" onClick={() => go(cameFrom)}>↩ p. {cameFrom}</button>}
-              {scanned && !scanning && <button className="viewer-pos plan-pill" title="Its pages are pictures. Read their words once so the book can be searched, summed up and quizzed on." onClick={() => void readScan()}>Scanned: make it searchable</button>}
-              {scanning && <button className="viewer-pos" title="Stop reading the pages" onClick={() => { stopScan.current = true }}>Reading pages {scanning.done} / {scanning.total} · stop</button>}
-              <LectureChip book={file.name} place={`page=${page}`} />
-              {plan && <span className={page >= goalPage ? 'viewer-pos plan-pill done' : 'viewer-pos plan-pill'} title="Today's mark in your reading plan">{page >= goalPage ? 'Today’s reading done' : `Today: to p. ${goalPage}`}</span>}
-              {busy && <span className="viewer-pos">{busy}</span>}
-            </span>
-          </ToolbarItem>
-          <ToolbarItem id="sidepage">
-            <span className="embed-tools">
-              {drift > 0 && <Tool quiet icon={ChevronsDown} label="Stop scrolling" on onClick={() => setDrift(0)} />}
-              {voice.speaking && <Tool quiet icon={voice.paused ? Play : Pause} label={voice.paused ? 'Resume reading' : 'Pause reading'} on={voice.paused} onClick={voice.paused ? voice.resume : voice.pause} />}
-              {voice.speaking && <Tool quiet icon={Square} label="Stop reading" on onClick={readAloud} />}
-              <BookmarksMenu marks={bookmarks} here={{ place: `page=${page}`, label: `Page ${page}` }} onGo={place => go(pageOf(place))} />
-              {studied.questions.some(q => !q.answered) && <QuestionsMenu book={file.name} marks={studied} onGo={place => go(pageOf(place))} />}
-              <Menu quiet icon={Sparkles} label="Sidepage" hint="Reading aids, taking from the page, study marks" wide>
+        </PDFViewer>
+      )}
+      {overlay()}
+      {/* What is going on, only when something is: a way back, today's plan, a scanned book, reading aloud. */}
+      <div className="embed-status">
+        {cameFrom > 0 && cameFrom !== page && <button className="viewer-pos" title="Return to the page you were on" onClick={() => go(cameFrom)}>↩ p. {cameFrom}</button>}
+        {scanned && !scanning && <button className="viewer-pos plan-pill" title="Its pages are pictures. Read their words once so the book can be searched, summed up and quizzed on." onClick={() => void readScan()}>Scanned: make it searchable</button>}
+        {scanning && <button className="viewer-pos" title="Stop reading the pages" onClick={() => { stopScan.current = true }}>Reading pages {scanning.done} / {scanning.total} · stop</button>}
+        <LectureChip book={file.name} place={`page=${page}`} />
+        {plan && <span className={page >= goalPage ? 'viewer-pos plan-pill done' : 'viewer-pos plan-pill'} title="Today's mark in your reading plan">{page >= goalPage ? 'Today’s reading done' : `Today: to p. ${goalPage}`}</span>}
+        {busy && <span className="viewer-pos">{busy}</span>}
+        {drift > 0 && <Tool quiet icon={ChevronsDown} label="Stop scrolling" on onClick={() => setDrift(0)} />}
+        {voice.speaking && <Tool quiet icon={voice.paused ? Play : Pause} label={voice.paused ? 'Resume reading' : 'Pause reading'} on={voice.paused} onClick={voice.paused ? voice.resume : voice.pause} />}
+        {voice.speaking && <Tool quiet icon={Square} label="Stop reading" on onClick={readAloud} />}
+      </div>
+      <div className="embed-menu-anchor">
+              <Menu quiet icon={Sparkles} label="Sidepage" hint="Reading aids, taking from the page, study marks" opener="sidepage:pdf-menu" wide>
+                {bookmarks.list.length > 0 && <>
+                  <p className="menu-head">Bookmarks</p>
+                  {bookmarks.list.map(mark => <button key={mark.place} className="menu-item" onClick={() => go(pageOf(mark.place))}>{mark.label}</button>)}
+                </>}
+                {studied.questions.some(q => !q.answered) && <>
+                  <p className="menu-head">Open questions</p>
+                  {studied.questions.filter(q => !q.answered).map((q, i) => <button key={i} className="menu-item" onClick={() => go(pageOf(q.place))}><b>{q.question}</b></button>)}
+                </>}
                 <p className="menu-head">Reading</p>
                 <div className="menu-tiles">
                   <Tool icon={BookOpen} label="Like paper" hint="Turn pages like paper" onClick={() => { rememberFlip(true); setMode('flip') }} />
@@ -694,11 +710,7 @@ export default function PdfView({ file }: { file: File }) {
                 </div>
                 <p className="menu-note small">Select words on the page for more: quote, look up, translate, ask AI, and more under ⋯.</p>
               </Menu>
-            </span>
-          </ToolbarItem>
-        </PDFViewer>
-      )}
-      {overlay()}
+      </div>
       {peek.view}
       <PacerBar pacer={pacer} />
       {count > 0 && !flowing && mode === 'scroll' && (
