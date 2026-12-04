@@ -59,7 +59,9 @@ export default function WebView({ file }: { file: File }) {
       const r = el.getBoundingClientRect()
       // Shown only when the tab is in front and nothing of Sidepage's lies over any of it.
       const points = [[r.left + 4, r.top + 4], [r.right - 4, r.top + 4], [r.left + r.width / 2, r.top + r.height / 2], [r.left + 4, r.bottom - 4], [r.right - 4, r.bottom - 4]]
-      const free = r.width > 20 && r.height > 20 && points.every(([x, y]) => { const top = document.elementFromPoint(x, y); return !!top && el.contains(top) })
+      // The clear sheet behind an open menu (it only catches the click that closes the menu) does not count.
+      const topAt = (x: number, y: number) => document.elementsFromPoint(x, y).find(node => !node.classList.contains('menu-backdrop'))
+      const free = r.width > 20 && r.height > 20 && points.every(([x, y]) => { const top = topAt(x, y); return !!top && el.contains(top) })
       const shown = free && !reader
       const now = shown ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}` : 'hidden'
       if (now === last) return

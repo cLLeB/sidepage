@@ -2,6 +2,8 @@
 // window exactly over its tab's area, moved and resized with the tab, hidden when the tab is not in front or when a
 // menu of Sidepage's opens over it. The page runs as it does in a browser; it cannot reach Sidepage (it is given
 // none of the app's commands). A link it opens in a new window comes back as another Sidepage tab.
+// The commands are async: run on the main thread (as a plain command is on Windows), making a web view waits on that
+// same thread and the whole app freezes.
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Url, WebviewBuilder, WebviewUrl};
 use tauri::webview::NewWindowResponse;
 
@@ -10,7 +12,7 @@ fn bounds(x: f64, y: f64, w: f64, h: f64) -> tauri::Rect {
 }
 
 #[tauri::command]
-pub fn web_open(app: AppHandle, label: String, url: String, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+pub async fn web_open(app: AppHandle, label: String, url: String, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
   let parsed = Url::parse(&url).map_err(|e| format!("{e}"))?;
   if !matches!(parsed.scheme(), "http" | "https") { return Err("only web pages".into()) }
   if let Some(open) = app.get_webview(&label) {
@@ -32,7 +34,7 @@ pub fn web_open(app: AppHandle, label: String, url: String, x: f64, y: f64, w: f
 }
 
 #[tauri::command]
-pub fn web_place(app: AppHandle, label: String, x: f64, y: f64, w: f64, h: f64, shown: bool) -> Result<(), String> {
+pub async fn web_place(app: AppHandle, label: String, x: f64, y: f64, w: f64, h: f64, shown: bool) -> Result<(), String> {
   let Some(view) = app.get_webview(&label) else { return Ok(()) };
   if shown {
     view.set_bounds(bounds(x, y, w, h)).map_err(|e| e.to_string())?;
@@ -43,7 +45,7 @@ pub fn web_place(app: AppHandle, label: String, x: f64, y: f64, w: f64, h: f64, 
 }
 
 #[tauri::command]
-pub fn web_go(app: AppHandle, label: String, to: String) -> Result<(), String> {
+pub async fn web_go(app: AppHandle, label: String, to: String) -> Result<(), String> {
   let Some(view) = app.get_webview(&label) else { return Ok(()) };
   match to.as_str() {
     "back" => view.eval("history.back()"),
@@ -58,7 +60,7 @@ pub fn web_go(app: AppHandle, label: String, to: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn web_close(app: AppHandle, label: String) -> Result<(), String> {
+pub async fn web_close(app: AppHandle, label: String) -> Result<(), String> {
   if let Some(view) = app.get_webview(&label) { view.close().map_err(|e| e.to_string())?; }
   Ok(())
 }
