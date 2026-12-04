@@ -1284,11 +1284,15 @@ export const FRENCH: Record<string, string> = {
   "The page as the site shows it": "La page telle que le site la montre",
   "Only the article, in your text size, with highlights and quotes": "L’article seul, à votre taille de texte, avec surlignages et citations",
   "No article could be read from this page. Open it in your browser.": "Aucun article n’a pu être lu sur cette page. Ouvrez-la dans votre navigateur.",
+  // ── Web tabs 2 ──
+  "Fetching the file…": "Récupération du fichier…",
+  "That file could not be fetched. Open it in your browser.": "Ce fichier n’a pas pu être récupéré. Ouvrez-le dans votre navigateur.",
 }
 
 // Text with a number or a name in it, by pattern.
 const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green: 'vert', Blue: 'bleu', Grey: 'gris', Yellow: 'jaune', Pink: 'rose' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^(.+) is in your Downloads folder\.$/, name => `${name} est dans votre dossier Téléchargements.`],
   [/^(.+) is copied\. Paste it \((.+)\) into WhatsApp, an email or a chat to send it\.$/, (name, keys) => `${name} est copié. Collez-le (${keys}) dans WhatsApp, un e-mail ou une discussion pour l’envoyer.`],
   [/^Not understood: (.+)$/, 'Pas compris : $1'],
   [/^Bars: (.+) · Lines: (.+)$/, 'Barres : $1 · Lignes : $2'],

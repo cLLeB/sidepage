@@ -5,7 +5,34 @@
 // The commands are async: run on the main thread (as a plain command is on Windows), making a web view waits on that
 // same thread and the whole app freezes.
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Url, WebviewBuilder, WebviewUrl};
-use tauri::webview::NewWindowResponse;
+use tauri::webview::{DownloadEvent, NewWindowResponse};
+
+// Put into every page of a web tab: Escape, and a small button in the corner, always bring a video or anything
+// else shown full screen back to the tab (inside an app, a page's own way out is not always there).
+const PAGE_SCRIPT: &str = r#"(() => {
+  const leave = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}) }
+  addEventListener('keydown', e => { if (e.key === 'Escape' && document.fullscreenElement) { e.preventDefault(); leave() } }, true)
+  let button = null
+  document.addEventListener('fullscreenchange', () => {
+    const shown = document.fullscreenElement
+    if (!shown) { if (button) button.remove(); return }
+    if (!button) {
+      button = document.createElement('button')
+      button.title = 'Leave full screen (Esc)'
+      button.setAttribute('aria-label', 'Leave full screen')
+      button.textContent = '✕'
+      button.style.cssText = 'position:fixed;top:14px;right:14px;z-index:2147483647;width:38px;height:38px;border-radius:19px;border:0;background:rgba(0,0,0,.5);color:#fff;font:17px/38px system-ui,sans-serif;cursor:pointer;opacity:.75'
+      button.addEventListener('click', e => { e.stopPropagation(); leave() }, true)
+    }
+    shown.appendChild(button)
+  }, true)
+})()"#;
+
+// The files a web tab can hand to Sidepage as books rather than leave in the downloads.
+fn is_book(url: &Url) -> bool {
+  let path = url.path().to_ascii_lowercase();
+  [".pdf", ".epub", ".djvu", ".docx", ".pptx", ".mobi", ".azw3", ".fb2", ".cbz"].iter().any(|ending| path.ends_with(ending))
+}
 
 fn bounds(x: f64, y: f64, w: f64, h: f64) -> tauri::Rect {
   tauri::Rect { position: LogicalPosition::new(x, y).into(), size: LogicalSize::new(w.max(1.0), h.max(1.0)).into() }
@@ -20,17 +47,83 @@ pub async fn web_open(app: AppHandle, label: String, url: String, x: f64, y: f64
     return open.show().map_err(|e| e.to_string());
   }
   let window = app.get_window("main").ok_or("no window")?;
-  let (opens, loads, titles) = (app.clone(), app.clone(), app.clone());
+  let (opens, loads, titles, books, saves) = (app.clone(), app.clone(), app.clone(), app.clone(), app.clone());
   let (on_load, on_title) = (label.clone(), label.clone());
+  let downloads = app.path().download_dir().ok();
   let builder = WebviewBuilder::new(&label, WebviewUrl::External(parsed))
+    .initialization_script(PAGE_SCRIPT)
+    // A link to a PDF or an e-book opens it as a book in Sidepage instead.
+    .on_navigation(move |url| {
+      if is_book(url) { let _ = books.emit("web-book", url.to_string()); return false }
+      true
+    })
+    // Anything else downloaded goes to the Downloads folder; Sidepage says so, and opens it if it can.
+    .on_download(move |_view, event| {
+      match event {
+        DownloadEvent::Requested { url, destination } => {
+          if let Some(folder) = &downloads {
+            let name = destination.file_name().map(|n| n.to_owned()).or_else(|| url.path_segments().and_then(|mut s| s.next_back()).map(|n| n.into())).unwrap_or_else(|| "download".into());
+            *destination = folder.join(name);
+          }
+        }
+        DownloadEvent::Finished { path, success, .. } => {
+          if let (true, Some(path)) = (success, path) { let _ = saves.emit("web-download", path.to_string_lossy().to_string()); }
+        }
+        _ => {}
+      }
+      true
+    })
     .on_new_window(move |url, _| {
       if matches!(url.scheme(), "http" | "https") { let _ = opens.emit("open-web", url.to_string()); }
       NewWindowResponse::Deny
     })
-    .on_page_load(move |_view, payload| { let _ = loads.emit("web-page", (on_load.clone(), payload.url().to_string())); })
+    .on_page_load(move |view, payload| {
+      let _ = loads.emit("web-page", (on_load.clone(), payload.url().to_string()));
+      // A PDF whose address does not say so (arxiv.org/pdf/…) opens as a book too, and the tab goes back.
+      if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+        let (tells, url, back) = (loads.clone(), payload.url().to_string(), view.clone());
+        let _ = view.eval_with_callback("document.contentType", move |kind| {
+          if kind.contains("application/pdf") {
+            let _ = tells.emit("web-book", url.clone());
+            let _ = back.eval("history.length > 1 && history.back()");
+          }
+        });
+      }
+    })
     .on_document_title_changed(move |_view, title| { let _ = titles.emit("web-title", (on_title.clone(), title)); });
-  window.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w.max(1.0), h.max(1.0))).map_err(|e| e.to_string())?;
+  let view = window.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w.max(1.0), h.max(1.0))).map_err(|e| e.to_string())?;
+  // A video gone full screen fills the whole Sidepage window, as in a browser; Sidepage is told, to give it room.
+  #[cfg(windows)]
+  {
+    let (tells, which) = (app.clone(), label.clone());
+    let _ = view.with_webview(move |webview| unsafe {
+      if let Ok(core) = webview.controller().CoreWebView2() {
+        let tells = tells.clone();
+        let which = which.clone();
+        let handler = webview2_com::ContainsFullScreenElementChangedEventHandler::create(Box::new(move |sender, _| {
+          let mut full = windows::core::BOOL(0);
+          if let Some(sender) = sender { let _ = sender.ContainsFullScreenElement(&mut full); }
+          let _ = tells.emit("web-fullscreen", (which.clone(), full.as_bool()));
+          Ok(())
+        }));
+        let mut token = 0i64;
+        let _ = core.add_ContainsFullScreenElementChanged(&handler, &mut token);
+      }
+    });
+  }
   Ok(())
+}
+
+// The words of the page a tab shows now, as the reader sees them: what Ask AI reads, straight from the tab.
+#[tauri::command]
+pub async fn web_text(app: AppHandle, label: String) -> Result<String, String> {
+  let Some(view) = app.get_webview(&label) else { return Err("no such tab".into()) };
+  let (tx, rx) = std::sync::mpsc::channel::<String>();
+  view.eval_with_callback("JSON.stringify({ title: document.title, url: location.href, text: document.body ? document.body.innerText : '' })", move |answer| { let _ = tx.send(answer); })
+    .map_err(|e| e.to_string())?;
+  tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(std::time::Duration::from_secs(8)))
+    .await.map_err(|e| e.to_string())?
+    .map_err(|_| "the page did not answer".to_string())
 }
 
 #[tauri::command]
@@ -51,6 +144,7 @@ pub async fn web_go(app: AppHandle, label: String, to: String) -> Result<(), Str
     "back" => view.eval("history.back()"),
     "forward" => view.eval("history.forward()"),
     "reload" => view.eval("location.reload()"),
+    "leave-fullscreen" => view.eval("document.fullscreenElement && document.exitFullscreen()"),
     address => {
       let parsed = Url::parse(address).map_err(|e| format!("{e}"))?;
       if !matches!(parsed.scheme(), "http" | "https") { return Err("only web pages".into()) }

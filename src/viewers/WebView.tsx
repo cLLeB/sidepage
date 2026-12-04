@@ -4,6 +4,7 @@ import MarkdownBody from './MarkdownBody'
 import { Tool } from '../ui'
 import { openLink } from '../lib/links'
 import { keepWords } from '../lib/library'
+import { setLiveText } from '../lib/liveText'
 import { isTauri, isMobile, openOutside, tellPlace } from '../lib/platform'
 
 // A page on the web as a tab beside the books (a .web file: its address on the first line, then the page's article
@@ -25,6 +26,8 @@ export default function WebView({ file }: { file: File }) {
   const host = useRef<HTMLDivElement>(null)
   const label = useRef(`web${Math.random().toString(36).slice(2, 10)}`)
   const opened = useRef(false)
+  // A video (or anything) gone full screen in the page fills the whole window until Escape or its corner button.
+  const full = useRef(false)
 
   // The file: the address, then the article. Its words are kept for search, the guide and Ask AI.
   useEffect(() => {
@@ -56,12 +59,12 @@ export default function WebView({ file }: { file: File }) {
       frame = requestAnimationFrame(place)
       const el = host.current
       if (!invoke || !el) return
-      const r = el.getBoundingClientRect()
+      const r = full.current ? new DOMRect(0, 0, window.innerWidth, window.innerHeight) : el.getBoundingClientRect()
       // Shown only when the tab is in front and nothing of Sidepage's lies over any of it.
       const points = [[r.left + 4, r.top + 4], [r.right - 4, r.top + 4], [r.left + r.width / 2, r.top + r.height / 2], [r.left + 4, r.bottom - 4], [r.right - 4, r.bottom - 4]]
       // The clear sheet behind an open menu (it only catches the click that closes the menu) does not count.
       const topAt = (x: number, y: number) => document.elementsFromPoint(x, y).find(node => !node.classList.contains('menu-backdrop'))
-      const free = r.width > 20 && r.height > 20 && points.every(([x, y]) => { const top = topAt(x, y); return !!top && el.contains(top) })
+      const free = full.current || r.width > 20 && r.height > 20 && points.every(([x, y]) => { const top = topAt(x, y); return !!top && el.contains(top) })
       const shown = free && !reader
       const now = shown ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}` : 'hidden'
       if (now === last) return
@@ -78,6 +81,35 @@ export default function WebView({ file }: { file: File }) {
     return () => cancelAnimationFrame(frame)
   }, [url, reader])
   useEffect(() => () => { if (live) void import('@tauri-apps/api/core').then(({ invoke }) => invoke('web_close', { label: label.current })) }, [])
+  useEffect(() => {
+    if (!live) return
+    let stop = () => {}
+    void import('@tauri-apps/api/event').then(({ listen }) => listen<[string, boolean]>('web-fullscreen', event => {
+      if (event.payload[0] === label.current) full.current = event.payload[1]
+    })).then(off => { stop = off })
+    // Escape pressed while Sidepage itself has the keys still brings the page back from full screen.
+    const keys = (e: KeyboardEvent) => { if (e.key === 'Escape' && full.current) void import('@tauri-apps/api/core').then(({ invoke }) => invoke('web_go', { label: label.current, to: 'leave-fullscreen' })) }
+    window.addEventListener('keydown', keys, true)
+    return () => { stop(); window.removeEventListener('keydown', keys, true) }
+  }, [])
+
+  // Ask AI, the guide and search read the page as it is now, straight from the tab (not from a copy made before).
+  useEffect(() => {
+    if (!live) return
+    return setLiveText(file.name, async () => {
+      if (!opened.current || reader) return article
+      const { invoke } = await import('@tauri-apps/api/core')
+      const answer = await invoke<string>('web_text', { label: label.current })
+      let page: unknown = JSON.parse(answer)
+      if (typeof page === 'string') page = JSON.parse(page)
+      const { title, url: where, text } = page as { title: string; url: string; text: string }
+      return text.trim() ? `# ${title}
+
+${where}
+
+${text}` : article
+    })
+  }, [file, article, reader])
 
   // A new page in the tab: its address shows, and its article is read in for search and Ask AI.
   useEffect(() => {

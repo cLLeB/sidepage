@@ -34,7 +34,10 @@ window.addEventListener('contextmenu', e => {
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0) return
     const link = e.composedPath().find((node): node is HTMLAnchorElement => node instanceof HTMLAnchorElement && !!node.href)
-    if (!link || !isWeb(link.getAttribute('href') ?? link.href)) return
+    if (!link) return
+    // An email address or another app's link goes to that app.
+    if (isTauri && /^(mailto|tel|sms):/i.test(link.href)) { e.preventDefault(); void import('./lib/platform').then(({ openOutside }) => openOutside(link.href)); return }
+    if (!isWeb(link.getAttribute('href') ?? link.href)) return
     const writing = link.closest('[contenteditable="true"]')
     if (writing && !(e.ctrlKey || e.metaKey)) return
     e.preventDefault()

@@ -134,6 +134,7 @@ const sessionKeyOf = (book: string) => written.get(book)
 export const systemPrompt = (book: string, fromOtherDevice = false) => [
   ...(fromOtherDevice ? ['The reader is asking from their phone or tablet; the notes they wrote there are in notes-other-device.md.'] : []),
   `You are the reading companion inside Sidepage, a reader's app. The reader has "${book}" open beside you.`,
+  ...(/\.web$/i.test(book) ? ['It is a web page open in a tab: book.md holds its words exactly as the tab shows them now, its address under the title. For anything the words leave out (a linked page, a video\'s transcript), fetch the address yourself.'] : []),
   'Its full text is in book.md in the current folder, with a heading for each page (p. 12) or part. Their own notes are in notes.md.',
   'Answer from the book first and say which pages you used, like (p. 12). For a long book, search it with Grep before reading.',
   'When book.md has little or no text (a scan, pictures, a comic), read the file itself if it is here (book.pdf, book.png and so on). A picture of the page the reader is looking at, this-page.png, counts only when their question says it was just taken.',

@@ -348,13 +348,45 @@ export default function App() {
   }
   // A web link clicked anywhere opens as a tab (see lib/links.ts and main.tsx); the desktop app's web view sends the
   // same for any page that asks for a window of its own.
+  const openFileNow = useRef<(file: File) => unknown>(() => {})
   const readWebPageNow = useRef(readWebPage)
   readWebPageNow.current = readWebPage
   useEffect(() => {
     const open = (e: Event) => { void readWebPageNow.current((e as CustomEvent<string>).detail) }
     window.addEventListener('sidepage:open-web', open)
     let stop = () => {}
-    if (isTauriApp) void import('@tauri-apps/api/event').then(({ listen }) => listen<string>('open-web', event => { void readWebPageNow.current(event.payload) })).then(off => { stop = off })
+    if (isTauriApp) void import('@tauri-apps/api/event').then(async ({ listen }) => {
+      const offs = [
+        await listen<string>('open-web', event => { void readWebPageNow.current(event.payload) }),
+        // A link in a web tab to a PDF or an e-book: fetched and opened as a book.
+        await listen<string>('web-book', event => { void (async () => {
+          const url = event.payload
+          setNotice('Fetching the file…')
+          try {
+            const { webFetch } = await import('./lib/net')
+            const answer = await webFetch(url)
+            if (!answer.ok) throw new Error(String(answer.status))
+            let name = decodeURIComponent(new URL(url).pathname.split('/').pop() || 'download')
+            name = name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'download'
+            if (/application\/pdf/i.test(answer.headers.get('content-type') ?? '') && !/\.pdf$/i.test(name)) name += '.pdf'
+            setNotice('')
+            void openFileNow.current(new File([await answer.blob()], name))
+          } catch {
+            setNotice('That file could not be fetched. Open it in your browser.')
+          }
+        })() }),
+        // Anything a web tab downloads lands in Downloads; what Sidepage can read is opened too.
+        await listen<string>('web-download', event => { void (async () => {
+          const path = event.payload
+          const name = path.replace(/^.*[\\/]/, '')
+          if (!viewerFor(name)) return setNotice(`${name} is in your Downloads folder.`)
+          const { invoke } = await import('@tauri-apps/api/core')
+          const bytes = await invoke<ArrayBuffer>('read_path', { path })
+          void openFileNow.current(new File([bytes], name))
+        })() }),
+      ]
+      stop = () => offs.forEach(off => off())
+    })
     return () => { window.removeEventListener('sidepage:open-web', open); stop() }
   }, [])
   const [sitting, setSitting] = useState<Sitting | null>(null)
@@ -619,6 +651,7 @@ export default function App() {
     await shelve(book)
     setBooks(await shelf())
   }, [openBook])
+  openFileNow.current = openFile
 
   useEffect(() => { void shelf().then(setBooks) }, [])
 

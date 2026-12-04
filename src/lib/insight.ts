@@ -115,6 +115,18 @@ function withoutLicence(stretches: Stretch[]): Stretch[] {
   return out.length ? out : stretches
 }
 export async function stretchesOf(book: string): Promise<Stretch[]> {
+  // Something open live (a web page in a tab) is read as it is now, straight from where it is shown.
+  const { liveTextOf, partsOf } = await import('./liveText')
+  const live = liveTextOf(book)
+  if (live) {
+    const text = await live().catch(() => '')
+    if (text.trim()) {
+      const parts = partsOf(text)
+      cache.set(book, parts)
+      void import('./library').then(({ keepWords }) => keepWords(book, parts))
+      return parts
+    }
+  }
   if (!cache.has(book)) {
     const { get } = await import('idb-keyval')
     const found = (await get<Stretch[]>(`text:${book}`)) ?? []

@@ -129,7 +129,7 @@ fn list_folder(path: String, kinds: Vec<String>) -> Result<Vec<Entry>, String> {
 // The AI commands exist on computers only: a phone cannot start other programs.
 #[cfg(desktop)]
 fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
-  tauri::generate_handler![take_opened, read_path, list_folder, share_file, copy_file, ai::ai_tools, ai::ai_start, ai::ai_stop, web::web_open, web::web_place, web::web_go, web::web_close]
+  tauri::generate_handler![take_opened, read_path, list_folder, share_file, copy_file, ai::ai_tools, ai::ai_start, ai::ai_stop, web::web_open, web::web_place, web::web_go, web::web_close, web::web_text]
 }
 #[cfg(mobile)]
 fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
@@ -163,7 +163,9 @@ pub fn run() {
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_http::init())
-    .plugin(tauri_plugin_opener::init())
+    // The opener's own click catcher is left out: it is put into every web view, the web tabs' pages too, where it
+    // swallowed every link meant for a new tab. Sidepage's window sends its links itself (see src/main.tsx).
+    .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
     .invoke_handler(handlers())
     .setup(|_app| {
       // A pinch on a Windows touchpad or touch screen would otherwise magnify the whole window (the web view's own
