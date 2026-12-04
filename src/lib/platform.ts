@@ -18,7 +18,7 @@ export const PICTURE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', '
 
 export const BOOK_EXTENSIONS = [
   'pdf', 'epub', 'mobi', 'azw', 'azw3', 'kf8', 'fb2', 'fbz', 'cbz', 'cbr', 'cb7', 'cbt', 'djvu', 'djv',
-  'docx', 'doc', 'rtf', 'odt', 'pptx', 'ppt', 'pps', 'sidepage', 'zip', 'txt', 'md', 'markdown', 'html', 'htm',
+  'docx', 'doc', 'rtf', 'odt', 'pptx', 'ppt', 'pps', 'sidepage', 'zip', 'txt', 'md', 'markdown', 'html', 'htm', 'web',
   ...PICTURE_EXTENSIONS,
 ]
 

@@ -1745,3 +1745,9 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 @media (max-width: 700px) { .markdown-host .markdown-body { padding: 18px 16px 48px; } }
 .markdown-host .markdown-body pre { border-radius: 8px; }
 .markdown-host .markdown-body img { border-radius: 6px; }
+
+/* A web page as a tab (viewers/WebView.tsx): an address bar, and the page laid over .web-host. */
+.web-viewer .web-host { position: relative; flex: 1; min-height: 0; overflow: auto; background: var(--panel); }
+.web-bar { gap: 2px; }
+.web-address { flex: 1; min-width: 120px; display: flex; align-items: center; gap: 8px; margin: 0 6px; padding: 0 12px; height: 34px; border-radius: 17px; background: var(--bg); color: var(--muted); }
+.web-address input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; outline: none; }

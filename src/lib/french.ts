@@ -1275,6 +1275,15 @@ export const FRENCH: Record<string, string> = {
   "Select words on the page for more: quote, look up, translate, ask AI, and more under ⋯.": "Sélectionnez des mots sur la page pour plus : citer, chercher, traduire, demander à l’IA, et plus sous ⋯.",
   // ── Links ──
   "Open in your browser": "Ouvrir dans votre navigateur",
+  // ── Web tabs ──
+  "Forward": "Suivant",
+  "Reload": "Recharger",
+  "Web address": "Adresse web",
+  "Reader view": "Mode lecture",
+  "The page": "La page",
+  "The page as the site shows it": "La page telle que le site la montre",
+  "Only the article, in your text size, with highlights and quotes": "L’article seul, à votre taille de texte, avec surlignages et citations",
+  "No article could be read from this page. Open it in your browser.": "Aucun article n’a pu être lu sur cette page. Ouvrez-la dans votre navigateur.",
 }
 
 // Text with a number or a name in it, by pattern.

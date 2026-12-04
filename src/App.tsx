@@ -49,6 +49,7 @@ const OfficeView = lazy(() => import('./viewers/OfficeView'))
 const DjvuView = lazy(() => import('./viewers/DjvuView'))
 const PptView = lazy(() => import('./viewers/PptView'))
 const TextView = lazy(() => import('./viewers/TextView'))
+const WebView = lazy(() => import('./viewers/WebView'))
 const ImageView = lazy(() => import('./viewers/ImageView'))
 const WrittenNote = lazy(() => import('./notes/WrittenNote'))
 const CanvasNote = lazy(() => import('./notes/CanvasNote'))
@@ -77,6 +78,7 @@ function viewerFor(name: string) {
   if (['pptx', 'ppt', 'pps'].includes(ext)) return PptView
   if (ext === 'djvu' || ext === 'djv') return DjvuView
   if (['txt', 'md', 'markdown', 'html', 'htm'].includes(ext)) return TextView
+  if (ext === 'web') return WebView
   return null
 }
 
@@ -326,9 +328,20 @@ export default function App() {
     setAsking({ address, busy: true, problem: '' })
     try {
       const { articleFrom } = await import('./lib/webpage')
-      const article = await articleFrom(address)
+      const { webFile } = await import('./viewers/WebView')
+      const url = new URL(/^https?:\/\//i.test(address.trim()) ? address.trim() : `https://${address.trim()}`).href
+      // On a computer the page opens live in a tab of its own, its article read in beside for search and Ask AI
+      // (a page with no article to read still opens). On a phone, the article.
+      if (isTauriApp && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        const article = await articleFrom(url).catch(() => null)
+        const text = article ? await article.text() : ''
+        setAsking(null)
+        void openFile(webFile(url, article ? article.name.replace(/\.md$/, '') : new URL(url).hostname, text))
+        return
+      }
+      const article = await articleFrom(url)
       setAsking(null)
-      void openFile(article)
+      void openFile(webFile(url, article.name.replace(/\.md$/, ''), await article.text()))
     } catch (error) {
       setAsking({ address, busy: false, problem: isTauriApp ? String((error as Error)?.message ?? error) : 'In the browser version, most sites do not let other pages read them. The installed app can.' })
     }

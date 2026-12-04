@@ -1,5 +1,7 @@
 #[cfg(desktop)]
 mod ai;
+#[cfg(desktop)]
+mod web;
 use std::sync::Mutex;
 #[cfg(desktop)]
 use tauri::{Emitter, Manager};
@@ -127,7 +129,7 @@ fn list_folder(path: String, kinds: Vec<String>) -> Result<Vec<Entry>, String> {
 // The AI commands exist on computers only: a phone cannot start other programs.
 #[cfg(desktop)]
 fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
-  tauri::generate_handler![take_opened, read_path, list_folder, share_file, copy_file, ai::ai_tools, ai::ai_start, ai::ai_stop]
+  tauri::generate_handler![take_opened, read_path, list_folder, share_file, copy_file, ai::ai_tools, ai::ai_start, ai::ai_stop, web::web_open, web::web_place, web::web_go, web::web_close]
 }
 #[cfg(mobile)]
 fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
