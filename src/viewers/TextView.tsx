@@ -7,11 +7,12 @@ import { TextQuote } from 'lucide-react'
 import { HighlightsMenu, TextMenu } from './ReaderMenus'
 import { useTextHighlights } from './TextHighlights'
 import { Tool } from '../ui'
-import { Crepe } from '@milkdown/crepe'
+import MarkdownBody from './MarkdownBody'
+import { openLink } from '../lib/links'
 import { baseName, extensionOf, sendQuote } from '../lib/platform'
 import { keepWords } from '../lib/library'
 
-// Plain text, Markdown (rendered read-only by Milkdown) and HTML (in a sandboxed frame).
+// Plain text, Markdown (shown as GitHub shows it, see MarkdownBody.tsx) and HTML (in a sandboxed frame).
 export default function TextView({ file }: { file: File }) {
   const host = useRef<HTMLDivElement>(null)
   const [text, setText] = useState<string | null>(null)
@@ -64,13 +65,11 @@ export default function TextView({ file }: { file: File }) {
     return () => { cancelled = true }
   }, [file])
 
+  // The Markdown is laid out once its text is in; highlights and the reader's typeface are put on it after.
   useEffect(() => {
-    if (!isMarkdown || text === null || !host.current) return
-    const crepe = new Crepe({ root: host.current, defaultValue: text })
-    crepe.setReadonly(true)
-    const made = crepe.create()
-    void made.then(() => setReady(true))
-    return () => { made.then(() => crepe.destroy()) }
+    if (!isMarkdown || text === null) return
+    const timer = setTimeout(() => setReady(true), 60)
+    return () => clearTimeout(timer)
   }, [isMarkdown, text])
 
   const quote = () => {
@@ -89,7 +88,7 @@ export default function TextView({ file }: { file: File }) {
       {isHtml
         ? <iframe className="viewer-body html-frame" sandbox="allow-same-origin" srcDoc={text ?? ''} title={file.name} onLoad={e => framed(e.currentTarget)} />
         : isMarkdown
-          ? <div ref={host} className="viewer-body text-host" />
+          ? <div ref={host} className="viewer-body text-host markdown-host">{text !== null && <MarkdownBody text={text} onLink={openLink} />}</div>
           : <pre ref={pre} className="viewer-body text-host plain-text">{text}</pre>}
     </div>
   )

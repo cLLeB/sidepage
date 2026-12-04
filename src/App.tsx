@@ -333,6 +333,17 @@ export default function App() {
       setAsking({ address, busy: false, problem: isTauriApp ? String((error as Error)?.message ?? error) : 'In the browser version, most sites do not let other pages read them. The installed app can.' })
     }
   }
+  // A web link clicked anywhere opens as a tab (see lib/links.ts and main.tsx); the desktop app's web view sends the
+  // same for any page that asks for a window of its own.
+  const readWebPageNow = useRef(readWebPage)
+  readWebPageNow.current = readWebPage
+  useEffect(() => {
+    const open = (e: Event) => { void readWebPageNow.current((e as CustomEvent<string>).detail) }
+    window.addEventListener('sidepage:open-web', open)
+    let stop = () => {}
+    if (isTauriApp) void import('@tauri-apps/api/event').then(({ listen }) => listen<string>('open-web', event => { void readWebPageNow.current(event.payload) })).then(off => { stop = off })
+    return () => { window.removeEventListener('sidepage:open-web', open); stop() }
+  }, [])
   const [sitting, setSitting] = useState<Sitting | null>(null)
   const [accent, setAccent] = usePref<Accent>('accent', 'graphite')
   const [warmth, setWarmth] = usePref('warmth', 0)
@@ -1143,6 +1154,7 @@ export default function App() {
             {asking.problem && <p className="menu-note">{asking.problem}</p>}
             <div className="lookup-actions">
               <button type="button" className="soft" onClick={() => setAsking(null)}>Cancel</button>
+              {asking.problem && asking.address.trim() && <button type="button" className="soft" onClick={() => { void openOutside(/^https?:\/\//i.test(asking.address.trim()) ? asking.address.trim() : `https://${asking.address.trim()}`); setAsking(null) }}>Open in your browser</button>}
               <button className="primary" disabled={asking.busy || !asking.address.trim()}>{asking.busy ? 'Fetching the article…' : 'Read it'}</button>
             </div>
           </form>

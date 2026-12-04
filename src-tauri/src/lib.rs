@@ -168,7 +168,8 @@ pub fn run() {
       // pinch zoom) and cut its edges off: Sidepage zooms the page under the fingers itself (see src/lib/pinch.ts).
       #[cfg(windows)]
       if let Some(window) = _app.get_webview_window("main") {
-        let _ = window.with_webview(|webview| unsafe {
+        let app = _app.handle().clone();
+        let _ = window.with_webview(move |webview| unsafe {
           use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings5;
           use windows::core::Interface;
           if let Ok(core) = webview.controller().CoreWebView2() {
@@ -198,6 +199,23 @@ pub fn run() {
               let mut token = 0i64;
               let _ = core.add_ContextMenuRequested(&handler, &mut token);
             }
+            // A page asking for a window of its own (a link meant for a new tab) would get a bare browser window
+            // beside Sidepage. It opens as one of Sidepage's own tabs instead (see src/lib/links.ts).
+            let app = app.clone();
+            let opener = webview2_com::NewWindowRequestedEventHandler::create(Box::new(move |_sender, args| {
+              let Some(args) = args else { return Ok(()) };
+              let mut uri = windows::core::PWSTR::null();
+              args.Uri(&mut uri)?;
+              let uri = webview2_com::take_pwstr(uri);
+              args.SetHandled(true)?;
+              if uri.starts_with("http://") || uri.starts_with("https://") {
+                use tauri::Emitter;
+                let _ = app.emit("open-web", uri);
+              }
+              Ok(())
+            }));
+            let mut token = 0i64;
+            let _ = core.add_NewWindowRequested(&opener, &mut token);
           }
         });
       }

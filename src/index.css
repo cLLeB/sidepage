@@ -1738,3 +1738,10 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .embed-menu-anchor { position: absolute; top: 8px; right: 8px; z-index: 7; }
 .embed-menu-anchor > .menu-anchor > .tool { opacity: 0; pointer-events: none; width: 1px; height: 1px; padding: 0; min-height: 0; overflow: hidden; }
 .embed-menu-anchor .menu { left: auto; right: 0; top: 48px; }
+
+/* Markdown, as GitHub shows it (viewers/MarkdownBody.tsx), on Sidepage's own paper. */
+.markdown-host { overflow: auto; }
+.markdown-host .markdown-body { box-sizing: border-box; max-width: 860px; margin: 0 auto; padding: 28px 32px 64px; background: transparent; font-size: inherit; }
+@media (max-width: 700px) { .markdown-host .markdown-body { padding: 18px 16px 48px; } }
+.markdown-host .markdown-body pre { border-radius: 8px; }
+.markdown-host .markdown-body img { border-radius: 6px; }

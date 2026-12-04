@@ -1273,6 +1273,8 @@ export const FRENCH: Record<string, string> = {
   "Draw a box round a table, then put it in your notes as a table you can edit": "Tracez un cadre autour d’un tableau, puis mettez-le dans vos notes, modifiable",
   "As a reference, in your text with this page": "Comme référence, dans votre texte avec cette page",
   "Select words on the page for more: quote, look up, translate, ask AI, and more under ⋯.": "Sélectionnez des mots sur la page pour plus : citer, chercher, traduire, demander à l’IA, et plus sous ⋯.",
+  // ── Links ──
+  "Open in your browser": "Ouvrir dans votre navigateur",
 }
 
 // Text with a number or a name in it, by pattern.
