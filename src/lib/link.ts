@@ -94,7 +94,16 @@ export async function startLink(code: string) {
     import('@trystero-p2p/nostr'), import('@trystero-p2p/torrent'), import('@trystero-p2p/mqtt').catch(() => null), import('./ai'),
   ])
   // Public STUN servers of more than one company, so the devices see their way out of most home and phone networks.
-  const rtcConfig = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }] }
+  // When no direct way can be found (a campus or office network that blocks it), the connection goes through a TURN
+  // relay (Metered's free plan, its own Sidepage credential): still encrypted end to end with the link's code.
+  // WebRTC tries every direct way first; the relay is the last resort.
+  const relay = { username: '548c00b5cd6e2a0bac68e466', credential: 'GDKVqykIQ/Xukl00' }
+  const rtcConfig = {
+    iceServers: [
+      { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' },
+      { urls: ['turn:global.relay.metered.ca:80', 'turn:global.relay.metered.ca:80?transport=tcp', 'turn:global.relay.metered.ca:443', 'turns:global.relay.metered.ca:443?transport=tcp'], ...relay },
+    ],
+  }
   const config = { appId: 'io.github.clleb.sidepage.link', password: tidy(code), rtcConfig }
   const name = `link-${tidy(code).slice(0, 5)}`
   const joins: (() => Room)[] = [
