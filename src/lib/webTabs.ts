@@ -10,6 +10,7 @@ type Android = {
   close(label: string): void
   text(label: string): void
   save(url: string, name: string, mime: string): boolean
+  fetch(url: string, name: string): void
 }
 const android = (window as unknown as { SidepageWeb?: Android }).SidepageWeb
 
@@ -23,6 +24,7 @@ export type WebNews =
   | { kind: 'download'; url: string; name: string; mime: string }
   | { kind: 'saved'; path: string }
   | { kind: 'text'; label: string; value: string }
+  | { kind: 'fetched'; url: string; path?: string; name?: string; mime?: string; error?: string }
 
 type Box = { left: number; top: number; width: number; height: number }
 // Android places views in the screen's own pixels.
@@ -63,6 +65,19 @@ export const webTab = {
     }
     for (let i = 0; i < 2 && typeof answer === 'string'; i++) { try { answer = JSON.parse(answer) } catch { return null } }
     return answer && typeof answer === 'object' ? answer as { title: string; url: string; text: string } : null
+  },
+  // A file a page links to, fetched as the page itself would (Android: with its cookies and browser's name, as many
+  // sites refuse anything else). Null where that is not how it is done (a computer), or when it failed.
+  async fetchFile(url: string, name = ''): Promise<File | null> {
+    if (!android) return null
+    const got = await new Promise<Extract<WebNews, { kind: 'fetched' }> | null>(resolve => {
+      const stop = hear(news => { if (news.kind === 'fetched' && news.url === url) { stop(); clearTimeout(timer); resolve(news) } })
+      const timer = setTimeout(() => { stop(); resolve(null) }, 120000)
+      android.fetch(url, name)
+    })
+    if (!got?.path) return null
+    const bytes = await invoke<ArrayBuffer>('read_path', { path: got.path })
+    return new File([bytes], got.name || name || 'download', { type: got.mime?.split(';')[0] ?? '' })
   },
   // A download the page started, kept in Downloads (Android: by its download manager).
   save(url: string, name: string, mime: string) { return android ? android.save(url, name, mime) : false },

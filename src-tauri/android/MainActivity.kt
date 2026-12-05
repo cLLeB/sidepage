@@ -121,7 +121,7 @@ class MainActivity : TauriActivity() {
     override fun handleOnBackPressed() { leaveFull(false) }
   }
   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-    if (fullView != null && event.keyCode == KeyEvent.KEYCODE_ESCAPE) {
+    if (fullView != null && (event.keyCode == KeyEvent.KEYCODE_ESCAPE || event.keyCode == KeyEvent.KEYCODE_BACK)) {
       if (event.action == KeyEvent.ACTION_UP) leaveFull(false)
       return true
     }
@@ -345,6 +345,7 @@ class MainActivity : TauriActivity() {
   private var fullView: View? = null
   private var fullBack: WebChromeClient.CustomViewCallback? = null
   private var fullClose: View? = null
+  private var pageAgent = ""
 
   private fun tellWeb(detail: String) {
     web?.post { web?.evaluateJavascript("window.dispatchEvent(new CustomEvent('sidepage:android-web', { detail: $detail }))", null) }
@@ -403,6 +404,7 @@ class MainActivity : TauriActivity() {
       mediaPlaybackRequiresUserGesture = false
       // Seen as the phone's Chrome: some sites (Google's sign-in among them) turn an app's web view away.
       userAgentString = userAgentString.replace("; wv", "").replace(Regex("Version/\\d+\\.\\d+ "), "")
+      pageAgent = userAgentString
     }
     CookieManager.getInstance().setAcceptThirdPartyCookies(page, true)
     page.webViewClient = object : WebViewClient() {
@@ -528,6 +530,40 @@ class MainActivity : TauriActivity() {
           tellWeb("{ kind: 'text', label: ${q(label)}, value: ${value ?: "''"} }")
         }
       }
+    }
+
+    // A file a page links to (a PDF, an e-book), fetched as the page itself would (its cookies, its browser's name:
+    // many sites turn anything else away) into the app's space, to open as a book. Answered as a 'fetched' message.
+    @JavascriptInterface
+    fun fetch(url: String, name: String) {
+      Thread {
+        val told = JSONObject().put("kind", "fetched").put("url", url)
+        try {
+          var address = url
+          var connection: HttpURLConnection
+          var hops = 0
+          while (true) {
+            connection = URL(address).openConnection() as HttpURLConnection
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 20000
+            connection.readTimeout = 30000
+            if (pageAgent.isNotBlank()) connection.setRequestProperty("User-Agent", pageAgent)
+            CookieManager.getInstance().getCookie(address)?.let { connection.setRequestProperty("Cookie", it) }
+            val code = connection.responseCode
+            if (code in 300..399 && hops++ < 8) { address = URL(URL(address), connection.getHeaderField("Location")).toString(); connection.disconnect(); continue }
+            if (code !in 200..299) throw Exception("The site answered $code.")
+            break
+          }
+          val called = name.ifBlank { URLUtil.guessFileName(address, connection.getHeaderField("Content-Disposition"), connection.contentType) }
+          val folder = File(cacheDir, "web").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+          val file = File(folder, called.replace(Regex("[\\\\/:*?\"<>|]"), "_"))
+          connection.inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
+          told.put("path", file.absolutePath).put("name", file.name).put("mime", connection.contentType ?: "")
+        } catch (e: Exception) {
+          told.put("error", e.message ?: "The file could not be fetched.")
+        }
+        tellWeb(told.toString())
+      }.start()
     }
 
     // A file kept in Downloads by Android's own download manager (with the site's cookies, as the page had them).

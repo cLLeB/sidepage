@@ -360,6 +360,15 @@ export default function App() {
     // A link to a PDF or an e-book in a web tab: fetched and opened as a book (kept in Downloads if that fails).
     const fetchBook = async (url: string, name = '', mime = '') => {
       setNotice('Fetching the file…')
+      const { webTab } = await import('./lib/webTabs')
+      const fetched = await webTab.fetchFile(url, name).catch(() => null)
+      if (fetched) {
+        let called = fetched.name
+        if (fetched.type === 'application/pdf' && !/\.pdf$/i.test(called)) called += '.pdf'
+        setNotice('')
+        void openFileNow.current(new File([fetched], called))
+        return
+      }
       try {
         const { webFetch } = await import('./lib/net')
         const answer = await webFetch(url)
@@ -370,7 +379,6 @@ export default function App() {
         setNotice('')
         void openFileNow.current(new File([await answer.blob()], name))
       } catch {
-        const { webTab } = await import('./lib/webTabs')
         if (name && webTab.save(url, name, mime)) setNotice(`${name} is being saved in your Downloads folder.`)
         else setNotice('That file could not be fetched. Open it in your browser.')
       }

@@ -60,10 +60,17 @@ export default function WebView({ file }: { file: File }) {
       if (!el) return
       const r = full.current ? new DOMRect(0, 0, window.innerWidth, window.innerHeight) : el.getBoundingClientRect()
       // Shown only when the tab is in front and nothing of Sidepage's lies over any of it.
-      const points = [[r.left + 4, r.top + 4], [r.right - 4, r.top + 4], [r.left + r.width / 2, r.top + r.height / 2], [r.left + 4, r.bottom - 4], [r.right - 4, r.bottom - 4]]
+      // (A grid of points: a menu narrower than the tab, in a corner, still counts.)
+      const points: number[][] = []
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) points.push([r.left + 4 + (r.width - 8) * i / 4, r.top + 4 + (r.height - 8) * j / 4])
       // The clear sheet behind an open menu (it only catches the click that closes the menu) does not count.
       const topAt = (x: number, y: number) => document.elementsFromPoint(x, y).find(node => !node.classList.contains('menu-backdrop'))
-      const free = full.current || r.width > 20 && r.height > 20 && points.every(([x, y]) => { const top = topAt(x, y); return !!top && el.contains(top) })
+      // An open menu (it comes with that sheet) over any of the tab, however small, counts too.
+      const menuOver = [...document.querySelectorAll('.menu-backdrop')].some(sheet => {
+        const m = sheet.nextElementSibling?.getBoundingClientRect()
+        return !!m && m.width > 0 && m.left < r.right && m.right > r.left && m.top < r.bottom && m.bottom > r.top
+      })
+      const free = full.current || !menuOver && r.width > 20 && r.height > 20 && points.every(([x, y]) => { const top = topAt(x, y); return !!top && el.contains(top) })
       const shown = free && !reader
       const now = shown ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}` : 'hidden'
       if (now === last) return
