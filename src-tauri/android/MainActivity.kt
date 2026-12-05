@@ -125,6 +125,14 @@ class MainActivity : TauriActivity() {
       if (event.action == KeyEvent.ACTION_UP) leaveFull(false)
       return true
     }
+    // Back on a web tab in front goes back a page, as in a browser, while there is one to go back to.
+    if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+      val page = pages.values.firstOrNull { it.visibility == View.VISIBLE && it.canGoBack() }
+      if (page != null) {
+        if (event.action == KeyEvent.ACTION_UP) page.goBack()
+        return true
+      }
+    }
     return super.dispatchKeyEvent(event)
   }
 

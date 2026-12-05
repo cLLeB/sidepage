@@ -602,7 +602,9 @@ export default function PdfView({ file }: { file: File }) {
     if (root && !root.querySelector('style[data-sidepage]')) {
       const style = document.createElement('style')
       style.dataset.sidepage = ''
-      style.textContent = 'img[draggable="false"][src^="blob:"] { filter: var(--sidepage-page-filter, none); }'
+      // The viewer marks each piece of a page "visible", which would show it through a tab hidden behind another
+      // (a web page's, a note's): pieces follow their tab instead.
+      style.textContent = 'img[draggable="false"][src^="blob:"] { filter: var(--sidepage-page-filter, none); } img[style*="visibility: visible"] { visibility: inherit !important; }'
       root.appendChild(style)
     }
   })
