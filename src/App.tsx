@@ -1201,7 +1201,7 @@ export default function App() {
         </>)}
       </header>
       {focus && <FocusClock />}
-      {focus && <button className="focus-exit" title="Show the toolbars again" aria-label="Leave focus" onClick={() => setFocus(false)}><Minimize2 size={18} aria-hidden /></button>}
+      {focus && <button className="focus-exit" title="Leave full screen (Esc)" aria-label="Leave full screen" onClick={() => setFocus(false)}><X size={20} aria-hidden /></button>}
       <Comfort />
       <Soundscape />
       {sitting && <SittingCard sitting={sitting} onClose={() => setSitting(null)} />}

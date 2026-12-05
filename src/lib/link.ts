@@ -37,13 +37,31 @@ export const useLink = () => useSyncExternalStore(listener => { listeners.add(li
 // Whether the other device is a computer that can run an AI app for this one.
 export const computerLinked = () => state.status === 'linked' && !!state.other?.computer && !canRunTools
 
-let room: Room | null = null
-let peer = ''
-let actions: {
+type Actions = {
   hello: MessageAction<Hello>; ask: MessageAction<AskMessage>; line: MessageAction<Line>; done: MessageAction<Done>
   stop: MessageAction<{ id: string }>; picture: MessageAction<ArrayBuffer>; book: MessageAction<ArrayBuffer>
-  at: MessageAction<{ book: string; place: string }>; want: MessageAction<{ book: string }>
-} | null = null
+  at: MessageAction<{ book: string; place: string }>; want: MessageAction<{ book: string }>; beat: MessageAction<number>
+}
+// The two devices look for each other on three networks at once (Nostr relays, BitTorrent trackers, MQTT brokers):
+// a network that is down or blocked where one of them is does not keep them apart. Each found way is a channel;
+// messages go by the channel in use, and any channel's messages are taken.
+type Channel = { room: Room; actions: Actions; peer: string; seen: number }
+// Relays and trackers checked to answer and to pass Trystero's messages (several of its defaults refuse them, limit
+// them or are gone); the first two carried other Trystero apps' messages when checked.
+const NOSTR_RELAYS = ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom', 'wss://relay.snort.social', 'wss://nostr.oxtr.dev', 'wss://relay.nostr.net', 'wss://offchain.pub', 'wss://relay.damus.io']
+const TRACKERS = ['wss://tracker.openwebtorrent.com', 'wss://tracker.webtorrent.dev']
+let channels: Channel[] = []
+let room: Room | null = null
+let peer = ''
+let actions: Actions | null = null
+let beating = 0
+// The channel in use: the one heard from most lately.
+const choose = () => {
+  const live = channels.filter(channel => channel.peer).sort((a, b) => b.seen - a.seen)[0]
+  actions = live?.actions ?? null
+  peer = live?.peer ?? ''
+  return live
+}
 let stopTelling: (() => void) | null = null
 type Waiting = { onLine(line: string): void; finish(result: { code: number | null; errors: string }): void; next: number; early: Map<number, string>; done?: Done }
 const waiting = new Map<string, Waiting>()
@@ -72,45 +90,85 @@ export async function startLink(code: string) {
   setPref('link-code', code)
   change({ code, status: 'waiting', other: null })
   waitingSince = Date.now()
-  const [{ joinRoom }, { installedTools }] = await Promise.all([import('trystero'), import('./ai')])
-  const joined = joinRoom({ appId: 'io.github.clleb.sidepage.link', password: tidy(code) }, `link-${tidy(code).slice(0, 5)}`)
-  room = joined
-  const made = {
-    hello: joined.makeAction<Hello>('hello'), ask: joined.makeAction<AskMessage>('ask'), line: joined.makeAction<Line>('line'),
-    done: joined.makeAction<Done>('done'), stop: joined.makeAction<{ id: string }>('stop'),
-    picture: joined.makeAction<ArrayBuffer>('picture'), book: joined.makeAction<ArrayBuffer>('book'),
-    at: joined.makeAction<{ book: string; place: string }>('at'), want: joined.makeAction<{ book: string }>('want'),
+  const [nostr, torrent, mqtt, { installedTools }] = await Promise.all([
+    import('@trystero-p2p/nostr'), import('@trystero-p2p/torrent'), import('@trystero-p2p/mqtt').catch(() => null), import('./ai'),
+  ])
+  // Public STUN servers of more than one company, so the devices see their way out of most home and phone networks.
+  const rtcConfig = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }] }
+  const config = { appId: 'io.github.clleb.sidepage.link', password: tidy(code), rtcConfig }
+  const name = `link-${tidy(code).slice(0, 5)}`
+  const joins: (() => Room)[] = [
+    () => nostr.joinRoom({ ...config, relayConfig: { urls: NOSTR_RELAYS, redundancy: NOSTR_RELAYS.length } }, name),
+    () => torrent.joinRoom({ ...config, relayConfig: { urls: TRACKERS, redundancy: TRACKERS.length } }, name),
+    ...(mqtt ? [() => mqtt.joinRoom({ ...config, relayConfig: { redundancy: 3 } }, name)] : []),
+  ]
+  const mine: Channel[] = []
+  for (const join of joins) {
+    let joined: Room
+    try { joined = join() } catch { continue }
+    const made: Actions = {
+      hello: joined.makeAction<Hello>('hello'), ask: joined.makeAction<AskMessage>('ask'), line: joined.makeAction<Line>('line'),
+      done: joined.makeAction<Done>('done'), stop: joined.makeAction<{ id: string }>('stop'),
+      picture: joined.makeAction<ArrayBuffer>('picture'), book: joined.makeAction<ArrayBuffer>('book'),
+      at: joined.makeAction<{ book: string; place: string }>('at'), want: joined.makeAction<{ book: string }>('want'),
+      beat: joined.makeAction<number>('beat'),
+    }
+    const channel: Channel = { room: joined, actions: made, peer: '', seen: 0 }
+    mine.push(channel)
+    wire(channel, code, installedTools)
   }
-  actions = made
-  joined.onPeerJoin = async id => {
-    peer = id
-    void made.hello.send({ device: device(), computer: canRunTools, tools: canRunTools ? await installedTools() : [] }, { target: id })
-  }
-  joined.onPeerLeave = id => {
-    if (id !== peer) return
-    peer = ''
-    change({ status: 'waiting', other: null })
-    waitingSince = Date.now()
-    for (const [, run] of waiting) run.finish({ code: 1, errors: 'The link to your computer was lost.' })
-    waiting.clear()
-    // Joined afresh, the two find each other again in seconds; left as it is, a dropped link often stays down.
-    setTimeout(() => { if (room === joined && state.status === 'waiting') void startLink(code) }, 3000)
-  }
-  made.hello.onMessage = (hello, { peerId }) => {
-    peer = peerId
-    change({ status: 'linked', other: hello })
-    const now = placeNow()
-    if (now) void made.at.send({ book: now.book, place: now.place }, { target: peerId })
-  }
-
-  // ── Carrying on from the other device: where each is reading, told to the other as pages turn ──
-  made.at.onMessage = ({ book, place }) => change({ away: { book: String(book), place: String(place), at: Date.now() } })
+  channels = mine
+  room = mine[0]?.room ?? null
   let telling = 0
   stopTelling?.()
   stopTelling = onPlace(now => {
     clearTimeout(telling)
-    telling = window.setTimeout(() => { if (peer) void made.at.send({ book: now.book, place: now.place }, { target: peer }) }, 1500)
+    telling = window.setTimeout(() => { if (peer && actions) void actions.at.send({ book: now.book, place: now.place }, { target: peer }) }, 1500)
   })
+  // A heartbeat on every channel: one gone quiet (a dropped connection says nothing) is let go of within seconds.
+  clearInterval(beating)
+  beating = window.setInterval(() => {
+    for (const channel of channels) {
+      if (!channel.peer) continue
+      if (Date.now() - channel.seen > 25000) lose(channel, code)
+      else void channel.actions.beat.send(Date.now(), { target: channel.peer })
+    }
+  }, 8000)
+}
+
+// A channel's other end gone: another channel takes over, or the link waits (and soon joins afresh).
+function lose(channel: Channel, code: string) {
+  if (!channel.peer) return
+  channel.peer = ''
+  if (choose()) return
+  change({ status: 'waiting', other: null })
+  waitingSince = Date.now()
+  for (const [, run] of waiting) run.finish({ code: 1, errors: 'The link to your computer was lost.' })
+  waiting.clear()
+  const these = channels
+  setTimeout(() => { if (channels === these && state.status === 'waiting') void startLink(code) }, 3000)
+}
+
+function wire(channel: Channel, code: string, installedTools: () => Promise<Tool[]>) {
+  const { room: joined, actions: made } = channel
+  const heard = (peerId: string) => { channel.peer = peerId; channel.seen = Date.now() }
+  joined.onPeerJoin = async id => {
+    heard(id)
+    void made.hello.send({ device: device(), computer: canRunTools, tools: canRunTools ? await installedTools() : [] }, { target: id })
+  }
+  joined.onPeerLeave = id => { if (id === channel.peer) lose(channel, code) }
+  made.beat.onMessage = (_, { peerId }) => heard(peerId)
+  made.hello.onMessage = (hello, { peerId }) => {
+    heard(peerId)
+    choose()
+    const first = state.status !== 'linked'
+    change({ status: 'linked', other: hello })
+    const now = placeNow()
+    if (first && now) void made.at.send({ book: now.book, place: now.place }, { target: peerId })
+  }
+
+  // ── Carrying on from the other device: where each is reading, told to the other as pages turn ──
+  made.at.onMessage = ({ book, place }) => change({ away: { book: String(book), place: String(place), at: Date.now() } })
   // The other device asks for a book it does not have: it is sent with its notes.
   made.want.onMessage = async ({ book }) => {
     const file = await fromShelf(String(book))
@@ -161,12 +219,13 @@ export async function startLink(code: string) {
 }
 
 export async function stopLink(keepCode = false) {
-  const leaving = room
-  room = null; actions = null; peer = ''
+  const leaving = channels
+  channels = []; room = null; actions = null; peer = ''
+  clearInterval(beating)
   stopTelling?.(); stopTelling = null
   if (!keepCode) setPref('link-code', '')
   change({ code: keepCode ? state.code : '', status: 'off', other: null, away: null })
-  await leaving?.leave().catch(() => {})
+  await Promise.all(leaving.map(channel => Promise.resolve(channel.room.leave()).catch(() => {})))
 }
 
 // Joins again, when the app starts, a link made earlier.

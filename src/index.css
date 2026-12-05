@@ -563,8 +563,8 @@ html, body { touch-action: pan-x pan-y; }
 .app.focus .dv-split-view-container.dv-vertical > .dv-view-container > .dv-view:not(:first-child) { border-left: 0; border-top: 1px solid var(--border); }
 .focus-exit {
   position: fixed; top: calc(5px + env(safe-area-inset-top)); right: 8px; z-index: 60;
-  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
-  background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); opacity: 0.55;
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); opacity: 0.85;
 }
 .focus-exit:hover { opacity: 1; }
 
