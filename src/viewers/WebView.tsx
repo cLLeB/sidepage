@@ -5,13 +5,14 @@ import { Tool } from '../ui'
 import { openLink } from '../lib/links'
 import { keepWords } from '../lib/library'
 import { setLiveText } from '../lib/liveText'
-import { isTauri, isMobile, openOutside, tellPlace } from '../lib/platform'
+import { openOutside, tellPlace } from '../lib/platform'
+import { liveWeb, webTab, hear } from '../lib/webTabs'
 
 // A page on the web as a tab beside the books (a .web file: its address on the first line, then the page's article
 // as Markdown, which is what search, the guide and Ask AI read). On a computer the tab is a real browser: a web view
-// of its own laid exactly over the tab (see src-tauri/src/web.rs), hidden whenever the tab is not in front or
-// something of Sidepage's (a menu, a dialog, a dragged tab) is over it. On a phone, and in Reader view, the article.
-const live = isTauri && !isMobile
+// of its own laid exactly over the tab (see lib/webTabs.ts), on a computer and on Android alike, hidden whenever the tab is not in front or
+// something of Sidepage's (a menu, a dialog, a dragged tab) is over it. In Reader view (and the web version), the article.
+const live = liveWeb
 
 export function webFile(url: string, title: string, article: string) {
   const name = (title || new URL(url).hostname).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120)
@@ -53,12 +54,10 @@ export default function WebView({ file }: { file: File }) {
   useEffect(() => {
     if (!live || !url) return
     let frame = 0, last = ''
-    let invoke: typeof import('@tauri-apps/api/core').invoke | null = null
-    void import('@tauri-apps/api/core').then(core => { invoke = core.invoke })
     const place = () => {
       frame = requestAnimationFrame(place)
       const el = host.current
-      if (!invoke || !el) return
+      if (!el) return
       const r = full.current ? new DOMRect(0, 0, window.innerWidth, window.innerHeight) : el.getBoundingClientRect()
       // Shown only when the tab is in front and nothing of Sidepage's lies over any of it.
       const points = [[r.left + 4, r.top + 4], [r.right - 4, r.top + 4], [r.left + r.width / 2, r.top + r.height / 2], [r.left + 4, r.bottom - 4], [r.right - 4, r.bottom - 4]]
@@ -72,23 +71,21 @@ export default function WebView({ file }: { file: File }) {
       if (!opened.current) {
         if (!shown) return
         opened.current = true
-        void invoke('web_open', { label: label.current, url, x: r.left, y: r.top, w: r.width, h: r.height }).catch(() => { opened.current = false; setReader(true) })
+        webTab.open(label.current, url, r).catch(() => { opened.current = false; setReader(true) })
         return
       }
-      void invoke('web_place', { label: label.current, x: r.left, y: r.top, w: r.width, h: r.height, shown })
+      webTab.place(label.current, r, shown)
     }
     frame = requestAnimationFrame(place)
     return () => cancelAnimationFrame(frame)
   }, [url, reader])
-  useEffect(() => () => { if (live) void import('@tauri-apps/api/core').then(({ invoke }) => invoke('web_close', { label: label.current })) }, [])
+  useEffect(() => () => { if (live) webTab.close(label.current) }, [])
   useEffect(() => {
     if (!live) return
-    let stop = () => {}
-    void import('@tauri-apps/api/event').then(({ listen }) => listen<[string, boolean]>('web-fullscreen', event => {
-      if (event.payload[0] === label.current) full.current = event.payload[1]
-    })).then(off => { stop = off })
+    // On a computer the page itself fills the window in full screen; on Android a screen of its own does.
+    const stop = hear(news => { if (news.kind === 'fullscreen' && news.label === label.current) full.current = news.on })
     // Escape pressed while Sidepage itself has the keys still brings the page back from full screen.
-    const keys = (e: KeyboardEvent) => { if (e.key === 'Escape' && full.current) void import('@tauri-apps/api/core').then(({ invoke }) => invoke('web_go', { label: label.current, to: 'leave-fullscreen' })) }
+    const keys = (e: KeyboardEvent) => { if (e.key === 'Escape' && full.current) webTab.go(label.current, 'leave-fullscreen') }
     window.addEventListener('keydown', keys, true)
     return () => { stop(); window.removeEventListener('keydown', keys, true) }
   }, [])
@@ -98,12 +95,10 @@ export default function WebView({ file }: { file: File }) {
     if (!live) return
     return setLiveText(file.name, async () => {
       if (!opened.current || reader) return article
-      const { invoke } = await import('@tauri-apps/api/core')
-      const answer = await invoke<string>('web_text', { label: label.current })
-      let page: unknown = JSON.parse(answer)
-      if (typeof page === 'string') page = JSON.parse(page)
-      const { title, url: where, text } = page as { title: string; url: string; text: string }
-      return text.trim() ? `# ${title}
+      const page = await webTab.text(label.current)
+      if (!page) return article
+      const { title, url: where, text } = page
+      return text?.trim() ? `# ${title}
 
 ${where}
 
@@ -114,18 +109,17 @@ ${text}` : article
   // A new page in the tab: its address shows, and its article is read in for search and Ask AI.
   useEffect(() => {
     if (!live) return
-    let stop = () => {}
-    void import('@tauri-apps/api/event').then(({ listen }) => listen<[string, string]>('web-page', event => {
-      const [which, now] = event.payload
-      if (which !== label.current) return
+    const stop = hear(news => {
+      if (news.kind !== 'page' || news.label !== label.current) return
+      const now = news.url
       setAddress(now)
       tellPlace({ book: file.name, place: 'section=0' })
       void import('../lib/webpage').then(({ articleFrom }) => articleFrom(now)).then(page => page.text()).then(text => { setArticle(text); remember(text) }).catch(() => {})
-    })).then(off => { stop = off })
+    })
     return () => stop()
   }, [file]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const go = (to: string) => { if (live) void import('@tauri-apps/api/core').then(({ invoke }) => invoke('web_go', { label: label.current, to })) }
+  const go = (to: string) => { if (live) webTab.go(label.current, to) }
   const visit = (typed: string) => {
     const next = /^https?:\/\//i.test(typed.trim()) ? typed.trim() : `https://${typed.trim()}`
     if (live && !reader) go(next)

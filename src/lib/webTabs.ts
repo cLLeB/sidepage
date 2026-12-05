@@ -1,0 +1,89 @@
+import { isTauri, isMobile } from './platform'
+
+// Live web tabs (src/viewers/WebView.tsx): a real web view laid over the tab. On a computer it is made by Tauri
+// (src-tauri/src/web.rs); on Android by Sidepage's own screen (src-tauri/android/MainActivity.kt, "SidepageWeb").
+// Both tell the page the same things, given here in one shape.
+type Android = {
+  open(label: string, url: string, x: number, y: number, w: number, h: number): void
+  place(label: string, x: number, y: number, w: number, h: number, shown: boolean): void
+  go(label: string, to: string): void
+  close(label: string): void
+  text(label: string): void
+  save(url: string, name: string, mime: string): boolean
+}
+const android = (window as unknown as { SidepageWeb?: Android }).SidepageWeb
+
+export const liveWeb = isTauri && (!isMobile || !!android)
+
+export type WebNews =
+  | { kind: 'page'; label: string; url: string }
+  | { kind: 'fullscreen'; label?: string; on: boolean }
+  | { kind: 'open'; url: string }
+  | { kind: 'book'; url: string }
+  | { kind: 'download'; url: string; name: string; mime: string }
+  | { kind: 'saved'; path: string }
+  | { kind: 'text'; label: string; value: string }
+
+type Box = { left: number; top: number; width: number; height: number }
+// Android places views in the screen's own pixels.
+const pixels = (r: Box) => {
+  const k = window.devicePixelRatio || 1
+  return [Math.round(r.left * k), Math.round(r.top * k), Math.round(r.width * k), Math.round(r.height * k)] as const
+}
+const invoke = async <T,>(command: string, args: Record<string, unknown>) => (await import('@tauri-apps/api/core')).invoke<T>(command, args)
+
+export const webTab = {
+  open(label: string, url: string, r: Box): Promise<unknown> {
+    if (android) { android.open(label, url, ...pixels(r)); return Promise.resolve() }
+    return invoke('web_open', { label, url, x: r.left, y: r.top, w: r.width, h: r.height })
+  },
+  place(label: string, r: Box, shown: boolean) {
+    if (android) return android.place(label, ...pixels(r), shown)
+    void invoke('web_place', { label, x: r.left, y: r.top, w: r.width, h: r.height, shown })
+  },
+  go(label: string, to: string) {
+    if (android) return android.go(label, to)
+    void invoke('web_go', { label, to })
+  },
+  close(label: string) {
+    if (android) return android.close(label)
+    void invoke('web_close', { label })
+  },
+  // The page's words as the tab shows them now: { title, url, text }.
+  async text(label: string): Promise<{ title: string; url: string; text: string } | null> {
+    let answer: unknown
+    if (android) {
+      answer = await new Promise<string>(resolve => {
+        const stop = hear(news => { if (news.kind === 'text' && news.label === label) { stop(); clearTimeout(timer); resolve(news.value) } })
+        const timer = setTimeout(() => { stop(); resolve('') }, 8000)
+        android.text(label)
+      })
+    } else {
+      answer = await invoke<string>('web_text', { label })
+    }
+    for (let i = 0; i < 2 && typeof answer === 'string'; i++) { try { answer = JSON.parse(answer) } catch { return null } }
+    return answer && typeof answer === 'object' ? answer as { title: string; url: string; text: string } : null
+  },
+  // A download the page started, kept in Downloads (Android: by its download manager).
+  save(url: string, name: string, mime: string) { return android ? android.save(url, name, mime) : false },
+}
+
+// What happens in web tabs, from either kind.
+export function hear(listener: (news: WebNews) => void): () => void {
+  const fromAndroid = (e: Event) => listener((e as CustomEvent<WebNews>).detail)
+  window.addEventListener('sidepage:android-web', fromAndroid)
+  let offs: (() => void)[] = []
+  let gone = false
+  if (isTauri && !isMobile) void import('@tauri-apps/api/event').then(async ({ listen }) => {
+    const all = [
+      await listen<[string, string]>('web-page', e => listener({ kind: 'page', label: e.payload[0], url: e.payload[1] })),
+      await listen<[string, boolean]>('web-fullscreen', e => listener({ kind: 'fullscreen', label: e.payload[0], on: e.payload[1] })),
+      await listen<string>('open-web', e => listener({ kind: 'open', url: e.payload })),
+      await listen<string>('web-book', e => listener({ kind: 'book', url: e.payload })),
+      await listen<string>('web-download', e => listener({ kind: 'saved', path: e.payload })),
+    ]
+    if (gone) all.forEach(off => off())
+    else offs = all
+  })
+  return () => { gone = true; window.removeEventListener('sidepage:android-web', fromAndroid); offs.forEach(off => off()) }
+}

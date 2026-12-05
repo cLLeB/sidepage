@@ -1,8 +1,27 @@
 package io.github.clleb.sidepage
 
+import android.app.DownloadManager
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
+import android.os.Message
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.URLUtil
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.view.View
@@ -94,6 +113,19 @@ class MainActivity : TauriActivity() {
       view.setPadding(taken.left, taken.top, taken.right, taken.bottom)
       WindowInsetsCompat.CONSUMED
     }
+    onBackPressedDispatcher.addCallback(this, leaveOnBack)
+  }
+
+  // A video in full screen: the Back button and Escape bring it back to its tab.
+  private val leaveOnBack = object : OnBackPressedCallback(false) {
+    override fun handleOnBackPressed() { leaveFull(false) }
+  }
+  override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    if (fullView != null && event.keyCode == KeyEvent.KEYCODE_ESCAPE) {
+      if (event.action == KeyEvent.ACTION_UP) leaveFull(false)
+      return true
+    }
+    return super.dispatchKeyEvent(event)
   }
 
   override fun onWebViewCreate(webView: WebView) {
@@ -102,6 +134,7 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(Updates(), "SidepageUpdates")
     webView.addJavascriptInterface(Folders(), "SidepageFolders")
     webView.addJavascriptInterface(Share(), "SidepageShare")
+    webView.addJavascriptInterface(Pages(), "SidepageWeb")
     // The device's "font size" setting would stretch the writing but not the paper's rules under it.
     // Sidepage has its own text sizes, for books and for notes.
     webView.settings.textZoom = 100
@@ -305,4 +338,212 @@ class MainActivity : TauriActivity() {
       ""
     }
   }
+  // Web pages as tabs (src/viewers/WebView.tsx, src/lib/webTabs.ts), as on a computer (src-tauri/src/web.rs): each is
+  // a web view of its own laid over its tab's place in the page, moved, resized and hidden with it. The page is told
+  // what happens in it (a new address, a link for a new tab, a book, a download, full screen) as 'sidepage:android-web'.
+  private val pages = mutableMapOf<String, WebView>()
+  private var fullView: View? = null
+  private var fullBack: WebChromeClient.CustomViewCallback? = null
+  private var fullClose: View? = null
+
+  private fun tellWeb(detail: String) {
+    web?.post { web?.evaluateJavascript("window.dispatchEvent(new CustomEvent('sidepage:android-web', { detail: $detail }))", null) }
+  }
+  private fun q(text: String) = JSONObject.quote(text)
+  private val content get() = findViewById<FrameLayout>(android.R.id.content)
+
+  private fun isBook(url: String): Boolean {
+    val path = (Uri.parse(url).path ?: "").lowercase()
+    return listOf(".pdf", ".epub", ".djvu", ".docx", ".pptx", ".mobi", ".azw3", ".fb2", ".cbz").any { path.endsWith(it) }
+  }
+  // A link the page wants in a tab of its own, or a book, handed to Sidepage.
+  private fun handOver(url: String) {
+    val scheme = Uri.parse(url).scheme?.lowercase() ?: ""
+    if (scheme != "http" && scheme != "https") return
+    tellWeb(if (isBook(url)) "{ kind: 'book', url: ${q(url)} }" else "{ kind: 'open', url: ${q(url)} }")
+  }
+
+  private fun leaveFull(fromPage: Boolean) {
+    val view = fullView ?: return
+    content.removeView(view)
+    fullClose?.let { content.removeView(it) }
+    fullView = null
+    fullClose = null
+    val back = fullBack
+    fullBack = null
+    if (!fromPage) back?.onCustomViewHidden()
+    leaveOnBack.isEnabled = false
+    WindowCompat.getInsetsController(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
+    tellWeb("{ kind: 'fullscreen', on: false }")
+  }
+
+  private fun placePage(page: WebView, x: Int, y: Int, w: Int, h: Int, shown: Boolean) {
+    if (shown) {
+      val spot = page.layoutParams as FrameLayout.LayoutParams
+      if (spot.leftMargin != x || spot.topMargin != y || spot.width != w || spot.height != h) {
+        spot.leftMargin = x; spot.topMargin = y; spot.width = maxOf(1, w); spot.height = maxOf(1, h)
+        page.layoutParams = spot
+      }
+      page.visibility = View.VISIBLE
+    } else {
+      page.visibility = View.INVISIBLE
+    }
+  }
+
+  private fun setUp(label: String, page: WebView) {
+    page.settings.apply {
+      javaScriptEnabled = true
+      domStorageEnabled = true
+      loadWithOverviewMode = true
+      useWideViewPort = true
+      builtInZoomControls = true
+      displayZoomControls = false
+      setSupportMultipleWindows(true)
+      javaScriptCanOpenWindowsAutomatically = true
+      mediaPlaybackRequiresUserGesture = false
+      // Seen as the phone's Chrome: some sites (Google's sign-in among them) turn an app's web view away.
+      userAgentString = userAgentString.replace("; wv", "").replace(Regex("Version/\\d+\\.\\d+ "), "")
+    }
+    CookieManager.getInstance().setAcceptThirdPartyCookies(page, true)
+    page.webViewClient = object : WebViewClient() {
+      override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+        val url = request.url.toString()
+        val scheme = request.url.scheme?.lowercase() ?: ""
+        if (scheme == "http" || scheme == "https") {
+          if (isBook(url)) { handOver(url); return true }
+          return false
+        }
+        // Another app's link (mail, phone, maps, an app's own page): that app opens it, or the page's own fallback.
+        try {
+          val intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME).apply { addCategory(Intent.CATEGORY_BROWSABLE); component = null; selector = null }
+          try { startActivity(intent) } catch (e: Exception) { intent.getStringExtra("browser_fallback_url")?.let { view.loadUrl(it) } }
+        } catch (e: Exception) { }
+        return true
+      }
+      override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+        tellWeb("{ kind: 'page', label: ${q(label)}, url: ${q(url)} }")
+      }
+    }
+    page.webChromeClient = object : WebChromeClient() {
+      override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+        if (fullView != null) { callback.onCustomViewHidden(); return }
+        fullView = view
+        fullBack = callback
+        view.setBackgroundColor(Color.BLACK)
+        content.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val density = resources.displayMetrics.density
+        val close = TextView(this@MainActivity).apply {
+          text = "✕"
+          setTextColor(Color.WHITE)
+          textSize = 17f
+          gravity = Gravity.CENTER
+          alpha = 0.8f
+          contentDescription = "Leave full screen"
+          background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x80000000.toInt()) }
+          setOnClickListener { leaveFull(false) }
+        }
+        val size = (40 * density).toInt()
+        content.addView(close, FrameLayout.LayoutParams(size, size, Gravity.TOP or Gravity.END).apply { topMargin = (14 * density).toInt(); rightMargin = (14 * density).toInt() })
+        fullClose = close
+        leaveOnBack.isEnabled = true
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+          hide(WindowInsetsCompat.Type.systemBars())
+          systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+        tellWeb("{ kind: 'fullscreen', on: true }")
+      }
+      override fun onHideCustomView() { leaveFull(true) }
+      // A link for a new window: its address is caught by a web view that never shows, and opens as a new tab.
+      override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+        val catcher = WebView(this@MainActivity)
+        var done = false
+        fun caught(it: WebView, url: String) {
+          if (done) return
+          done = true
+          handOver(url)
+          it.post { it.stopLoading(); it.destroy() }
+        }
+        catcher.webViewClient = object : WebViewClient() {
+          override fun shouldOverrideUrlLoading(it: WebView, request: WebResourceRequest): Boolean { caught(it, request.url.toString()); return true }
+          override fun onPageStarted(it: WebView, url: String, favicon: Bitmap?) { if (url != "about:blank") caught(it, url) }
+        }
+        (resultMsg.obj as WebView.WebViewTransport).webView = catcher
+        resultMsg.sendToTarget()
+        return true
+      }
+    }
+    // A download (a PDF Android's web view cannot show among them): Sidepage opens what it reads, saves the rest.
+    page.setDownloadListener { url, _, disposition, mime, _ ->
+      val name = URLUtil.guessFileName(url, disposition, mime)
+      tellWeb("{ kind: 'download', url: ${q(url)}, name: ${q(name)}, mime: ${q(mime ?: "")} }")
+    }
+  }
+
+  inner class Pages {
+    // Places are in the screen's own pixels, from the top left corner of Sidepage's page.
+    @JavascriptInterface
+    fun open(label: String, url: String, x: Int, y: Int, w: Int, h: Int) {
+      runOnUiThread {
+        val known = pages[label]
+        if (known != null) { placePage(known, x, y, w, h, true); return@runOnUiThread }
+        val page = WebView(this@MainActivity)
+        setUp(label, page)
+        content.addView(page, FrameLayout.LayoutParams(maxOf(1, w), maxOf(1, h)).apply { leftMargin = x; topMargin = y })
+        pages[label] = page
+        page.loadUrl(url)
+      }
+    }
+
+    @JavascriptInterface
+    fun place(label: String, x: Int, y: Int, w: Int, h: Int, shown: Boolean) {
+      runOnUiThread { pages[label]?.let { placePage(it, x, y, w, h, shown) } }
+    }
+
+    @JavascriptInterface
+    fun go(label: String, to: String) {
+      runOnUiThread {
+        val page = pages[label] ?: return@runOnUiThread
+        when (to) {
+          "back" -> if (page.canGoBack()) page.goBack()
+          "forward" -> if (page.canGoForward()) page.goForward()
+          "reload" -> page.reload()
+          "leave-fullscreen" -> leaveFull(false)
+          else -> if (to.startsWith("http://") || to.startsWith("https://")) page.loadUrl(to)
+        }
+      }
+    }
+
+    @JavascriptInterface
+    fun close(label: String) {
+      runOnUiThread { pages.remove(label)?.let { (it.parent as? ViewGroup)?.removeView(it); it.destroy() } }
+    }
+
+    // The words of the page as it is now (for Ask AI), sent back as a 'text' message.
+    @JavascriptInterface
+    fun text(label: String) {
+      runOnUiThread {
+        val page = pages[label]
+        if (page == null) { tellWeb("{ kind: 'text', label: ${q(label)}, value: '' }"); return@runOnUiThread }
+        page.evaluateJavascript("JSON.stringify({ title: document.title, url: location.href, text: document.body ? document.body.innerText : '' })") { value ->
+          tellWeb("{ kind: 'text', label: ${q(label)}, value: ${value ?: "''"} }")
+        }
+      }
+    }
+
+    // A file kept in Downloads by Android's own download manager (with the site's cookies, as the page had them).
+    @JavascriptInterface
+    fun save(url: String, name: String, mime: String): Boolean = try {
+      val request = DownloadManager.Request(Uri.parse(url))
+        .setTitle(name)
+        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+      if (mime.isNotBlank()) request.setMimeType(mime)
+      CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie", it) }
+      (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+      true
+    } catch (e: Exception) {
+      false
+    }
+  }
+
 }

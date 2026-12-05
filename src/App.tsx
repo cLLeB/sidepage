@@ -330,9 +330,10 @@ export default function App() {
       const { articleFrom } = await import('./lib/webpage')
       const { webFile } = await import('./viewers/WebView')
       const url = new URL(/^https?:\/\//i.test(address.trim()) ? address.trim() : `https://${address.trim()}`).href
-      // On a computer the page opens live in a tab of its own, its article read in beside for search and Ask AI
-      // (a page with no article to read still opens). On a phone, the article.
-      if (isTauriApp && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      // In the app the page opens live in a tab of its own, its article read in beside for search and Ask AI
+      // (a page with no article to read still opens). In the web version, the article.
+      const { liveWeb } = await import('./lib/webTabs')
+      if (liveWeb) {
         const article = await articleFrom(url).catch(() => null)
         const text = article ? await article.text() : ''
         setAsking(null)
@@ -355,39 +356,48 @@ export default function App() {
     const open = (e: Event) => { void readWebPageNow.current((e as CustomEvent<string>).detail) }
     window.addEventListener('sidepage:open-web', open)
     let stop = () => {}
-    if (isTauriApp) void import('@tauri-apps/api/event').then(async ({ listen }) => {
-      const offs = [
-        await listen<string>('open-web', event => { void readWebPageNow.current(event.payload) }),
-        // A link in a web tab to a PDF or an e-book: fetched and opened as a book.
-        await listen<string>('web-book', event => { void (async () => {
-          const url = event.payload
-          setNotice('Fetching the file…')
-          try {
-            const { webFetch } = await import('./lib/net')
-            const answer = await webFetch(url)
-            if (!answer.ok) throw new Error(String(answer.status))
-            let name = decodeURIComponent(new URL(url).pathname.split('/').pop() || 'download')
-            name = name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'download'
-            if (/application\/pdf/i.test(answer.headers.get('content-type') ?? '') && !/\.pdf$/i.test(name)) name += '.pdf'
-            setNotice('')
-            void openFileNow.current(new File([await answer.blob()], name))
-          } catch {
-            setNotice('That file could not be fetched. Open it in your browser.')
-          }
-        })() }),
-        // Anything a web tab downloads lands in Downloads; what Sidepage can read is opened too.
-        await listen<string>('web-download', event => { void (async () => {
-          const path = event.payload
+    let gone = false
+    // A link to a PDF or an e-book in a web tab: fetched and opened as a book (kept in Downloads if that fails).
+    const fetchBook = async (url: string, name = '', mime = '') => {
+      setNotice('Fetching the file…')
+      try {
+        const { webFetch } = await import('./lib/net')
+        const answer = await webFetch(url)
+        if (!answer.ok) throw new Error(String(answer.status))
+        name = name || decodeURIComponent(new URL(url).pathname.split('/').pop() || 'download')
+        name = name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'download'
+        if (/application\/pdf/i.test(answer.headers.get('content-type') ?? '') && !/\.pdf$/i.test(name)) name += '.pdf'
+        setNotice('')
+        void openFileNow.current(new File([await answer.blob()], name))
+      } catch {
+        const { webTab } = await import('./lib/webTabs')
+        if (name && webTab.save(url, name, mime)) setNotice(`${name} is being saved in your Downloads folder.`)
+        else setNotice('That file could not be fetched. Open it in your browser.')
+      }
+    }
+    if (isTauriApp) void import('./lib/webTabs').then(({ hear, webTab }) => {
+      if (gone) return
+      stop = hear(news => {
+        // A page asking for a window of its own (in a web tab, or Sidepage's own): a new tab.
+        if (news.kind === 'open') void readWebPageNow.current(news.url)
+        else if (news.kind === 'book') void fetchBook(news.url)
+        // Android: a download the page started. What Sidepage reads opens; the rest goes to Downloads.
+        else if (news.kind === 'download') {
+          if (viewerFor(news.name) || /pdf|epub/i.test(news.mime)) void fetchBook(news.url, news.name, news.mime)
+          else setNotice(webTab.save(news.url, news.name, news.mime) ? `${news.name} is being saved in your Downloads folder.` : 'That file could not be saved. Open the page in your browser.')
+        }
+        // A computer: a download landed in Downloads; what Sidepage can read is opened too.
+        else if (news.kind === 'saved') void (async () => {
+          const path = news.path
           const name = path.replace(/^.*[\\/]/, '')
           if (!viewerFor(name)) return setNotice(`${name} is in your Downloads folder.`)
           const { invoke } = await import('@tauri-apps/api/core')
           const bytes = await invoke<ArrayBuffer>('read_path', { path })
           void openFileNow.current(new File([bytes], name))
-        })() }),
-      ]
-      stop = () => offs.forEach(off => off())
+        })()
+      })
     })
-    return () => { window.removeEventListener('sidepage:open-web', open); stop() }
+    return () => { gone = true; window.removeEventListener('sidepage:open-web', open); stop() }
   }, [])
   const [sitting, setSitting] = useState<Sitting | null>(null)
   const [accent, setAccent] = usePref<Accent>('accent', 'graphite')
