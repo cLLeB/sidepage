@@ -528,6 +528,16 @@ class MainActivity : TauriActivity() {
       runOnUiThread { pages.remove(label)?.let { (it.parent as? ViewGroup)?.removeView(it); it.destroy() } }
     }
 
+    // Sidepage's page started afresh (a reload): web views it made before are no one's any more.
+    @JavascriptInterface
+    fun closeAll() {
+      runOnUiThread {
+        leaveFull(false)
+        for (page in pages.values) { (page.parent as? ViewGroup)?.removeView(page); page.destroy() }
+        pages.clear()
+      }
+    }
+
     // The words of the page as it is now (for Ask AI), sent back as a 'text' message.
     @JavascriptInterface
     fun text(label: String) {

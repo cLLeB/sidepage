@@ -71,6 +71,7 @@ export async function startLink(code: string) {
   if (room) await stopLink(true)
   setPref('link-code', code)
   change({ code, status: 'waiting', other: null })
+  waitingSince = Date.now()
   const [{ joinRoom }, { installedTools }] = await Promise.all([import('trystero'), import('./ai')])
   const joined = joinRoom({ appId: 'io.github.clleb.sidepage.link', password: tidy(code) }, `link-${tidy(code).slice(0, 5)}`)
   room = joined
@@ -89,8 +90,11 @@ export async function startLink(code: string) {
     if (id !== peer) return
     peer = ''
     change({ status: 'waiting', other: null })
+    waitingSince = Date.now()
     for (const [, run] of waiting) run.finish({ code: 1, errors: 'The link to your computer was lost.' })
     waiting.clear()
+    // Joined afresh, the two find each other again in seconds; left as it is, a dropped link often stays down.
+    setTimeout(() => { if (room === joined && state.status === 'waiting') void startLink(code) }, 3000)
   }
   made.hello.onMessage = (hello, { peerId }) => {
     peer = peerId
@@ -167,6 +171,14 @@ export async function stopLink(keepCode = false) {
 
 // Joins again, when the app starts, a link made earlier.
 export const resumeLink = () => { if (state.code && !room) void startLink(state.code) }
+
+// A link that has waited a while, or an app back on screen (a phone pauses what is in the background), joins
+// afresh: the devices then find each other again within seconds.
+let waitingSince = 0
+setInterval(() => { if (room && state.code && state.status === 'waiting' && Date.now() - waitingSince > 25000) void startLink(state.code) }, 5000)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && room && state.code && state.status !== 'linked') void startLink(state.code)
+})
 
 // ── Asking the computer's AI app from this device (the same shape as running it here: see ai.ts) ──
 const sentText = new Map<string, number>()

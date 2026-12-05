@@ -153,6 +153,15 @@ pub async fn web_go(app: AppHandle, label: String, to: String) -> Result<(), Str
   }.map_err(|e| e.to_string())
 }
 
+// Sidepage's page started afresh (a reload): the web tabs it made before are no one's any more.
+#[tauri::command]
+pub async fn web_close_all(app: AppHandle) -> Result<(), String> {
+  for (label, view) in app.webviews() {
+    if label.starts_with("web") { let _ = view.close(); }
+  }
+  Ok(())
+}
+
 #[tauri::command]
 pub async fn web_close(app: AppHandle, label: String) -> Result<(), String> {
   if let Some(view) = app.get_webview(&label) { view.close().map_err(|e| e.to_string())?; }

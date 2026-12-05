@@ -11,8 +11,12 @@ type Android = {
   text(label: string): void
   save(url: string, name: string, mime: string): boolean
   fetch(url: string, name: string): void
+  closeAll(): void
 }
 const android = (window as unknown as { SidepageWeb?: Android }).SidepageWeb
+// A page started afresh clears what a page before it left on screen.
+if (android) android.closeAll()
+else if (isTauri && !isMobile) void import('@tauri-apps/api/core').then(({ invoke }) => invoke('web_close_all').catch(() => {}))
 
 export const liveWeb = isTauri && (!isMobile || !!android)
 

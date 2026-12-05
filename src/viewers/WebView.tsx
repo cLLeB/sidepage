@@ -64,7 +64,8 @@ export default function WebView({ file }: { file: File }) {
       const points: number[][] = []
       for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) points.push([r.left + 4 + (r.width - 8) * i / 4, r.top + 4 + (r.height - 8) * j / 4])
       // The clear sheet behind an open menu (it only catches the click that closes the menu) does not count.
-      const topAt = (x: number, y: number) => document.elementsFromPoint(x, y).find(node => !node.classList.contains('menu-backdrop'))
+      // Nor does the divider beside the tab: on a touch screen it is wide enough to reach over the tab's edge.
+      const topAt = (x: number, y: number) => document.elementsFromPoint(x, y).find(node => !node.classList.contains('menu-backdrop') && !node.closest('.dv-sash'))
       // An open menu (it comes with that sheet) over any of the tab, however small, counts too.
       const menuOver = [...document.querySelectorAll('.menu-backdrop')].some(sheet => {
         const m = sheet.nextElementSibling?.getBoundingClientRect()
