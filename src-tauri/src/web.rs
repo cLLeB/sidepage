@@ -28,6 +28,8 @@ const PAGE_SCRIPT: &str = r#"(() => {
   }, true)
 })()"#;
 
+const MEDIA_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --enable-features=HardwareMediaKeyHandling";
+
 // The files a web tab can hand to Sidepage as books rather than leave in the downloads.
 fn is_book(url: &Url) -> bool {
   let path = url.path().to_ascii_lowercase();
@@ -51,6 +53,9 @@ pub async fn web_open(app: AppHandle, label: String, url: String, x: f64, y: f64
   let (on_load, on_title) = (label.clone(), label.clone());
   let downloads = app.path().download_dir().ok();
   let builder = WebviewBuilder::new(&label, WebviewUrl::External(parsed))
+    // The same as the main window's (tauri.conf.json): web views sharing a folder must share these. With them, the
+    // keyboard's and earbuds' media keys (play, pause, next) reach a video playing in a web tab.
+    .additional_browser_args(MEDIA_ARGS)
     .initialization_script(PAGE_SCRIPT)
     // A link to a PDF or an e-book opens it as a book in Sidepage instead.
     .on_navigation(move |url| {

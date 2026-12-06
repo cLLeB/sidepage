@@ -1,6 +1,11 @@
 package io.github.clleb.sidepage
 
 import android.app.DownloadManager
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -144,6 +149,83 @@ class MainActivity : TauriActivity() {
       }
     }
     return super.dispatchKeyEvent(event)
+  }
+
+
+  // Media keys (earbuds, a headset, a Bluetooth speaker, the lock screen): an app's web view never hears them, so
+  // Sidepage holds a media session of its own while a web tab has a video or sound, and hands each press to it.
+  private var media: MediaSession? = null
+  private var mediaPage: WebView? = null
+  private val ticks = Handler(Looper.getMainLooper())
+  private val watchMedia = object : Runnable {
+    override fun run() {
+      if (pages.isEmpty()) { media?.isActive = false; return }
+      checkMedia()
+      ticks.postDelayed(this, 1500)
+    }
+  }
+  private val PROBE = """(() => { const all = [...document.querySelectorAll('video, audio')].filter(m => m.currentSrc || m.src); const on = all.find(m => !m.paused && !m.ended); const md = navigator.mediaSession && navigator.mediaSession.metadata; return JSON.stringify({ playing: !!on, has: all.length > 0, title: (md && md.title) || document.title || '', artist: (md && md.artist) || location.hostname }) })()"""
+
+  private fun checkMedia() {
+    for (page in pages.values.toList()) {
+      page.evaluateJavascript(PROBE) { answer ->
+        val found = try { JSONObject(org.json.JSONTokener(answer ?: "").nextValue() as String) } catch (e: Exception) { null } ?: return@evaluateJavascript
+        val playing = found.optBoolean("playing")
+        if (playing || (page == mediaPage && found.optBoolean("has"))) {
+          mediaPage = page
+          showMedia(playing, found.optString("title"), found.optString("artist"))
+        } else if (page == mediaPage) {
+          mediaPage = null
+          media?.isActive = false
+        }
+      }
+    }
+  }
+
+  private fun showMedia(playing: Boolean, title: String, artist: String) {
+    val session = media ?: MediaSession(this, "Sidepage").also { made ->
+      made.setCallback(object : MediaSession.Callback() {
+        override fun onPlay() { control("play") }
+        override fun onPause() { control("pause") }
+        override fun onStop() { control("pause") }
+        override fun onSkipToNext() { control("next") }
+        override fun onSkipToPrevious() { control("previous") }
+        override fun onFastForward() { control("forward") }
+        override fun onRewind() { control("back") }
+      })
+      media = made
+    }
+    val actions = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or
+      PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND
+    session.setPlaybackState(PlaybackState.Builder().setActions(actions)
+      .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f).build())
+    session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, artist).build())
+    session.isActive = true
+  }
+
+  // A press handed to the page: play and pause its video; next and previous use the site's own buttons where it has
+  // them (YouTube's), or skip within the video.
+  private fun control(action: String) {
+    val page = mediaPage ?: return
+    page.evaluateJavascript("""((a) => {
+      const all = [...document.querySelectorAll('video, audio')].filter(m => m.currentSrc || m.src)
+      const m = all.find(x => !x.paused) || all[0]
+      if (!m) return
+      const press = selector => { const b = document.querySelector(selector); if (b) { b.click(); return true } return false }
+      if (a === 'play') m.play()
+      else if (a === 'pause') m.pause()
+      else if (a === 'next') { if (!press('.ytp-next-button, .player-controls-next-button, button[aria-label="Next video"], button[aria-label="Next"]')) m.currentTime = Math.min(m.duration || m.currentTime + 10, m.currentTime + 10) }
+      else if (a === 'previous') { if (m.currentTime > 3 || !press('.ytp-prev-button, .player-controls-prev-button, button[aria-label="Previous video"]')) m.currentTime = 0 }
+      else if (a === 'forward') m.currentTime += 10
+      else if (a === 'back') m.currentTime = Math.max(0, m.currentTime - 10)
+    })('""" + action + """')""", null)
+    ticks.postDelayed({ checkMedia() }, 400)
+  }
+
+  override fun onDestroy() {
+    media?.release()
+    media = null
+    super.onDestroy()
   }
 
   override fun onWebViewCreate(webView: WebView) {
@@ -515,6 +597,8 @@ class MainActivity : TauriActivity() {
         content.addView(page, FrameLayout.LayoutParams(maxOf(1, w), maxOf(1, h)).apply { leftMargin = x; topMargin = y })
         pages[label] = page
         page.loadUrl(url)
+        ticks.removeCallbacks(watchMedia)
+        ticks.post(watchMedia)
       }
     }
 
@@ -541,7 +625,7 @@ class MainActivity : TauriActivity() {
 
     @JavascriptInterface
     fun close(label: String) {
-      runOnUiThread { pages.remove(label)?.let { (it.parent as? ViewGroup)?.removeView(it); it.destroy() } }
+      runOnUiThread { pages.remove(label)?.let { if (it == mediaPage) { mediaPage = null; media?.isActive = false }; (it.parent as? ViewGroup)?.removeView(it); it.destroy() } }
     }
 
     // Sidepage's own full screen, on or off: Back then leaves it first.
@@ -555,6 +639,8 @@ class MainActivity : TauriActivity() {
         leaveFull(false)
         for (page in pages.values) { (page.parent as? ViewGroup)?.removeView(page); page.destroy() }
         pages.clear()
+        mediaPage = null
+        media?.isActive = false
       }
     }
 
