@@ -28,6 +28,7 @@ export type WebNews =
   | { kind: 'download'; url: string; name: string; mime: string }
   | { kind: 'saved'; path: string }
   | { kind: 'text'; label: string; value: string }
+  | { kind: 'leave-focus' }
   | { kind: 'fetched'; url: string; path?: string; name?: string; mime?: string; error?: string }
 
 type Box = { left: number; top: number; width: number; height: number }
@@ -70,6 +71,12 @@ export const webTab = {
     for (let i = 0; i < 2 && typeof answer === 'string'; i++) { try { answer = JSON.parse(answer) } catch { return null } }
     return answer && typeof answer === 'object' ? answer as { title: string; url: string; text: string } : null
   },
+  // In Sidepage's full screen, the button that leaves it is drawn inside the page itself, where Sidepage's own would
+  // be (a web page lies above everything of Sidepage's); Escape in the page does the same. Both ask for an address
+  // that never loads, which the app catches (src-tauri/src/web.rs, MainActivity.kt).
+  focusButton(label: string, on: boolean) {
+    this.go(label, `script:${on ? FOCUS_ON : FOCUS_OFF}`)
+  },
   // A file a page links to, fetched as the page itself would (Android: with its cookies and browser's name, as many
   // sites refuse anything else). Null where that is not how it is done (a computer), or when it failed.
   async fetchFile(url: string, name = ''): Promise<File | null> {
@@ -98,6 +105,7 @@ export function hear(listener: (news: WebNews) => void): () => void {
       await listen<[string, string]>('web-page', e => listener({ kind: 'page', label: e.payload[0], url: e.payload[1] })),
       await listen<[string, boolean]>('web-fullscreen', e => listener({ kind: 'fullscreen', label: e.payload[0], on: e.payload[1] })),
       await listen<string>('open-web', e => listener({ kind: 'open', url: e.payload })),
+      await listen('web-leave-focus', () => listener({ kind: 'leave-focus' })),
       await listen<string>('web-book', e => listener({ kind: 'book', url: e.payload })),
       await listen<string>('web-download', e => listener({ kind: 'saved', path: e.payload })),
     ]
@@ -106,3 +114,26 @@ export function hear(listener: (news: WebNews) => void): () => void {
   })
   return () => { gone = true; window.removeEventListener('sidepage:android-web', fromAndroid); offs.forEach(off => off()) }
 }
+
+const FOCUS_OFF = `(() => { const old = document.getElementById('sidepage-leave-full-screen'); if (old) old.remove(); window.__sidepageFocus = false })()`
+const FOCUS_ON = `(() => {
+  window.__sidepageFocus = true
+  const leave = () => { location.href = 'https://leave-full-screen.sidepage.invalid/' }
+  if (!window.__sidepageEscape) {
+    window.__sidepageEscape = true
+    addEventListener('keydown', e => { if (e.key === 'Escape' && window.__sidepageFocus && !document.fullscreenElement) { e.preventDefault(); leave() } }, true)
+  }
+  if (!document.body) { document.addEventListener('DOMContentLoaded', () => { if (window.__sidepageFocus) add() }); return }
+  add()
+  function add() {
+  if (document.getElementById('sidepage-leave-full-screen')) return
+  const button = document.createElement('button')
+  button.id = 'sidepage-leave-full-screen'
+  button.title = 'Leave full screen (Esc)'
+  button.setAttribute('aria-label', 'Leave full screen')
+  button.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+  button.style.cssText = 'all:initial;position:fixed;top:5px;right:8px;z-index:2147483647;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#333;border:1px solid rgba(0,0,0,.12);box-shadow:0 2px 10px rgba(0,0,0,.18);opacity:.85;cursor:pointer'
+  button.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); leave() }, true)
+  document.body.appendChild(button)
+  }
+})()`

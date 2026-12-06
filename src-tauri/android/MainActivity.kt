@@ -116,20 +116,30 @@ class MainActivity : TauriActivity() {
     onBackPressedDispatcher.addCallback(this, leaveOnBack)
   }
 
-  // A video in full screen: the Back button and Escape bring it back to its tab.
+  // Back (the button, or the swipe from the screen's edge) steps out before it leaves the app: a video's full
+  // screen first, then Sidepage's own full screen, then a page back in a web tab in front; only then Android's own.
+  // Escape on a keyboard does the first two.
+  private var appFocus = false
+  private fun backStep(): Boolean {
+    if (fullView != null) { leaveFull(false); return true }
+    if (appFocus) { appFocus = false; tellWeb("{ kind: 'leave-focus' }"); refreshBack(); return true }
+    val page = pages.values.firstOrNull { it.visibility == View.VISIBLE && it.canGoBack() } ?: return false
+    page.goBack()
+    return true
+  }
+  private fun refreshBack() {
+    leaveOnBack.isEnabled = fullView != null || appFocus || pages.values.any { it.visibility == View.VISIBLE && it.canGoBack() }
+  }
   private val leaveOnBack = object : OnBackPressedCallback(false) {
-    override fun handleOnBackPressed() { leaveFull(false) }
+    override fun handleOnBackPressed() { if (!backStep()) { isEnabled = false; onBackPressedDispatcher.onBackPressed() } }
   }
   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-    if (fullView != null && (event.keyCode == KeyEvent.KEYCODE_ESCAPE || event.keyCode == KeyEvent.KEYCODE_BACK)) {
-      if (event.action == KeyEvent.ACTION_UP) leaveFull(false)
-      return true
-    }
-    // Back on a web tab in front goes back a page, as in a browser, while there is one to go back to.
-    if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-      val page = pages.values.firstOrNull { it.visibility == View.VISIBLE && it.canGoBack() }
-      if (page != null) {
-        if (event.action == KeyEvent.ACTION_UP) page.goBack()
+    val back = event.keyCode == KeyEvent.KEYCODE_BACK
+    val escape = event.keyCode == KeyEvent.KEYCODE_ESCAPE && (fullView != null || appFocus)
+    if (back || escape) {
+      val steps = fullView != null || appFocus || (back && pages.values.any { it.visibility == View.VISIBLE && it.canGoBack() })
+      if (steps) {
+        if (event.action == KeyEvent.ACTION_UP) backStep()
         return true
       }
     }
@@ -381,7 +391,7 @@ class MainActivity : TauriActivity() {
     val back = fullBack
     fullBack = null
     if (!fromPage) back?.onCustomViewHidden()
-    leaveOnBack.isEnabled = false
+    refreshBack()
     WindowCompat.getInsetsController(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
     tellWeb("{ kind: 'fullscreen', on: false }")
   }
@@ -397,6 +407,7 @@ class MainActivity : TauriActivity() {
     } else {
       page.visibility = View.INVISIBLE
     }
+    refreshBack()
   }
 
   private fun setUp(label: String, page: WebView) {
@@ -420,6 +431,8 @@ class MainActivity : TauriActivity() {
         val url = request.url.toString()
         val scheme = request.url.scheme?.lowercase() ?: ""
         if (scheme == "http" || scheme == "https") {
+          // The page's own button (or Escape) for leaving Sidepage's full screen asks for this address; it never loads.
+          if (request.url.host == "leave-full-screen.sidepage.invalid") { tellWeb("{ kind: 'leave-focus' }"); return true }
           if (isBook(url)) { handOver(url); return true }
           return false
         }
@@ -431,6 +444,7 @@ class MainActivity : TauriActivity() {
         return true
       }
       override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+        refreshBack()
         tellWeb("{ kind: 'page', label: ${q(label)}, url: ${q(url)} }")
       }
     }
@@ -455,7 +469,7 @@ class MainActivity : TauriActivity() {
         val size = (40 * density).toInt()
         content.addView(close, FrameLayout.LayoutParams(size, size, Gravity.TOP or Gravity.END).apply { topMargin = (14 * density).toInt(); rightMargin = (14 * density).toInt() })
         fullClose = close
-        leaveOnBack.isEnabled = true
+        refreshBack()
         WindowCompat.getInsetsController(window, window.decorView).apply {
           hide(WindowInsetsCompat.Type.systemBars())
           systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -518,7 +532,9 @@ class MainActivity : TauriActivity() {
           "forward" -> if (page.canGoForward()) page.goForward()
           "reload" -> page.reload()
           "leave-fullscreen" -> leaveFull(false)
-          else -> if (to.startsWith("http://") || to.startsWith("https://")) page.loadUrl(to)
+          // Sidepage's own script for the page (see src/lib/webTabs.ts): the button that leaves its full screen.
+          else -> if (to.startsWith("script:")) page.evaluateJavascript(to.substring(7), null)
+            else if (to.startsWith("http://") || to.startsWith("https://")) page.loadUrl(to)
         }
       }
     }
@@ -527,6 +543,10 @@ class MainActivity : TauriActivity() {
     fun close(label: String) {
       runOnUiThread { pages.remove(label)?.let { (it.parent as? ViewGroup)?.removeView(it); it.destroy() } }
     }
+
+    // Sidepage's own full screen, on or off: Back then leaves it first.
+    @JavascriptInterface
+    fun setFocus(on: Boolean) { runOnUiThread { appFocus = on; refreshBack() } }
 
     // Sidepage's page started afresh (a reload): web views it made before are no one's any more.
     @JavascriptInterface

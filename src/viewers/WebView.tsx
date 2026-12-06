@@ -29,6 +29,8 @@ export default function WebView({ file }: { file: File }) {
   const opened = useRef(false)
   // A video (or anything) gone full screen in the page fills the whole window until Escape or its corner button.
   const full = useRef(false)
+  // Whether the page was last told Sidepage is in full screen (it then shows the button that leaves it).
+  const focused = useRef(false)
 
   // The file: the address, then the article. Its words are kept for search, the guide and Ask AI.
   useEffect(() => {
@@ -58,15 +60,10 @@ export default function WebView({ file }: { file: File }) {
       frame = requestAnimationFrame(place)
       const el = host.current
       if (!el) return
-      let r = full.current ? new DOMRect(0, 0, window.innerWidth, window.innerHeight) : el.getBoundingClientRect()
-      // In Sidepage's full screen, the page starts just below the button that leaves it (and the clock beside it):
-      // a web page lies above everything of Sidepage's, and would hide that button (and take its keys, Escape too).
-      if (!full.current) {
-        const keep = [...document.querySelectorAll('.focus-exit, .focus-clock')].map(node => node.getBoundingClientRect())
-          .filter(b => b.width && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top)
-        const below = Math.max(0, ...keep.map(b => b.bottom + 6))
-        if (below > r.top) r = new DOMRect(r.left, below, r.width, Math.max(0, r.bottom - below))
-      }
+      const r = full.current ? new DOMRect(0, 0, window.innerWidth, window.innerHeight) : el.getBoundingClientRect()
+      // Sidepage's full screen: the page draws the button that leaves it (Sidepage's own would lie under the page).
+      const focusNow = !!document.querySelector('.app.focus')
+      if (opened.current && focusNow !== focused.current) { focused.current = focusNow; webTab.focusButton(label.current, focusNow) }
       // Shown only when the tab is in front and nothing of Sidepage's lies over any of it.
       // (A grid of points: a menu narrower than the tab, in a corner, still counts.)
       const points: number[][] = []
@@ -129,6 +126,8 @@ ${text}` : article
       if (news.kind !== 'page' || news.label !== label.current) return
       const now = news.url
       setAddress(now)
+      // A new page in Sidepage's full screen gets the button again.
+      if (focused.current) webTab.focusButton(label.current, true)
       tellPlace({ book: file.name, place: 'section=0' })
       void import('../lib/webpage').then(({ articleFrom }) => articleFrom(now)).then(page => page.text()).then(text => { setArticle(text); remember(text) }).catch(() => {})
     })

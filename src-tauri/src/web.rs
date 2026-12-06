@@ -54,6 +54,8 @@ pub async fn web_open(app: AppHandle, label: String, url: String, x: f64, y: f64
     .initialization_script(PAGE_SCRIPT)
     // A link to a PDF or an e-book opens it as a book in Sidepage instead.
     .on_navigation(move |url| {
+      // The page's own button (or Escape) for leaving Sidepage's full screen asks for this address; it never loads.
+      if url.host_str() == Some("leave-full-screen.sidepage.invalid") { let _ = books.emit("web-leave-focus", ()); return false }
       if is_book(url) { let _ = books.emit("web-book", url.to_string()); return false }
       true
     })
@@ -145,6 +147,8 @@ pub async fn web_go(app: AppHandle, label: String, to: String) -> Result<(), Str
     "forward" => view.eval("history.forward()"),
     "reload" => view.eval("location.reload()"),
     "leave-fullscreen" => view.eval("document.fullscreenElement && document.exitFullscreen()"),
+    // Sidepage's own script for the page (see src/lib/webTabs.ts): the button that leaves its full screen.
+    script if script.starts_with("script:") => view.eval(&script[7..]),
     address => {
       let parsed = Url::parse(address).map_err(|e| format!("{e}"))?;
       if !matches!(parsed.scheme(), "http" | "https") { return Err("only web pages".into()) }

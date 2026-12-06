@@ -395,6 +395,8 @@ export default function App() {
           else setNotice(webTab.save(news.url, news.name, news.mime) ? `${news.name} is being saved in your Downloads folder.` : 'That file could not be saved. Open the page in your browser.')
         }
         // A computer: a download landed in Downloads; what Sidepage can read is opened too.
+        // The button (or Escape) inside a web page that leaves Sidepage's full screen.
+        else if (news.kind === 'leave-focus') setFocus(false)
         else if (news.kind === 'saved') void (async () => {
           const path = news.path
           const name = path.replace(/^.*[\\/]/, '')
@@ -453,6 +455,8 @@ export default function App() {
 
   // Focus: nothing on screen but the page and the notes. Escape, or the corner button, brings the bars back.
   const [focus, setFocus] = useState(false)
+  // On Android, Back (the button or the swipe from the edge) then leaves Focus instead of the app.
+  useEffect(() => { (window as unknown as { SidepageWeb?: { setFocus?(on: boolean): void } }).SidepageWeb?.setFocus?.(focus) }, [focus])
   // A reader's own Full screen button (the PDF viewer has one) means Focus.
   useEffect(() => {
     const enter = () => setFocus(on => !on)
