@@ -353,7 +353,9 @@ export default function App() {
   const readWebPageNow = useRef(readWebPage)
   readWebPageNow.current = readWebPage
   useEffect(() => {
-    const open = (e: Event) => { void readWebPageNow.current((e as CustomEvent<string>).detail) }
+    // A link straight to a file (a PDF, slides, an e-book) opens as a book; any other link as a web page.
+    const isFile = (url: string) => { try { return /\.(pdf|epub|djvu|docx|pptx|mobi|azw3|fb2|cbz)$/i.test(new URL(url).pathname) } catch { return false } }
+    const open = (e: Event) => { const url = (e as CustomEvent<string>).detail; if (isTauriApp && isFile(url)) void fetchBook(url); else void readWebPageNow.current(url) }
     window.addEventListener('sidepage:open-web', open)
     let stop = () => {}
     let gone = false
@@ -387,7 +389,7 @@ export default function App() {
       if (gone) return
       stop = hear(news => {
         // A page asking for a window of its own (in a web tab, or Sidepage's own): a new tab.
-        if (news.kind === 'open') void readWebPageNow.current(news.url)
+        if (news.kind === 'open') { if (isFile(news.url)) void fetchBook(news.url); else void readWebPageNow.current(news.url) }
         else if (news.kind === 'book') void fetchBook(news.url)
         // Android: a download the page started. What Sidepage reads opens; the rest goes to Downloads.
         else if (news.kind === 'download') {

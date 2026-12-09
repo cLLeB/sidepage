@@ -81,7 +81,10 @@ pub async fn web_open(app: AppHandle, label: String, url: String, x: f64, y: f64
       true
     })
     .on_new_window(move |url, _| {
-      if matches!(url.scheme(), "http" | "https") { let _ = opens.emit("open-web", url.to_string()); }
+      if matches!(url.scheme(), "http" | "https") {
+        // A file meant for a new tab (a PDF, slides): opened as a book rather than as an empty web tab.
+        if is_book(&url) { let _ = opens.emit("web-book", url.to_string()); } else { let _ = opens.emit("open-web", url.to_string()); }
+      }
       NewWindowResponse::Deny
     })
     .on_page_load(move |view, payload| {
@@ -119,6 +122,62 @@ pub async fn web_open(app: AppHandle, label: String, url: String, x: f64, y: f64
     });
   }
   Ok(())
+}
+
+// A file a page links to (a PDF, slides, an e-book), fetched with the web tabs' own cookies, as the page itself would:
+// a course site or a drive gives its files only to the signed-in reader. Kept in Sidepage's cache; Sidepage opens it.
+#[derive(serde::Serialize)]
+pub struct Fetched { path: String, name: String, mime: String }
+
+#[tauri::command]
+pub async fn web_fetch_file(app: AppHandle, url: String, name: String) -> Result<Fetched, String> {
+  use tauri_plugin_http::reqwest;
+  let parsed = Url::parse(&url).map_err(|e| format!("{e}"))?;
+  if !matches!(parsed.scheme(), "http" | "https") { return Err("only web files".into()) }
+  // Every web tab shares one cookie store; any of Sidepage's web views can read it.
+  let view = app.webviews().into_values().next().ok_or("no web view")?;
+  let cookies = view.cookies_for_url(parsed.clone()).unwrap_or_default()
+    .iter().map(|c| format!("{}={}", c.name(), c.value())).collect::<Vec<_>>().join("; ");
+  let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::limited(10)).build().map_err(|e| e.to_string())?;
+  let mut request = client.get(parsed)
+    .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0");
+  if !cookies.is_empty() { request = request.header("Cookie", cookies) }
+  let answer = request.send().await.map_err(|e| e.to_string())?;
+  if !answer.status().is_success() { return Err(format!("The site answered {}.", answer.status().as_u16())) }
+  let mime = answer.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+  // The name the site gives (Content-Disposition), else the one asked for, else the address's last part.
+  let given = answer.headers().get("content-disposition").and_then(|v| v.to_str().ok()).and_then(|v| {
+    let lower = v.to_ascii_lowercase();
+    let at = lower.find("filename*=").map(|i| (i + 10, true)).or_else(|| lower.find("filename=").map(|i| (i + 9, false)))?;
+    let mut value = v[at.0..].split(';').next()?.trim().trim_matches('"').to_string();
+    if at.1 { if let Some(i) = value.find("''") { value = value[i + 2..].to_string() } }
+    Some(value)
+  });
+  let last = answer.url().path_segments().and_then(|mut s| s.next_back()).unwrap_or("download").to_string();
+  let mut called = given.filter(|n| !n.is_empty()).unwrap_or_else(|| if name.is_empty() { last } else { name });
+  called = percent_decode(&called).replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_");
+  if mime.contains("application/pdf") && !called.to_ascii_lowercase().ends_with(".pdf") { called.push_str(".pdf") }
+  let bytes = answer.bytes().await.map_err(|e| e.to_string())?;
+  let folder = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("web");
+  let _ = std::fs::remove_dir_all(&folder);
+  std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+  let path = folder.join(&called);
+  std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
+  Ok(Fetched { path: path.to_string_lossy().into_owned(), name: called, mime })
+}
+
+fn percent_decode(text: &str) -> String {
+  let bytes = text.as_bytes();
+  let mut out = Vec::with_capacity(bytes.len());
+  let mut i = 0;
+  while i < bytes.len() {
+    if bytes[i] == b'%' && i + 2 < bytes.len() {
+      if let Ok(byte) = u8::from_str_radix(&text[i + 1..i + 3], 16) { out.push(byte); i += 3; continue; }
+    }
+    out.push(bytes[i]);
+    i += 1;
+  }
+  String::from_utf8_lossy(&out).into_owned()
 }
 
 // The words of the page a tab shows now, as the reader sees them: what Ask AI reads, straight from the tab.

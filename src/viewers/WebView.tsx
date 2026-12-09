@@ -5,7 +5,7 @@ import { Tool } from '../ui'
 import { openLink } from '../lib/links'
 import { keepWords } from '../lib/library'
 import { setLiveText } from '../lib/liveText'
-import { openOutside, tellPlace } from '../lib/platform'
+import { onPlace, openOutside, tellPlace } from '../lib/platform'
 import { liveWeb, webTab, hear } from '../lib/webTabs'
 
 // A page on the web as a tab beside the books (a .web file: its address on the first line, then the page's article
@@ -31,6 +31,8 @@ export default function WebView({ file }: { file: File }) {
   const full = useRef(false)
   // Whether the page was last told Sidepage is in full screen (it then shows the button that leaves it).
   const focused = useRef(false)
+  // The address the tab shows now (the address box may hold one being typed).
+  const shown = useRef('')
 
   // The file: the address, then the article. Its words are kept for search, the guide and Ask AI.
   useEffect(() => {
@@ -38,6 +40,7 @@ export default function WebView({ file }: { file: File }) {
       const [first, ...rest] = text.split('\n')
       setUrl(first.trim())
       setAddress(first.trim())
+      if (first.trim()) { shown.current = first.trim(); tellPlace({ book: file.name, place: `url=${first.trim()}` }) }
       const body = rest.join('\n')
       setArticle(body)
       remember(body)
@@ -119,6 +122,11 @@ ${text}` : article
     })
   }, [file, article, reader])
 
+  // Brought to the front again (Sidepage then names the tab with no place): its address is the place.
+  useEffect(() => onPlace(now => {
+    if (now.book === file.name && !now.place && shown.current) tellPlace({ book: file.name, place: `url=${shown.current}` })
+  }), [file])
+
   // A new page in the tab: its address shows, and its article is read in for search and Ask AI.
   useEffect(() => {
     if (!live) return
@@ -128,7 +136,9 @@ ${text}` : article
       setAddress(now)
       // A new page in Sidepage's full screen gets the button again.
       if (focused.current) webTab.focusButton(label.current, true)
-      tellPlace({ book: file.name, place: 'section=0' })
+      // The place of a web tab is the address it shows: a linked device carries on at that very page.
+      shown.current = now
+      tellPlace({ book: file.name, place: `url=${now}` })
       void import('../lib/webpage').then(({ articleFrom }) => articleFrom(now)).then(page => page.text()).then(text => { setArticle(text); remember(text) }).catch(() => {})
     })
     return () => stop()

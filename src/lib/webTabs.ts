@@ -80,7 +80,14 @@ export const webTab = {
   // A file a page links to, fetched as the page itself would (Android: with its cookies and browser's name, as many
   // sites refuse anything else). Null where that is not how it is done (a computer), or when it failed.
   async fetchFile(url: string, name = ''): Promise<File | null> {
-    if (!android) return null
+    if (!isTauri) return null
+    // A computer: fetched by the app with the web tabs' cookies (src-tauri/src/web.rs).
+    if (!android) {
+      if (isMobile) return null
+      const got = await invoke<{ path: string; name: string; mime: string }>('web_fetch_file', { url, name })
+      const bytes = await invoke<ArrayBuffer>('read_path', { path: got.path })
+      return new File([bytes], got.name, { type: got.mime.split(';')[0] })
+    }
     const got = await new Promise<Extract<WebNews, { kind: 'fetched' }> | null>(resolve => {
       const stop = hear(news => { if (news.kind === 'fetched' && news.url === url) { stop(); clearTimeout(timer); resolve(news) } })
       const timer = setTimeout(() => { stop(); resolve(null) }, 120000)

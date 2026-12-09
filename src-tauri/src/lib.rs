@@ -129,7 +129,7 @@ fn list_folder(path: String, kinds: Vec<String>) -> Result<Vec<Entry>, String> {
 // The AI commands exist on computers only: a phone cannot start other programs.
 #[cfg(desktop)]
 fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
-  tauri::generate_handler![take_opened, read_path, list_folder, share_file, copy_file, ai::ai_tools, ai::ai_start, ai::ai_stop, web::web_open, web::web_place, web::web_go, web::web_close, web::web_close_all, web::web_text]
+  tauri::generate_handler![take_opened, read_path, list_folder, share_file, copy_file, ai::ai_tools, ai::ai_start, ai::ai_stop, web::web_open, web::web_place, web::web_go, web::web_close, web::web_close_all, web::web_text, web::web_fetch_file]
 }
 #[cfg(mobile)]
 fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {

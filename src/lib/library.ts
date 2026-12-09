@@ -55,6 +55,8 @@ export const placeName = (place: string) => {
   const page = place.match(/^page=(\d+)/)?.[1]
   const section = place.match(/^section=(\d+)/)?.[1]
   const slide = place.match(/^slide=(\d+)/)?.[1]
+  // A web tab's place is the address it shows.
+  if (place.startsWith('url=')) { try { const at = new URL(place.slice(4)); return at.hostname.replace(/^(www|m)\./, '') + (at.pathname.length > 1 ? at.pathname.slice(0, 40) : '') } catch { return '' } }
   return page ? `p. ${page}` : section ? `part ${Number(section) + 1}` : slide ? `slide ${slide}` : ''
 }
 

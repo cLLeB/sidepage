@@ -20,7 +20,10 @@ export default function CarryOn() {
   // Already reading the same thing here: nothing to carry on.
   if (here && baseName(here.book) === baseName(away.book) && here.place === away.place) return null
   const other = link.other?.device ?? 'other device'
+  // A web page the other device has open: the same address opens here.
+  const address = away.place.startsWith('url=') ? away.place.slice(4) : ''
   const go = () => {
+    if (address) { window.dispatchEvent(new CustomEvent('sidepage:open-web', { detail: address })); forgetAway(); return }
     if (!have) { askForBook(away.book); forgetAway(); return }
     // Opened from the shelf itself, so it opens even when this window has not shown it yet.
     void fromShelf(have).then(file => { if (file) openFileNow(file); else openBookByName(have) })
@@ -31,7 +34,7 @@ export default function CarryOn() {
     <div className="carry-on" role="status">
       <MonitorSmartphone size={16} aria-hidden />
       <span>{`On your ${other}: ${baseName(away.book)}${placeName(away.place) ? `, ${placeName(away.place)}` : ''}`}</span>
-      <button className="primary" disabled={have === undefined} onClick={go}>{have === null ? 'Get it here' : 'Carry on here'}</button>
+      <button className="primary" disabled={!address && have === undefined} onClick={go}>{address ? 'Open it here' : have === null ? 'Get it here' : 'Carry on here'}</button>
       <button className="menu-x" aria-label="Close" onClick={forgetAway}><X size={14} aria-hidden /></button>
     </div>
   )
