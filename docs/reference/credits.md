@@ -27,6 +27,17 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Equation editor | [MathLive](https://github.com/arnog/mathlive) | MIT |
 | Notes as slides | [Marp](https://github.com/marp-team/marp-core) | MIT |
 | Notes as PowerPoint | [PptxGenJS](https://github.com/gitbrent/PptxGenJS) | MIT |
+| Charts in notes | [Vega-Lite](https://github.com/vega/vega-lite) | BSD-3-Clause |
+| Timing diagrams in notes | [WaveDrom](https://github.com/wavedrom/wavedrom) | MIT |
+| Graphs in notes | [Graphviz](https://graphviz.org) through [Viz.js](https://github.com/mdaines/viz-js) | EPL-2.0, MIT |
+| TikZ drawings in notes | [TikZJax](https://github.com/kisonecat/tikzjax) | GPL-3.0 |
+| Circuits in notes | [CircuitJS](https://github.com/pfalstad/circuitjs1) by Paul Falstad | GPL-2.0 |
+| Which language a text is in | [franc](https://github.com/wooorm/franc) | MIT |
+| Grammar in colour | [compromise](https://github.com/spencermountain/compromise) | MIT |
+| Pinyin | [pinyin-pro](https://github.com/zh-lx/pinyin-pro) | MIT |
+| Chinese stroke order | [Hanzi Writer](https://github.com/chanind/hanzi-writer) | MIT |
+| Japanese furigana | [kuromoji.js](https://github.com/takuyaa/kuromoji.js) | Apache-2.0 |
+| Background removal | [ISNet](https://github.com/xuebinqin/DIS) (ONNX build on Hugging Face) | AGPL-3.0 |
 | Word 97 to 2003 (.doc) | [@file-viewer/doc](https://www.npmjs.com/package/@file-viewer/doc) | MIT |
 | PowerPoint | [react-pptx](https://www.npmjs.com/package/@extend-ai/react-pptx) | MIT |
 | RTF | [rtf.js](https://github.com/tbluemel/rtf.js) | MIT |

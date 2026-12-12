@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
-import { ImagePlus, RotateCw, ScanText, SquareDashed, ZoomIn, ZoomOut } from 'lucide-react'
+import { Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, ZoomIn, ZoomOut } from 'lucide-react'
 import { PictureCardMaker, addPictureCards } from '../notes/PictureCards'
 import { readText } from '../lib/ocr'
 import { Tool } from '../ui'
-import { baseName, sendClip, sendQuote } from '../lib/platform'
+import { baseName, saveFileAs, sendClip, sendQuote } from '../lib/platform'
 
 // A single picture (JPG, PNG, GIF, WebP, …), shown to fit the panel. Tap it to see it at full size and scroll.
 export default function ImageView({ file }: { file: File }) {
@@ -33,6 +33,29 @@ export default function ImageView({ file }: { file: File }) {
     return () => URL.revokeObjectURL(made)
   }, [file])
 
+  // The picture with its background taken away (ISNet, run on this device), to keep as a PNG or put in the notes.
+  const [cutOut, setCutOut] = useState('')
+  const removeBackground = async () => {
+    setBusy('Taking the background away…')
+    try {
+      const { hfPipeline } = await import('../lib/addons')
+      const remover = await hfPipeline<(input: string) => Promise<unknown>>('background-removal', 'onnx-community/ISNet-ONNX', step => setBusy(step))
+      setBusy('Taking the background away…')
+      const answer = await remover(url)
+      const image = (Array.isArray(answer) ? answer[0] : answer) as { toCanvas(): HTMLCanvasElement | OffscreenCanvas }
+      const canvas = image.toCanvas()
+      const png = canvas instanceof HTMLCanvasElement ? canvas.toDataURL('image/png') : URL.createObjectURL(await canvas.convertToBlob({ type: 'image/png' }))
+      setCutOut(png)
+      setBusy('')
+    } catch (error) {
+      const { addonProblem } = await import('../lib/addons')
+      setBusy(addonProblem(error)); setTimeout(() => setBusy(''), 6000)
+    }
+  }
+  const saveCutOut = async () => {
+    const bytes = new Uint8Array(await (await fetch(cutOut)).arrayBuffer())
+    await saveFileAs(`${baseName(file.name)} (no background).png`, bytes)
+  }
   // The picture as it is shown (turned or not), sent to the notes like a clip from a page.
   const intoNotes = async () => {
     const picture = await createImageBitmap(file)
@@ -59,6 +82,7 @@ export default function ImageView({ file }: { file: File }) {
         <span className="spacer" />
         <Tool icon={SquareDashed} label="Picture cards" hint="Cover the labels on this picture: each one becomes a flashcard" on={carding} onClick={() => setCarding(true)} />
         <Tool icon={ScanText} label="Read text" hint="Put the words in this picture into your notes" onClick={() => void words()} />
+        <Tool icon={Eraser} label="Remove background" hint="Take the background away, on this device (ISNet)" onClick={() => void removeBackground()} />
         <Tool icon={ImagePlus} label="Put in my notes" hint="Add this picture to the notes beside it" onClick={() => void intoNotes()} />
       </div>
       <div ref={zoomBody} className={full ? 'viewer-body image-host full' : 'viewer-body image-host'}>
@@ -74,7 +98,14 @@ export default function ImageView({ file }: { file: File }) {
             }}
           />
         )}
-        {url && <img src={url} alt={file.name} style={{ transform: turn ? `rotate(${turn}deg)` : undefined }} onClick={() => setFull(!full)} />}
+        {cutOut ? <div className="cut-out">
+          <img src={cutOut} alt={`${file.name} without its background`} />
+          <div className="device-ai-row">
+            <button className="soft" onClick={() => setCutOut('')}>Back to the picture</button>
+            <button className="soft" onClick={() => void saveCutOut()}>Keep as a PNG</button>
+            <button className="primary" onClick={() => sendClip({ image: cutOut, source: baseName(file.name), book: file.name, place: 'page=1' })}>Put in my notes</button>
+          </div>
+        </div> : url && <img src={url} alt={file.name} style={{ transform: turn ? `rotate(${turn}deg)` : undefined }} onClick={() => setFull(!full)} />}
       </div>
     </div>
   )

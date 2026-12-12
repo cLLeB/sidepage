@@ -1,4 +1,5 @@
 import { MORE_DRAWN, smilesOf } from './blocks'
+import { BLOCKS_2 } from './blocks2'
 import { useSyncExternalStore } from 'react'
 import type { Crepe } from '@milkdown/crepe'
 import { commandsCtx, editorViewCtx, remarkStringifyOptionsCtx } from '@milkdown/kit/core'
@@ -327,7 +328,7 @@ async function drawSums(text: string, holder: HTMLElement) {
   })
   holder.innerHTML = `<table class="sums">${rows.join('')}</table>`
 }
-const DRAWN: Record<string, (text: string, holder: HTMLElement) => Promise<void>> = { plot: drawPlot, smiles: drawMolecule, molecule: drawMolecule, calc: drawSums, ...MORE_DRAWN }
+const DRAWN: Record<string, (text: string, holder: HTMLElement) => Promise<void>> = { plot: drawPlot, smiles: drawMolecule, molecule: drawMolecule, calc: drawSums, ...MORE_DRAWN, ...BLOCKS_2 }
 
 export function addLooks(crepe: Crepe) {
   crepe.editor

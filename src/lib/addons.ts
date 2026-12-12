@@ -53,3 +53,26 @@ export const addonProblem = (error: unknown) =>
   /fetch|network|load|import/i.test(String((error as Error)?.message ?? error))
     ? 'This part of Sidepage is fetched the first time it is used, and needs the internet for that.'
     : String((error as Error)?.message ?? error)
+
+// A Hugging Face model as a transformers.js pipeline, fetched once with its progress told, and fetched again (twice)
+// when a download breaks off, as large downloads from the model hub sometimes do.
+export async function hfPipeline<T = (...args: unknown[]) => Promise<unknown>>(task: string, model: string, onStep?: (step: string) => void, dtype = 'q8'): Promise<T> {
+  const { pipeline } = await transformers()
+  const seen = new Map<string, number>()
+  const options = {
+    dtype,
+    progress_callback: (update: { status: string; file?: string; loaded?: number; total?: number }) => {
+      if (update.status !== 'progress' || !update.file || !update.total) return
+      seen.set(update.file, (update.loaded ?? 0) / update.total)
+      const share = [...seen.values()].reduce((a, b) => a + b, 0) / seen.size
+      onStep?.(`Fetching the model, once… ${Math.round(share * 100)}%`)
+    },
+  }
+  for (let attempt = 1; ; attempt++) {
+    try { return await pipeline(task as never, model, options as never) as unknown as T } catch (error) {
+      if (attempt >= 3 || !/fetch|network|load/i.test(String(error))) throw error
+      onStep?.('The download broke off; trying again…')
+      await new Promise(resolve => setTimeout(resolve, 1500 * attempt))
+    }
+  }
+}

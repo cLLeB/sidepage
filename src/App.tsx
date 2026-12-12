@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReadyEvent, type IDockviewHeaderActionsProps, type IDockviewPanelProps } from 'dockview-react'
 import { ErrorBoundary } from 'react-error-boundary'
 import {
-  Coffee, MoonStar, Columns2, Ellipsis, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library,
+  Coffee, MoonStar, Columns2, Ellipsis, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown,
 } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
@@ -153,12 +153,14 @@ const MethodsView = lazy(() => import('./notes/MethodsView'))
 const ExploreView = lazy(() => import('./notes/ExploreView'))
 const DeviceAiView = lazy(() => import('./notes/DeviceAiView'))
 const SourcesView = lazy(() => import('./notes/SourcesView'))
+const LanguageToolsView = lazy(() => import('./notes/LanguageToolsView'))
 const TogetherView = lazy(() => import('./notes/TogetherView'))
 const CarryOn = lazy(() => import('./notes/CarryOn'))
 const SpeedRead = lazy(() => import('./notes/SpeedRead'))
 const TogetherPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><TogetherView /></Suspense></ErrorBoundary>
 const ExplorePanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><ExploreView /></Suspense></ErrorBoundary>
 const DeviceAiPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><DeviceAiView /></Suspense></ErrorBoundary>
+const LanguageToolsPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><LanguageToolsView /></Suspense></ErrorBoundary>
 const SourcesPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><SourcesView /></Suspense></ErrorBoundary>
 const MethodsPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><MethodsView /></Suspense></ErrorBoundary>
 const PracticePanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><PracticeView /></Suspense></ErrorBoundary>
@@ -300,7 +302,7 @@ function UpdateCard() {
   )
 }
 
-const components = { doc: DocPanel, note: NotePanel, graph: GraphPanel, review: ReviewPanel, highlights: HighlightsPanel, guide: GuidePanel, compare: ComparePanel, papers: PapersPanel, ai: AskPanel, files: FilesPanel, link: LinkPanel, practice: PracticePanel, methods: MethodsPanel, explore: ExplorePanel, together: TogetherPanel, 'device-ai': DeviceAiPanel, sources: SourcesPanel }
+const components = { doc: DocPanel, note: NotePanel, graph: GraphPanel, review: ReviewPanel, highlights: HighlightsPanel, guide: GuidePanel, compare: ComparePanel, papers: PapersPanel, ai: AskPanel, files: FilesPanel, link: LinkPanel, practice: PracticePanel, methods: MethodsPanel, explore: ExplorePanel, together: TogetherPanel, 'device-ai': DeviceAiPanel, sources: SourcesPanel, 'language-tools': LanguageToolsPanel }
 
 export default function App() {
   const api = useRef<DockviewApi | null>(null)
@@ -339,6 +341,10 @@ export default function App() {
     if (!count) return setNotice('Nothing to put in a calendar yet: set a plan for a book, or make some flashcards.')
     await saveFileAs('Sidepage reading.ics', new TextEncoder().encode(text))
     setNotice('Calendar saved. Open it (or import it in Google Calendar, Outlook or Apple Calendar) to get the reminders.')
+  }
+  // Highlights made on a Kindle or a Kobo, each book's as a document in the library (see lib/importHighlights.ts).
+  const importReaderHighlights = async () => {
+    try { const said = await (await import('./lib/importHighlights')).importHighlights(); if (said) setNotice(said) } catch (error) { setNotice(String((error as Error)?.message ?? error)) }
   }
   const readWebPage = async (address: string) => {
     setAsking({ address, busy: true, problem: '' })
@@ -783,6 +789,7 @@ export default function App() {
   // AI that runs on this device (see notes/DeviceAiView.tsx), and free books, papers and references (notes/SourcesView.tsx).
   const openDeviceAi = useCallback(() => openSide('device-ai', 'On this device'), [openSide])
   const openSources = useCallback(() => openSide('sources', 'Free books and papers'), [openSide])
+  const openLanguageTools = useCallback(() => openSide('language-tools', 'Language tools'), [openSide])
   useEffect(() => {
     window.addEventListener('sidepage:link', openLink)
     if (getPref('link-code', '')) void import('./lib/link').then(link => link.resumeLink())
@@ -1060,6 +1067,7 @@ export default function App() {
     { group: 'Study', name: 'Explore this book: people, mood, phrases, places, style', icon: Telescope, run: openExplore },
     { group: 'Study', name: 'On this device: sum up, translate, names, answers, handwriting, pictures', icon: Cpu, run: openDeviceAi },
     { group: 'Study', name: 'Free books (Gutenberg), arXiv papers, Open Library, references', icon: Library, run: openSources },
+    { group: 'Study', name: 'Language tools: grammar in colour, pinyin, stroke order, furigana', icon: SpellCheck2, run: openLanguageTools },
     { group: 'Study', name: 'Study together: a room for your study group, quiz duels', icon: Users, run: openTogether },
     { group: 'Keep', name: 'Link devices: phone or tablet with computer', icon: MonitorSmartphone, run: openLink },
     { group: 'Study', name: 'Compare two books, word by word', icon: ArrowLeftRight, run: openCompare },
@@ -1078,6 +1086,7 @@ export default function App() {
     { group: 'Keep', name: 'Save a bibliography of every book (BibTeX)', icon: FileDown, run: () => void bibliography('BibTeX').then(text => saveFileAs('Sidepage library.bib', new TextEncoder().encode(text + '\n'))) },
     { group: 'Keep', name: 'Save a reading list of every book (APA)', icon: FileDown, run: () => void bibliography('APA').then(text => saveFileAs('Reading list.md', new TextEncoder().encode('# Reading list\n\n' + text.split('\n\n').map(line => `- ${line}`).join('\n') + '\n'))) },
     { group: 'Keep', name: 'Put reading plans and reviews in your calendar (.ics)', icon: CalendarPlus, run: () => void toCalendar() },
+    { group: 'Keep', name: 'Bring in highlights from a Kindle or a Kobo', icon: BookDown, run: () => void importReaderHighlights() },
     ...books.map(book => ({ group: 'Your books', name: baseName(book.name), icon: BookOpenText, run: () => openFromShelf(book.name) })),
   ]
 
@@ -1155,6 +1164,7 @@ export default function App() {
                   <Tool icon={Telescope} label="Explore this book" hint="Its people and who meets whom, its mood from start to end, the phrases it repeats, its places on a map, how it is written" disabled={empty} onClick={openExplore} />
                   <Tool icon={Languages} label="Language practice" hint="Learn the language a book is written in: new words, translation, dictation, saying it back" disabled={empty} onClick={openPractice} />
                   <Tool icon={Gauge} label="Speed reading" hint="Read the book from this page one word at a time, at the pace you set" disabled={empty} onClick={() => setSpeeding(true)} />
+                  <Tool icon={SpellCheck2} label="Language tools" hint="Which language a page is in, its grammar in colour, pinyin and stroke order for Chinese, furigana for Japanese" onClick={openLanguageTools} />
                   <Tool icon={Cpu} label="On this device" hint="AI that runs on this device, with nothing sent anywhere: sum up, translate, find names, answer, read handwriting, describe pictures" onClick={openDeviceAi} />
                 </div>
               </div>
@@ -1210,6 +1220,7 @@ export default function App() {
               })}
             />
             <Tool icon={ArchiveRestore} label="Restore a backup" hint="Put back notes from a backup file. Nothing already here is overwritten." onClick={() => void browse()} />
+            <Tool icon={BookDown} label="Kindle or Kobo highlights" hint="Bring in the highlights from a Kindle (My Clippings.txt) or a Kobo (KoboReader.sqlite)" onClick={() => void importReaderHighlights()} />
             {canPickNotesFolder && (
               <Tool
                 icon={FolderCog}

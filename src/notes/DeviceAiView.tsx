@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { baseName, onPlace, pickFile, placeNow, sendQuote, type Place } from '../lib/platform'
 import { usePref } from '../lib/prefs'
-import { addonProblem, transformers } from '../lib/addons'
+import { addonProblem, hfPipeline } from '../lib/addons'
 import { placeName } from '../lib/library'
 
 // AI that runs on this device, with no account and no internet once its model is fetched: Hugging Face models
@@ -24,19 +24,7 @@ function model(task: string, name: string, onStep: (step: string) => void): Prom
   const key = `${task}|${name}`
   let found = made.get(key)
   if (!found) {
-    found = (async () => {
-      const { pipeline } = await transformers()
-      const seen = new Map<string, number>()
-      return await pipeline(task as never, name, {
-        dtype: 'q8',
-        progress_callback: (update: { status: string; file?: string; loaded?: number; total?: number }) => {
-          if (update.status !== 'progress' || !update.file || !update.total) return
-          seen.set(update.file, (update.loaded ?? 0) / update.total)
-          const share = [...seen.values()].reduce((a, b) => a + b, 0) / seen.size
-          onStep(`Fetching the model, once… ${Math.round(share * 100)}%`)
-        },
-      } as never) as unknown as Run
-    })()
+    found = hfPipeline<Run>(task, name, onStep)
     found.catch(() => made.delete(key))
     made.set(key, found)
   }

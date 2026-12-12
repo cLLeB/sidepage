@@ -31,6 +31,7 @@ import {
 import { canSpeak, useReadAloud } from '../lib/speech'
 import { usePref } from '../lib/prefs'
 import { compare as compareCfi } from 'foliate-js/epubcfi.js'
+import { BLOCK_STARTS } from './blocks2'
 // The equation editor (MathLive) and the note as slides (Marp), fetched on first use (see NoteExtras.tsx).
 const EquationDialog = lazy(() => import('./NoteExtras').then(m => ({ default: m.EquationDialog })))
 const SlidesShow = lazy(() => import('./NoteExtras').then(m => ({ default: m.SlidesShow })))
@@ -70,6 +71,7 @@ const DRAWINGS: Record<string, [string, string]> = {
   'Music (ABC notation)': ['music', 'X:1\nT:Scale\nM:4/4\nL:1/4\nK:C\nC D E F | G A B c |'],
   'Python you can run': ['python', 'import math\nfor n in range(1, 6):\n    print(n, math.factorial(n))'],
   'JavaScript you can run': ['javascript', 'const squares = [1, 2, 3, 4].map(n => n * n)\nconsole.log(squares)'],
+  ...BLOCK_STARTS,
 }
 
 // Ready-made layouts for a note. "Question and answer" lines become flashcards (see lib/review.ts).
