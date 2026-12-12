@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReadyEvent, type IDockviewHeaderActionsProps, type IDockviewPanelProps } from 'dockview-react'
 import { ErrorBoundary } from 'react-error-boundary'
 import {
-  Coffee, MoonStar, Columns2, Ellipsis, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown,
+  Coffee, MoonStar, Columns2, Ellipsis, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon,
 } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
@@ -53,7 +53,7 @@ import { KINDS } from './lib/kinds'
 const addonView = <K extends string>(name: K) => lazy(() => import('./viewers/AddonViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
 const ModelView = addonView('ModelView'), SheetView = addonView('SheetView'), TexView = addonView('TexView'), MusicView = addonView('MusicView'),
   MoleculeView = addonView('MoleculeView'), MediaView = addonView('MediaView'), NotebookView = addonView('NotebookView'),
-  KicadView = addonView('KicadView'), GerberView = addonView('GerberView')
+  KicadView = addonView('KicadView'), GerberView = addonView('GerberView'), CodeView = addonView('CodeView')
 const WrittenNote = lazy(() => import('./notes/WrittenNote'))
 const CanvasNote = lazy(() => import('./notes/CanvasNote'))
 const MindMapNote = lazy(() => import('./notes/MindMapNote'))
@@ -91,6 +91,7 @@ function viewerFor(name: string) {
   if (KINDS.notebook.includes(ext)) return NotebookView
   if (KINDS.kicad.includes(ext)) return KicadView
   if (KINDS.gerber.includes(ext)) return GerberView
+  if (KINDS.code.includes(ext)) return CodeView
   return null
 }
 
@@ -154,6 +155,8 @@ const ExploreView = lazy(() => import('./notes/ExploreView'))
 const DeviceAiView = lazy(() => import('./notes/DeviceAiView'))
 const SourcesView = lazy(() => import('./notes/SourcesView'))
 const LanguageToolsView = lazy(() => import('./notes/LanguageToolsView'))
+const ScanPages = lazy(() => import('./notes/ScanPages'))
+const LibraryMapView = lazy(() => import('./notes/LibraryMapView'))
 const TogetherView = lazy(() => import('./notes/TogetherView'))
 const CarryOn = lazy(() => import('./notes/CarryOn'))
 const SpeedRead = lazy(() => import('./notes/SpeedRead'))
@@ -161,6 +164,7 @@ const TogetherPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense 
 const ExplorePanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><ExploreView /></Suspense></ErrorBoundary>
 const DeviceAiPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><DeviceAiView /></Suspense></ErrorBoundary>
 const LanguageToolsPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><LanguageToolsView /></Suspense></ErrorBoundary>
+const LibraryMapPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><LibraryMapView /></Suspense></ErrorBoundary>
 const SourcesPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><SourcesView /></Suspense></ErrorBoundary>
 const MethodsPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><MethodsView /></Suspense></ErrorBoundary>
 const PracticePanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><PracticeView /></Suspense></ErrorBoundary>
@@ -302,7 +306,7 @@ function UpdateCard() {
   )
 }
 
-const components = { doc: DocPanel, note: NotePanel, graph: GraphPanel, review: ReviewPanel, highlights: HighlightsPanel, guide: GuidePanel, compare: ComparePanel, papers: PapersPanel, ai: AskPanel, files: FilesPanel, link: LinkPanel, practice: PracticePanel, methods: MethodsPanel, explore: ExplorePanel, together: TogetherPanel, 'device-ai': DeviceAiPanel, sources: SourcesPanel, 'language-tools': LanguageToolsPanel }
+const components = { doc: DocPanel, note: NotePanel, graph: GraphPanel, review: ReviewPanel, highlights: HighlightsPanel, guide: GuidePanel, compare: ComparePanel, papers: PapersPanel, ai: AskPanel, files: FilesPanel, link: LinkPanel, practice: PracticePanel, methods: MethodsPanel, explore: ExplorePanel, together: TogetherPanel, 'device-ai': DeviceAiPanel, sources: SourcesPanel, 'language-tools': LanguageToolsPanel, 'library-map': LibraryMapPanel }
 
 export default function App() {
   const api = useRef<DockviewApi | null>(null)
@@ -332,6 +336,8 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [notice])
   const [palette, setPalette] = useState(false)
+  // Paper pages into a PDF with the camera or photos (see notes/ScanPages.tsx).
+  const [scanning, setScanning] = useState(false)
   // Reading a web page: an address asked for, the article taken from it and opened like a book.
   const [asking, setAsking] = useState<null | { address: string; busy: boolean; problem: string }>(null)
   // Reading plans and the coming flashcard reviews, as a calendar file for any calendar app.
@@ -790,6 +796,7 @@ export default function App() {
   const openDeviceAi = useCallback(() => openSide('device-ai', 'On this device'), [openSide])
   const openSources = useCallback(() => openSide('sources', 'Free books and papers'), [openSide])
   const openLanguageTools = useCallback(() => openSide('language-tools', 'Language tools'), [openSide])
+  const openLibraryMap = useCallback(() => openSide('library-map', 'Map of your library'), [openSide])
   useEffect(() => {
     window.addEventListener('sidepage:link', openLink)
     if (getPref('link-code', '')) void import('./lib/link').then(link => link.resumeLink())
@@ -1068,6 +1075,7 @@ export default function App() {
     { group: 'Study', name: 'On this device: sum up, translate, names, answers, handwriting, pictures', icon: Cpu, run: openDeviceAi },
     { group: 'Study', name: 'Free books (Gutenberg), arXiv papers, Open Library, references', icon: Library, run: openSources },
     { group: 'Study', name: 'Language tools: grammar in colour, pinyin, stroke order, furigana', icon: SpellCheck2, run: openLanguageTools },
+    { group: 'Study', name: 'Map of your library: books placed by what they are about', icon: MapIcon, run: openLibraryMap },
     { group: 'Study', name: 'Study together: a room for your study group, quiz duels', icon: Users, run: openTogether },
     { group: 'Keep', name: 'Link devices: phone or tablet with computer', icon: MonitorSmartphone, run: openLink },
     { group: 'Study', name: 'Compare two books, word by word', icon: ArrowLeftRight, run: openCompare },
@@ -1087,6 +1095,7 @@ export default function App() {
     { group: 'Keep', name: 'Save a reading list of every book (APA)', icon: FileDown, run: () => void bibliography('APA').then(text => saveFileAs('Reading list.md', new TextEncoder().encode('# Reading list\n\n' + text.split('\n\n').map(line => `- ${line}`).join('\n') + '\n'))) },
     { group: 'Keep', name: 'Put reading plans and reviews in your calendar (.ics)', icon: CalendarPlus, run: () => void toCalendar() },
     { group: 'Keep', name: 'Bring in highlights from a Kindle or a Kobo', icon: BookDown, run: () => void importReaderHighlights() },
+    { group: 'Open', name: 'Scan paper pages into a PDF (camera or photos)', icon: ScanLine, run: () => setScanning(true) },
     ...books.map(book => ({ group: 'Your books', name: baseName(book.name), icon: BookOpenText, run: () => openFromShelf(book.name) })),
   ]
 
@@ -1183,6 +1192,7 @@ export default function App() {
                   <Tool icon={Share2} label="Graph of your notes" hint="How your books' notes link to each other" onClick={openGraph} />
                   <Tool icon={Network} label="Papers" hint="What this paper cites, what cites it, and related work, with free PDFs to open (OpenAlex)" onClick={openPapers} />
                   <Tool icon={ArrowLeftRight} label="Compare two books" hint="What changed between two versions, word by word" onClick={openCompare} />
+                  <Tool icon={MapIcon} label="Map of your library" hint="Your books placed by what they are about, alike books close together (UMAP)" onClick={openLibraryMap} />
                   <Tool icon={Library} label="Free books and papers" hint="Free e-books (Project Gutenberg), arXiv papers, any book on Open Library with a barcode scanner, and references in any citation style" onClick={openSources} />
                 </div>
               </div>
@@ -1220,6 +1230,7 @@ export default function App() {
               })}
             />
             <Tool icon={ArchiveRestore} label="Restore a backup" hint="Put back notes from a backup file. Nothing already here is overwritten." onClick={() => void browse()} />
+            <Tool icon={ScanLine} label="Scan pages" hint="Photos of paper pages, or the camera, into one straightened PDF" onClick={() => setScanning(true)} />
             <Tool icon={BookDown} label="Kindle or Kobo highlights" hint="Bring in the highlights from a Kindle (My Clippings.txt) or a Kobo (KoboReader.sqlite)" onClick={() => void importReaderHighlights()} />
             {canPickNotesFolder && (
               <Tool
@@ -1267,6 +1278,7 @@ export default function App() {
       <FolderStepper />
       <UpdateCard />
       {palette && <Palette commands={commands()} onClose={() => setPalette(false)} />}
+      {scanning && <Suspense fallback={null}><ScanPages onClose={() => setScanning(false)} /></Suspense>}
       {settings && (
         <div className="palette-shade" onClick={() => setSettings(false)}>
           <div className="palette settings-window" role="dialog" aria-label="Settings" onClick={e => e.stopPropagation()}>

@@ -1395,6 +1395,25 @@ export const FRENCH: Record<string, string> = {
   'Drawing in TikZ': 'Dessin en TikZ',
   'SQL over a table': 'SQL sur un tableau',
   'Circuit you can run (CircuitJS)': 'Circuit à simuler (CircuitJS)',
+  // ── Batch 4: on-device model, scanner, charts, library map ──
+  'Free and private, no key: a model is fetched once (about 1 GB)': 'Gratuit et privé, sans clé : un modèle est téléchargé une fois (environ 1 Go)',
+  'Scan pages': 'Numériser des pages',
+  'Photos of paper pages, or the camera, into one straightened PDF': 'Des photos de pages papier, ou la caméra, en un seul PDF redressé',
+  'Add photos': 'Ajouter des photos',
+  'Use the camera': 'Utiliser la caméra',
+  'Make it look scanned': 'Rendu numérisé',
+  'Take this page': 'Prendre cette page',
+  'Getting the page finder ready…': 'Préparation du détecteur de pages…',
+  'Finding the pages…': 'Recherche des pages…',
+  'Photograph each page on a darker surface. Each page is found, straightened and flattened, then they become one PDF. It all happens on this device.': 'Photographiez chaque page sur une surface plus sombre. Chaque page est détectée, redressée et aplatie, puis elles forment un seul PDF. Tout se passe sur cet appareil.',
+  'Chart': 'Graphique',
+  'Chart this sheet’s columns of numbers (Vega-Lite)': 'Tracer les colonnes de nombres de cette feuille (Vega-Lite)',
+  'Chart into my notes': 'Graphique dans mes notes',
+  'Map of your library': 'Carte de votre bibliothèque',
+  'Your books placed by what they are about, alike books close together (UMAP)': 'Vos livres placés selon leur sujet, les livres semblables proches (UMAP)',
+  'Draw the map again': 'Redessiner la carte',
+  'Reading your books…': 'Lecture de vos livres…',
+  'Laying out the map…': 'Disposition de la carte…',
 }
 
 // Text with a number or a name in it, by pattern.

@@ -24,6 +24,7 @@ Every kind of file Sidepage opens, and what you can do with each.
 | Molecules and proteins | `.pdb`, `.cif`, `.mol`, `.mol2`, `.sdf`, `.xyz`, `.pqr`, `.gro`, `.cube` | Ribbons, sticks or spheres; turn and zoom. **Picture into notes** |
 | Audiobooks, lectures, podcasts | `.mp3`, `.m4a`, `.m4b`, `.aac`, `.ogg`, `.opus`, `.flac`, `.wav` | Cover and chapters, speed up to 3×, 15 s back and on. Sidepage remembers where you stopped. **Note at this moment** starts a note stamped with the time; **Write out the words** writes what is said into your notes, on your device |
 | Videos | `.mp4`, `.m4v`, `.webm`, `.mov`, `.mkv`, `.ogv` | As audio, plus **Subtitles** from a `.srt` or `.vtt` file |
+| Source code | `.py`, `.c`, `.h`, `.cpp`, `.ino`, `.java`, `.js`, `.ts`, `.rs`, `.go`, `.m`, `.r`, `.v`, `.vhd`, `.sh`, `.json`, `.yaml`, `.toml` and about 50 more | Shown with its syntax in colour; search and Ask AI read it |
 | A book with its notes | `.sidepage` | Opens the book and puts its notes back. See [Send one book with its notes](/data/backup#send-one-book-with-its-notes) |
 | A backup | `.zip` made by **Back up all notes** | Restores your notes. See [Restore a backup](/data/backup#restore-a-backup) |
 

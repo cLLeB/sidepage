@@ -1829,3 +1829,24 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .hanzi-stage { display: grid; place-items: center; }
 .cut-out { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; }
 .cut-out img { max-width: 100%; max-height: 70vh; background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 18px 18px; border-radius: 10px; }
+
+/* Scan pages (notes/ScanPages.tsx). */
+.scan-pages { padding: 18px 20px; gap: 10px; overflow-y: auto; width: min(760px, 100%); max-height: min(88vh, 900px); }
+.scan-head { display: flex; justify-content: space-between; align-items: center; }
+.scan-head h2 { margin: 0; font-size: 18px; }
+.scan-clean { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.scan-live { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.scan-live video { width: 100%; max-height: 46vh; border-radius: 12px; background: #000; object-fit: contain; }
+.scan-pages-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.scan-pages-list figure { margin: 0; }
+.scan-pages-list img { width: 100%; aspect-ratio: 1 / 1.414; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+.scan-pages-list figcaption { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+.scan-pages-list figcaption button { border: 0; background: none; color: var(--muted); padding: 2px; }
+.code-host { padding: 0 12px 12px; }
+.code-host pre { font-size: 13px; line-height: 1.5; tab-size: 4; }
+.sheet-chart { padding: 12px 12px 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.sheet-chart > div { width: 100%; }
+.library-map-svg { width: 100%; height: auto; }
+.library-map-spot { cursor: pointer; }
+.library-map-spot text { font-size: 11px; fill: var(--text); }
+.library-map-spot:hover circle { stroke: var(--text); stroke-width: 2; }

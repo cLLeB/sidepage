@@ -7,6 +7,12 @@ import { getPref } from './prefs'
 // The voices offered for each language, best first. The first one is used unless another is chosen.
 export const NATURAL_VOICES: Record<string, { id: string; name: string }[]> = {
   en: [
+    // Kokoro (hexgrad/Kokoro-82M, Apache-2.0, run by kokoro-js): the most natural of these, a little slower to start.
+    { id: 'kokoro:af_heart', name: 'Heart (American, Kokoro)' },
+    { id: 'kokoro:af_bella', name: 'Bella (American, Kokoro)' },
+    { id: 'kokoro:am_michael', name: 'Michael (American, Kokoro)' },
+    { id: 'kokoro:bf_emma', name: 'Emma (British, Kokoro)' },
+    { id: 'kokoro:bm_george', name: 'George (British, Kokoro)' },
     { id: 'en_US-hfc_female-medium', name: 'Hannah (American)' },
     { id: 'en_US-hfc_male-medium', name: 'Henry (American)' },
     { id: 'en_US-lessac-medium', name: 'Linda (American)' },
@@ -29,7 +35,8 @@ export const NATURAL_VOICES: Record<string, { id: string; name: string }[]> = {
 export const naturalVoiceFor = (language: string) => {
   const offered = NATURAL_VOICES[language] ?? NATURAL_VOICES.en
   const chosen = getPref(`natural-voice-${language}`, '')
-  return offered.find(voice => voice.id === chosen)?.id ?? offered[0].id
+  // Piper stays the voice used unless Kokoro is chosen (it is smaller to fetch and quicker to start).
+  return offered.find(voice => voice.id === chosen)?.id ?? offered.find(voice => !voice.id.startsWith('kokoro:'))!.id
 }
 
 // ONNX Runtime's own engine files, of the same version as the library the app carries.
@@ -39,7 +46,7 @@ let session: { voice: string; ready: Promise<Session> } | null = null
 
 export function naturalSession(voice: string, onStep?: (step: string) => void): Promise<Session> {
   if (session?.voice === voice) return session.ready
-  const ready = (async () => {
+  const ready = voice.startsWith('kokoro:') ? kokoroSession(voice.slice(7), onStep) : (async () => {
     const piper = await import('@mintplex-labs/piper-tts-web')
     const seen = new Map<string, number>()
     piper.TtsSession._instance = null
@@ -69,4 +76,21 @@ export async function naturalSound(sentence: string, language: string, onStep?: 
 // Which voices are on this device already.
 export async function storedVoices(): Promise<string[]> {
   try { return await (await import('@mintplex-labs/piper-tts-web')).stored() } catch { return [] }
+}
+
+// A Kokoro voice: the model (about 90 MB) is fetched once from Hugging Face and kept.
+async function kokoroSession(voice: string, onStep?: (step: string) => void): Promise<Session> {
+  const { addon, fromNpm } = await import('./addons')
+  type Tts = { generate(text: string, options: { voice: string }): Promise<{ toBlob(): Blob }> }
+  const { KokoroTTS } = await addon<{ KokoroTTS: { from_pretrained(model: string, options: Record<string, unknown>): Promise<Tts> } }>(fromNpm('kokoro-js@1.2.1'))
+  const seen = new Map<string, number>()
+  const tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
+    dtype: 'q8', device: 'wasm',
+    progress_callback: (update: { status: string; file?: string; loaded?: number; total?: number }) => {
+      if (update.status !== 'progress' || !update.file || !update.total) return
+      seen.set(update.file, (update.loaded ?? 0) / update.total)
+      onStep?.(`Fetching the voice… ${Math.round([...seen.values()].reduce((a, b) => a + b, 0) / seen.size * 100)}%`)
+    },
+  })
+  return { predict: async text => (await tts.generate(text, { voice })).toBlob() }
 }

@@ -38,6 +38,11 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Chinese stroke order | [Hanzi Writer](https://github.com/chanind/hanzi-writer) | MIT |
 | Japanese furigana | [kuromoji.js](https://github.com/takuyaa/kuromoji.js) | Apache-2.0 |
 | Background removal | [ISNet](https://github.com/xuebinqin/DIS) (ONNX build on Hugging Face) | AGPL-3.0 |
+| Ask AI on this device | [WebLLM](https://github.com/mlc-ai/web-llm) with Qwen 2.5, Llama 3.2 or Phi 3.5 | Apache-2.0 (models under their own licences) |
+| Natural voices (Kokoro) | [kokoro-js](https://github.com/hexgrad/kokoro) with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) | Apache-2.0 |
+| Page scanner | [jscanify](https://github.com/puffinsoft/jscanify) on [OpenCV.js](https://github.com/opencv/opencv) | MIT, Apache-2.0 |
+| Library map | [UMAP for JavaScript](https://github.com/PAIR-code/umap-js) | Apache-2.0 |
+| Code in colour | [highlight.js](https://github.com/highlightjs/highlight.js) | BSD-3-Clause |
 | Word 97 to 2003 (.doc) | [@file-viewer/doc](https://www.npmjs.com/package/@file-viewer/doc) | MIT |
 | PowerPoint | [react-pptx](https://www.npmjs.com/package/@extend-ai/react-pptx) | MIT |
 | RTF | [rtf.js](https://github.com/tbluemel/rtf.js) | MIT |

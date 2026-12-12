@@ -9,6 +9,7 @@ import { usePref } from '../lib/prefs'
 import { useLink } from '../lib/link'
 import { aiPossible as appOnThisDevice, bookText, installedTools, prepareBook, runTool, signedIn, signIn, snapPage, systemPrompt, TOOL_HOMES, TOOL_NAMES, type Tool } from '../lib/ai'
 import { askDirect, connect, connected, connection, OWN_APPS, pageToPaste, plainError, SERVICES, type Connection, type Service } from '../lib/directai'
+import { canRunHere, DEFAULT_DEVICE_MODEL, DEVICE_MODELS } from '../lib/deviceLlm'
 
 type Message = { from: 'reader' | 'ai'; text: string; status?: string; error?: boolean; done?: boolean }
 // `session` carries on a conversation with Claude's app (resumed, it remembers what was said) and `covered` counts
@@ -283,18 +284,25 @@ function Connect({ onDone, onCancel, onApp, book, place }: { onDone: (value: Con
             <input value={address} onChange={e => setAddress(e.target.value)} placeholder="https://openrouter.ai/api/v1 or http://localhost:11434/v1" inputMode="url" autoComplete="off" spellCheck={false} />
           </label>
         )}
-        <label className="ai-field">{service === 'other' ? 'Key (if the service needs one)' : 'Key'}
+        {service !== 'device' && <label className="ai-field">{service === 'other' ? 'Key (if the service needs one)' : 'Key'}
           <input type="password" value={key} onChange={e => setKey(e.target.value)} placeholder="Paste the key here" autoComplete="off" spellCheck={false} />
-        </label>
+        </label>}
         {about.keyHome && (
           <button type="button" className="ai-link" onClick={() => void openOutside(about.keyHome)}>
             <ExternalLink size={14} aria-hidden /> {service === 'google' ? 'Get a free key from Google' : `Get a key from ${about.name.split(' ')[0]}`}
           </button>
         )}
-        <label className="ai-field">{service === 'other' ? 'Model' : 'Model (you can leave this)'}
-          <input value={model} onChange={e => setModel(e.target.value)} placeholder={about.model || 'llama3.2, google/gemini-flash-latest…'} autoComplete="off" spellCheck={false} />
-        </label>
-        <p className="ai-fine">The key stays on this device. Your questions and the parts of the book needed to answer go to {service === 'other' ? 'that service' : about.name.split(' ')[0]}.</p>
+        {service === 'device' ? <>
+          <label className="ai-field">Model
+            <select value={model || DEFAULT_DEVICE_MODEL} onChange={e => setModel(e.target.value)}>{Object.entries(DEVICE_MODELS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+          </label>
+          <p className="ai-fine">{canRunHere() ? 'The model runs on this device, on its graphics chip: nothing you read or ask leaves it. It is fetched once, the first time you ask. Answers are simpler than a large online AI’s.' : 'This device’s web view cannot run a model itself (no WebGPU). Use a key or the link to your computer instead.'}</p>
+        </> : <>
+          <label className="ai-field">{service === 'other' ? 'Model' : 'Model (you can leave this)'}
+            <input value={model} onChange={e => setModel(e.target.value)} placeholder={about.model || 'llama3.2, google/gemini-flash-latest…'} autoComplete="off" spellCheck={false} />
+          </label>
+          <p className="ai-fine">The key stays on this device. Your questions and the parts of the book needed to answer go to {service === 'other' ? 'that service' : about.name.split(' ')[0]}.</p>
+        </>}
         <div className="ai-connect-actions">
           <button className="primary" disabled={!connected(value)}><KeyRound size={16} aria-hidden /> Connect</button>
           {onCancel && <button type="button" className="soft" onClick={onCancel}>Cancel</button>}

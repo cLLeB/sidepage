@@ -9,11 +9,12 @@ import { getPref, setPref } from './prefs'
 // web app use, where the AI's computer apps (see ai.ts) cannot run. The AI SDK speaks to each service; the book is
 // searched and read by Sidepage itself, through the tools below, so the AI answers from it and names its pages.
 // The key stays on this device and goes only to the service it belongs to.
-export type Service = 'google' | 'anthropic' | 'openai' | 'other'
+export type Service = 'google' | 'anthropic' | 'openai' | 'device' | 'other'
 export const SERVICES: Record<Service, { name: string; model: string; keyHome: string; plan: string }> = {
   google: { name: 'Google Gemini', model: 'gemini-flash-latest', keyHome: 'https://aistudio.google.com/apikey', plan: 'Free with a Google account' },
   anthropic: { name: 'Anthropic Claude', model: 'claude-sonnet-5-5', keyHome: 'https://console.anthropic.com/settings/keys', plan: 'Paid by use' },
   openai: { name: 'OpenAI ChatGPT', model: 'gpt-5.4-mini', keyHome: 'https://platform.openai.com/api-keys', plan: 'Paid by use' },
+  device: { name: 'On this device', model: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', keyHome: '', plan: 'Free and private, no key: a model is fetched once (about 1 GB)' },
   other: { name: 'Another service', model: '', keyHome: '', plan: 'OpenRouter, Groq, Ollama, LM Studio…' },
 }
 
@@ -22,7 +23,7 @@ const KEY = 'ai-connection'
 export const connection = () => getPref<Connection | null>(KEY, null)
 export const connect = (value: Connection | null) => setPref(KEY, value)
 // Ready to ask: a key (a server of one's own may need none, but it needs its address and model).
-export const connected = (value = connection()) => !!value && (value.service === 'other' ? !!value.address && !!value.model : !!value.key)
+export const connected = (value = connection()) => !!value && (value.service === 'device' || (value.service === 'other' ? !!value.address && !!value.model : !!value.key))
 
 // The app's own requests go out from outside its web view (no cross-site limits), as for every other service.
 const fetcher = ((input: RequestInfo | URL, init?: RequestInit) => webFetch(String(input instanceof Request ? input.url : input), init)) as typeof fetch
@@ -32,6 +33,11 @@ async function modelOf(value: Connection) {
   if (value.service === 'google') return (await import('@ai-sdk/google')).createGoogle({ apiKey: value.key, fetch: fetcher })(model)
   if (value.service === 'anthropic') return (await import('@ai-sdk/anthropic')).createAnthropic({ apiKey: value.key, fetch: fetcher, headers: { 'anthropic-dangerous-direct-browser-access': 'true' } })(model)
   if (value.service === 'openai') return (await import('@ai-sdk/openai')).createOpenAI({ apiKey: value.key, fetch: fetcher })(model)
+  // A model run on this device (WebLLM), spoken to as an OpenAI-style service whose answers come from here.
+  if (value.service === 'device') {
+    const { DEVICE_ADDRESS, deviceFetch } = await import('./deviceLlm')
+    return (await import('@ai-sdk/openai-compatible')).createOpenAICompatible({ name: 'device', baseURL: DEVICE_ADDRESS, fetch: deviceFetch })(model)
+  }
   const address = value.address.trim().replace(/\/+$/, '')
   return (await import('@ai-sdk/openai-compatible')).createOpenAICompatible({ name: 'own', baseURL: address, apiKey: value.key || undefined, fetch: fetcher })(model)
 }
@@ -122,20 +128,24 @@ export async function askDirect(book: string, place: string, question: string, h
   const picture = !here || here.text.trim().length < 200 ? await pagePicture(book) : null
   // A short PDF (a handout, slides, a paper) is given whole with the first question: the AI then sees its figures,
   // tables and diagrams as they are, not only the words taken from them. It stays in the conversation from then on.
-  const pdf = !history.length && value.service !== 'other' ? await pdfToGive(book, stretches.length) : null
+  const local = value.service === 'device'
+  const pdf = !history.length && value.service !== 'other' && !local ? await pdfToGive(book, stretches.length) : null
+  // A small model on this device cannot search the book by itself: the passages that best fit the question come with it.
+  const passages = local ? (await askBooks(question, 5, book)).map(found => `(${placeName(found.place) || found.place}) ${found.sentence}`).join('\n') : ''
   const asked: ModelMessage = {
     role: 'user',
     content: [
-      { type: 'text', text: `${pdf ? 'The PDF itself is given with this question.\n\n' : ''}${lead}\n\n${question}`.trim() },
+      { type: 'text', text: `${pdf ? 'The PDF itself is given with this question.\n\n' : ''}${local ? clip(lead, 3000) : lead}${passages ? `\n\nPassages from the book that may help:\n${passages}` : ''}\n\n${question}`.trim() },
       ...(pdf ? [{ type: 'file' as const, data: pdf, mediaType: 'application/pdf', filename: book }] : []),
-      ...(picture ? [{ type: 'image' as const, image: new Uint8Array(await picture.arrayBuffer()), mediaType: 'image/jpeg' }] : []),
+      ...(picture && !local ? [{ type: 'image' as const, image: new Uint8Array(await picture.arrayBuffer()), mediaType: 'image/jpeg' }] : []),
     ],
   }
   // Pictures from earlier questions are not sent again: they are large, and the answers already say what they showed.
   const earlier = history.map(message => message.role === 'user' && Array.isArray(message.content)
     ? { ...message, content: message.content.filter(part => part.type !== 'image') } as ModelMessage : message)
 
-  const result = streamText({ model, system: instructions(baseName(book)), messages: [...earlier, asked], tools, stopWhen: stepCountIs(8), abortSignal: signal })
+  if (local) void import('./deviceLlm').then(({ tellDeviceStatus }) => tellDeviceStatus(onStatus))
+  const result = streamText({ model, system: instructions(baseName(book)), messages: [...earlier, asked], ...(local ? {} : { tools, stopWhen: stepCountIs(8) }), abortSignal: signal })
   let text = ''
   let failed: unknown = null
   for await (const part of result.fullStream) {

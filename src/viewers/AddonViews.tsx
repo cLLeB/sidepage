@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Captions, ClipboardList, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
+import { Camera, Captions, ChartLine, ClipboardList, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Tool } from '../ui'
 import MarkdownBody from './MarkdownBody'
@@ -130,11 +130,48 @@ export function SheetView({ file }: { file: File }) {
     const text = [line(rows[0]), `| ${Array(width).fill('---').join(' | ')} |`, ...rows.slice(1, 200).map(line)].join('\n')
     sendQuote({ text, source: baseName(file.name), table: true })
   }
+  // A chart of the shown sheet (Vega-Lite): the first column along the bottom, each column of numbers as a line.
+  const chartHost = useRef<HTMLDivElement>(null)
+  const [charted, setCharted] = useState(false)
+  const chart = async () => {
+    const XLSX = lib.current, read = book.current
+    if (!XLSX || !read) return
+    const rows: Record<string, unknown>[] = XLSX.utils.sheet_to_json(read.Sheets[names[shown]], { raw: true, defval: null })
+    const keys = Object.keys(rows[0] ?? {})
+    const numeric = keys.slice(1).filter(key => rows.some(row => typeof row[key] === 'number'))
+    if (!keys.length || !numeric.length) { setState('This sheet has no column of numbers to chart.'); setTimeout(() => setState(''), 4000); return }
+    const values = rows.slice(0, 500).flatMap(row => numeric.map(key => ({ x: row[keys[0]], series: key, y: row[key] })))
+    const ordinal = rows.some(row => typeof row[keys[0]] !== 'number')
+    setCharted(true)
+    try {
+      const { default: embed } = await addon<{ default: (el: HTMLElement, spec: unknown, options: Record<string, unknown>) => Promise<unknown> }>(fromNpm('vega-embed@7.5.0'))
+      await embed(chartHost.current!, {
+        width: 'container', height: 260, data: { values }, mark: { type: numeric.length === 1 && ordinal && rows.length <= 40 ? 'bar' : 'line', point: rows.length <= 60 },
+        encoding: { x: { field: 'x', type: ordinal ? 'ordinal' : 'quantitative', title: keys[0] }, y: { field: 'y', type: 'quantitative', title: numeric.length === 1 ? numeric[0] : '' }, color: { field: 'series', type: 'nominal', title: '' } },
+      }, { actions: { export: true, source: false, compiled: false, editor: false }, theme: isDark() ? 'dark' : undefined, renderer: 'svg' })
+    } catch (error) { setState(addonProblem(error)) }
+  }
+  const chartIntoNotes = async () => {
+    const svg = chartHost.current?.querySelector('svg')
+    if (!svg) return
+    const box = svg.getBoundingClientRect()
+    const image = new Image()
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = box.width * 2; canvas.height = box.height * 2
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = panelColour(); ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+    sendClip({ image: canvas.toDataURL('image/png'), source: baseName(file.name), book: file.name, place: '' })
+  }
   return (
     <Frame state={state} bar={<>
       {names.length > 1 && <div className="sheet-tabs">{names.map((name, i) => <button key={name} className={i === shown ? 'on' : ''} onClick={() => setShown(i)}>{name}</button>)}</div>}
       <Tool quiet icon={ClipboardList} label="Into notes" hint="Put this sheet into your notes as a table" onClick={intoNotes} />
+      <Tool quiet icon={ChartLine} label="Chart" hint="Chart this sheet's columns of numbers (Vega-Lite)" on={charted} onClick={() => charted ? setCharted(false) : void chart()} />
     </>}>
+      {charted && <div className="sheet-chart"><div ref={chartHost} /><button className="soft" onClick={() => void chartIntoNotes()}>Chart into my notes</button></div>}
       <div className="sheet-host" dangerouslySetInnerHTML={{ __html: html }} />
     </Frame>
   )
@@ -454,3 +491,22 @@ export function GerberView({ file }: { file: File }) {
   return <Frame state={state}><div className="gerber-host" dangerouslySetInnerHTML={{ __html: svg }} /></Frame>
 }
 
+
+// ── Source code: shown with its syntax in colour (highlight.js, through Sidepage's Markdown look) ──
+const LANGUAGE_OF: Record<string, string> = { py: 'python', ipy: 'python', h: 'c', cc: 'cpp', cxx: 'cpp', hpp: 'cpp', ino: 'cpp', cs: 'csharp', kt: 'kotlin', kts: 'kotlin',
+  mjs: 'javascript', cjs: 'javascript', js: 'javascript', jsx: 'javascript', ts: 'typescript', tsx: 'typescript', rs: 'rust', rb: 'ruby', m: 'matlab', jl: 'julia',
+  pl: 'perl', sh: 'bash', zsh: 'bash', ps1: 'powershell', bat: 'dos', v: 'verilog', sv: 'verilog', vhd: 'vhdl', asm: 'x86asm', s: 'armasm', yml: 'yaml',
+  cfg: 'ini', mk: 'makefile', tf: 'hcl', hs: 'haskell', ml: 'ocaml', ex: 'elixir', exs: 'elixir', erl: 'erlang', clj: 'clojure', f90: 'fortran', f: 'fortran', for: 'fortran' }
+export function CodeView({ file }: { file: File }) {
+  const [text, setText] = useState<string | null>(null)
+  const ext = extensionOf(file.name)
+  useEffect(() => { void file.text().then(content => { setText(content); remember(file.name, [content]) }) }, [file])
+  if (text === null) return <Frame state="Opening…"><span /></Frame>
+  const language = LANGUAGE_OF[ext] ?? ext
+  const lines = text.split('\n').length
+  return (
+    <Frame state="" bar={<span className="viewer-pos">{`${lines} lines · ${language}`}</span>}>
+      <div className="code-host"><MarkdownBody text={'````' + language + '\n' + text + '\n````'} onLink={openLink} /></div>
+    </Frame>
+  )
+}
