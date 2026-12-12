@@ -2,10 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReadyEvent, type IDockviewHeaderActionsProps, type IDockviewPanelProps } from 'dockview-react'
 import { ErrorBoundary } from 'react-error-boundary'
 import {
-  Coffee, MoonStar, Columns2, Ellipsis, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2,
-  Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon,
-  CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles,
-  Languages, Brain, Telescope, Users, Settings2, X, FileText,
+  Coffee, MoonStar, Columns2, Ellipsis, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library,
 } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
@@ -154,11 +151,15 @@ const LinkView = lazy(() => import('./notes/LinkView'))
 const PracticeView = lazy(() => import('./notes/PracticeView'))
 const MethodsView = lazy(() => import('./notes/MethodsView'))
 const ExploreView = lazy(() => import('./notes/ExploreView'))
+const DeviceAiView = lazy(() => import('./notes/DeviceAiView'))
+const SourcesView = lazy(() => import('./notes/SourcesView'))
 const TogetherView = lazy(() => import('./notes/TogetherView'))
 const CarryOn = lazy(() => import('./notes/CarryOn'))
 const SpeedRead = lazy(() => import('./notes/SpeedRead'))
 const TogetherPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><TogetherView /></Suspense></ErrorBoundary>
 const ExplorePanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><ExploreView /></Suspense></ErrorBoundary>
+const DeviceAiPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><DeviceAiView /></Suspense></ErrorBoundary>
+const SourcesPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><SourcesView /></Suspense></ErrorBoundary>
 const MethodsPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><MethodsView /></Suspense></ErrorBoundary>
 const PracticePanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><PracticeView /></Suspense></ErrorBoundary>
 const LinkPanel = () => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><LinkView /></Suspense></ErrorBoundary>
@@ -299,7 +300,7 @@ function UpdateCard() {
   )
 }
 
-const components = { doc: DocPanel, note: NotePanel, graph: GraphPanel, review: ReviewPanel, highlights: HighlightsPanel, guide: GuidePanel, compare: ComparePanel, papers: PapersPanel, ai: AskPanel, files: FilesPanel, link: LinkPanel, practice: PracticePanel, methods: MethodsPanel, explore: ExplorePanel, together: TogetherPanel }
+const components = { doc: DocPanel, note: NotePanel, graph: GraphPanel, review: ReviewPanel, highlights: HighlightsPanel, guide: GuidePanel, compare: ComparePanel, papers: PapersPanel, ai: AskPanel, files: FilesPanel, link: LinkPanel, practice: PracticePanel, methods: MethodsPanel, explore: ExplorePanel, together: TogetherPanel, 'device-ai': DeviceAiPanel, sources: SourcesPanel }
 
 export default function App() {
   const api = useRef<DockviewApi | null>(null)
@@ -779,6 +780,9 @@ export default function App() {
   const openExplore = useCallback(() => openSide('explore', 'Explore this book'), [openSide])
   // A room for a study group (see notes/TogetherView.tsx).
   const openTogether = useCallback(() => openSide('together', 'Study together'), [openSide])
+  // AI that runs on this device (see notes/DeviceAiView.tsx), and free books, papers and references (notes/SourcesView.tsx).
+  const openDeviceAi = useCallback(() => openSide('device-ai', 'On this device'), [openSide])
+  const openSources = useCallback(() => openSide('sources', 'Free books and papers'), [openSide])
   useEffect(() => {
     window.addEventListener('sidepage:link', openLink)
     if (getPref('link-code', '')) void import('./lib/link').then(link => link.resumeLink())
@@ -1054,6 +1058,8 @@ export default function App() {
     { group: 'Study', name: 'Language practice on this page', icon: Languages, run: openPractice },
     { group: 'Study', name: 'Study methods: memorise, blurt, SQ3R, mnemonics, past papers', icon: Brain, run: openMethods },
     { group: 'Study', name: 'Explore this book: people, mood, phrases, places, style', icon: Telescope, run: openExplore },
+    { group: 'Study', name: 'On this device: sum up, translate, names, answers, handwriting, pictures', icon: Cpu, run: openDeviceAi },
+    { group: 'Study', name: 'Free books (Gutenberg), arXiv papers, Open Library, references', icon: Library, run: openSources },
     { group: 'Study', name: 'Study together: a room for your study group, quiz duels', icon: Users, run: openTogether },
     { group: 'Keep', name: 'Link devices: phone or tablet with computer', icon: MonitorSmartphone, run: openLink },
     { group: 'Study', name: 'Compare two books, word by word', icon: ArrowLeftRight, run: openCompare },
@@ -1149,6 +1155,7 @@ export default function App() {
                   <Tool icon={Telescope} label="Explore this book" hint="Its people and who meets whom, its mood from start to end, the phrases it repeats, its places on a map, how it is written" disabled={empty} onClick={openExplore} />
                   <Tool icon={Languages} label="Language practice" hint="Learn the language a book is written in: new words, translation, dictation, saying it back" disabled={empty} onClick={openPractice} />
                   <Tool icon={Gauge} label="Speed reading" hint="Read the book from this page one word at a time, at the pace you set" disabled={empty} onClick={() => setSpeeding(true)} />
+                  <Tool icon={Cpu} label="On this device" hint="AI that runs on this device, with nothing sent anywhere: sum up, translate, find names, answer, read handwriting, describe pictures" onClick={openDeviceAi} />
                 </div>
               </div>
               <div>
@@ -1166,6 +1173,7 @@ export default function App() {
                   <Tool icon={Share2} label="Graph of your notes" hint="How your books' notes link to each other" onClick={openGraph} />
                   <Tool icon={Network} label="Papers" hint="What this paper cites, what cites it, and related work, with free PDFs to open (OpenAlex)" onClick={openPapers} />
                   <Tool icon={ArrowLeftRight} label="Compare two books" hint="What changed between two versions, word by word" onClick={openCompare} />
+                  <Tool icon={Library} label="Free books and papers" hint="Free e-books (Project Gutenberg), arXiv papers, any book on Open Library with a barcode scanner, and references in any citation style" onClick={openSources} />
                 </div>
               </div>
               <div>

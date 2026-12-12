@@ -18,6 +18,15 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Sheet music | [OpenSheetMusicDisplay](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay) | BSD-3-Clause |
 | Molecules and proteins | [3Dmol.js](https://github.com/3dmol/3Dmol.js) | BSD-3-Clause |
 | Audiobook chapters and covers | [music-metadata](https://github.com/Borewit/music-metadata) | MIT |
+| AI on this device | [transformers.js](https://github.com/huggingface/transformers.js) with models from [Hugging Face](https://huggingface.co): DistilBART (summaries), OPUS-MT (translation), BERT NER (names), DistilBERT SQuAD (answers), TrOCR (handwriting), ViT-GPT2 (picture descriptions) | Apache-2.0, MIT, CC-BY-4.0 |
+| Free e-books | [Project Gutenberg](https://www.gutenberg.org) through [Gutendex](https://github.com/garethbjohnson/gutendex) | MIT |
+| Papers | [arXiv API](https://info.arxiv.org/help/api/index.html) | |
+| Books catalogue | [Open Library](https://openlibrary.org/developers/api) | |
+| Barcode scanner | [ZXing for JavaScript](https://github.com/zxing-js/browser) | MIT |
+| Citation styles | [citation-js](https://github.com/citation-js/citation-js) with the [Citation Style Language styles](https://github.com/citation-style-language/styles) | MIT, CC-BY-SA-3.0 |
+| Equation editor | [MathLive](https://github.com/arnog/mathlive) | MIT |
+| Notes as slides | [Marp](https://github.com/marp-team/marp-core) | MIT |
+| Notes as PowerPoint | [PptxGenJS](https://github.com/gitbrent/PptxGenJS) | MIT |
 | Word 97 to 2003 (.doc) | [@file-viewer/doc](https://www.npmjs.com/package/@file-viewer/doc) | MIT |
 | PowerPoint | [react-pptx](https://www.npmjs.com/package/@extend-ai/react-pptx) | MIT |
 | RTF | [rtf.js](https://github.com/tbluemel/rtf.js) | MIT |

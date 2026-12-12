@@ -1784,3 +1784,29 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .kicad-host kicanvas-embed { display: block; width: 100%; height: 100%; }
 .gerber-host { padding: 16px; display: grid; place-items: center; }
 .gerber-host svg { max-width: 100%; height: auto; }
+
+/* On this device (notes/DeviceAiView.tsx) and Free books and papers (notes/SourcesView.tsx). */
+.device-ai-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.device-ai-row input, .device-ai-row select, .sources-input { flex: 1 1 180px; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; }
+.sources-input { width: 100%; resize: vertical; font-family: ui-monospace, monospace; font-size: 12.5px; box-sizing: border-box; }
+.device-ai-where { margin: 0; font-size: 13px; color: var(--muted); }
+.device-ai-result { white-space: pre-wrap; line-height: 1.55; padding: 12px 14px; border-radius: 12px; background: var(--panel-2, rgba(127,127,127,.08)); user-select: text; }
+.device-ai-picture { max-width: 100%; max-height: 260px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); }
+.sources-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.sources-list li { display: flex; gap: 12px; padding: 10px; border-radius: 12px; border: 1px solid var(--border); }
+.sources-list img { width: 62px; height: 92px; object-fit: cover; border-radius: 6px; flex: none; }
+.sources-list li > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sources-list span, .sources-list small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.sources-list li button { align-self: flex-start; margin-top: 4px; }
+.sources-camera { width: 100%; max-height: 240px; border-radius: 12px; background: #000; object-fit: cover; }
+
+/* Note extras (notes/NoteExtras.tsx): the equation editor, the note as slides. */
+.equation-dialog { padding: 18px 20px; gap: 10px; overflow: visible; }
+.equation-dialog h2 { margin: 0; font-size: 18px; }
+.equation-field { display: block; width: 100%; font-size: 22px; padding: 10px; border-radius: 12px; border: 1px solid var(--border); box-sizing: border-box; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.slides-show { position: fixed; inset: 0; z-index: 200; background: #111; }
+.slides-show iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.slides-state { color: #ddd; text-align: center; margin-top: 40vh; }
+.slides-bar { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; opacity: 0.75; }
+.slides-close { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.9); display: grid; place-items: center; }

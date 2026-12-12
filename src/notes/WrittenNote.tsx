@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { uiLocale } from '../lib/language'
-import { ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, Baseline, Bold, CalendarDays, Heading1, Heading2, Heading3, Highlighter, ImagePlus, Italic, List, ListChecks, ListOrdered, Minus, Pilcrow, Plus, Printer, Quote, Redo2, RemoveFormatting, Strikethrough, Table, Underline, Undo2, AlignVerticalJustifyCenter, SpellCheck, Footprints, Presentation, History as HistoryIcon, Mic, ArrowDown, ArrowUp, ClipboardCopy, CopyPlus, Ellipsis, Trash2, FileType, BookDown, Globe, Link2, Omega, Replace, Square, Subscript, Superscript, Volume2, X, Pause, Play } from 'lucide-react'
+import {
+  ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, Baseline, Bold, CalendarDays, Heading1, Heading2, Heading3, Highlighter, ImagePlus, Italic, List, ListChecks, ListOrdered, Minus, Pilcrow, Plus, Printer, Quote, Redo2, RemoveFormatting, Strikethrough, Table, Underline, Undo2, AlignVerticalJustifyCenter, SpellCheck, Footprints, Presentation, History as HistoryIcon, Mic, ArrowDown, ArrowUp, ClipboardCopy, CopyPlus, Ellipsis, Trash2, FileType, BookDown, Globe, Link2, Omega, Replace, Square, Subscript, Superscript, Volume2, X, Pause, Play, Sigma, MonitorPlay, FileDown,
+} from 'lucide-react'
 import { Menu, Tool } from '../ui'
 import { Crepe } from '@milkdown/crepe'
 import { editorViewCtx } from '@milkdown/kit/core'
@@ -29,6 +31,9 @@ import {
 import { canSpeak, useReadAloud } from '../lib/speech'
 import { usePref } from '../lib/prefs'
 import { compare as compareCfi } from 'foliate-js/epubcfi.js'
+// The equation editor (MathLive) and the note as slides (Marp), fetched on first use (see NoteExtras.tsx).
+const EquationDialog = lazy(() => import('./NoteExtras').then(m => ({ default: m.EquationDialog })))
+const SlidesShow = lazy(() => import('./NoteExtras').then(m => ({ default: m.SlidesShow })))
 
 // Characters a keyboard does not have to hand.
 const SYMBOLS = '→ ← ↔ ⇒ ≈ ≠ ≤ ≥ ± × ÷ √ ∞ ∑ ∆ π µ θ λ Ω ° ′ ″ ½ ¼ ¾ ² ³ € £ ¥ © § ¶ † • … — ✓ ✗ ★'.split(' ')
@@ -263,6 +268,8 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
   // "Hear the lecture from this slide", from the book's bar.
   useEffect(() => onPlaySound(asked => { if (asked.notebook === notebook) void play(asked.sound, asked.t) }))
   const [proofing, setProofing] = useState(false)
+  const [equation, setEquation] = useState(false)
+  const [slides, setSlides] = useState<string | null>(null)
   // Whether what is on the page has reached storage: shown in the bar, so there is never a doubt.
   const [saved, setSaved] = useState<'saved' | 'saving' | 'failed'>('saved')
   const [history, setHistory] = useState<string | null>(null)
@@ -712,6 +719,7 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
           <Tool icon={ImagePlus} label="Picture" onClick={() => picker.current?.click()} />
           <Tool icon={Table} label="Table" onClick={() => insertTable(crepe())} />
           <Tool icon={Minus} label="Dividing line" onClick={() => insertLine(crepe())} />
+          <Tool icon={Sigma} label="Equation" hint="Write maths with a visual editor (MathLive)" onClick={() => setEquation(true)} />
           <Tool icon={CalendarDays} label="Today's date" onClick={() => type(new Date().toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} />
           <Tool icon={Link2} label="Link to this page of the book" hint="A link back to where the book is open now" onClick={() => void linkToPage()} />
           <p className="menu-head"><Omega size={12} aria-hidden /> Symbols</p>
@@ -748,6 +756,8 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
             <Tool icon={Replace} label="Find" hint="Find and replace" on={finding} onClick={() => setFinding(!finding)} />
             <Tool icon={SpellCheck} label="Spelling" hint="Mistakes and suggestions from LanguageTool, in the note's own language" onClick={() => setProofing(true)} />
             <Tool icon={HistoryIcon} label="Versions" hint="See how the note looked before, and bring a version back" onClick={openHistory} />
+            <Tool icon={MonitorPlay} label="Present as slides" hint="Show the note full screen as slides, one heading each (Marp)" onClick={() => setSlides(editorRef.current?.getMarkdown() ?? '')} />
+            <Tool icon={FileDown} label="Save as PowerPoint" hint="Save the note as a .pptx file, a slide per heading (PptxGenJS)" onClick={() => void import('./NoteExtras').then(m => m.saveAsPowerPoint(editorRef.current?.getMarkdown() ?? '', notebook))} />
             <Tool icon={AlignVerticalJustifyCenter} label="Typewriter" hint="Keep the line you are writing at the same height" on={typewriter} onClick={() => setTypewriter(!typewriter)} />
             {canSpeak && <Tool icon={voice.speaking ? Square : Volume2} label={voice.speaking ? 'Stop reading' : 'Read aloud'} hint="Read this note aloud" on={voice.speaking} onClick={readAloud} />}
             {voice.speaking && <Tool icon={voice.paused ? Play : Pause} label={voice.paused ? 'Resume reading' : 'Pause reading'} on={voice.paused} onClick={voice.paused ? voice.resume : voice.pause} />}
@@ -841,6 +851,8 @@ ${markdown}
 
 `)} onClose={() => setPhoto(false)} />}
       {proofing && <Proofread crepe={editorRef.current} onClose={() => setProofing(false)} />}
+      {equation && <Suspense fallback={null}><EquationDialog onClose={() => setEquation(false)} onInsert={latex => put(`\n$$\n${latex}\n$$\n`)} /></Suspense>}
+      {slides !== null && <Suspense fallback={null}><SlidesShow markdown={slides} title={notebook} onClose={() => setSlides(null)} /></Suspense>}
       {history !== null && (
         <HistoryDialog
           notebook={notebook} current={history} onClose={() => setHistory(null)}
