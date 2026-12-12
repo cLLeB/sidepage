@@ -1850,3 +1850,13 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .library-map-spot { cursor: pointer; }
 .library-map-spot text { font-size: 11px; fill: var(--text); }
 .library-map-spot:hover circle { stroke: var(--text); stroke-width: 2; }
+.feeds-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.feeds-chips .chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-size: 12.5px; }
+.feeds-chips button { border: 0; background: none; color: var(--muted); padding: 0 2px; font-size: 15px; }
+.sources-form { display: flex; flex-direction: column; gap: 8px; }
+.sources-form input { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; }
+.wiki-summary p:not(.menu-head) { margin: 0; line-height: 1.5; font-size: 14px; }
+.wiki-summary img { float: right; width: 84px; height: 84px; object-fit: cover; border-radius: 8px; margin: 0 0 6px 10px; }
+.voice-commands { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-radius: 999px; background: var(--panel); box-shadow: var(--shadow); font-size: 13.5px; }
+.voice-commands .listening { color: #d0453b; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.4; } }

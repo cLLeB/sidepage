@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReadyEvent, type IDockviewHeaderActionsProps, type IDockviewPanelProps } from 'dockview-react'
 import { ErrorBoundary } from 'react-error-boundary'
 import {
-  Coffee, MoonStar, Columns2, Ellipsis, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon,
+  Coffee, MoonStar, Columns2, Ellipsis, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
 } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
@@ -156,6 +156,8 @@ const DeviceAiView = lazy(() => import('./notes/DeviceAiView'))
 const SourcesView = lazy(() => import('./notes/SourcesView'))
 const LanguageToolsView = lazy(() => import('./notes/LanguageToolsView'))
 const ScanPages = lazy(() => import('./notes/ScanPages'))
+const GitBackup = lazy(() => import('./notes/GitBackup'))
+const VoiceCommands = lazy(() => import('./notes/VoiceCommands'))
 const LibraryMapView = lazy(() => import('./notes/LibraryMapView'))
 const TogetherView = lazy(() => import('./notes/TogetherView'))
 const CarryOn = lazy(() => import('./notes/CarryOn'))
@@ -338,6 +340,11 @@ export default function App() {
   const [palette, setPalette] = useState(false)
   // Paper pages into a PDF with the camera or photos (see notes/ScanPages.tsx).
   const [scanning, setScanning] = useState(false)
+  // All notes backed up to a git repository of the reader's own (see notes/GitBackup.tsx).
+  const [gitting, setGitting] = useState(false)
+  // Hands-free page turning by voice, recognised on this device (see notes/VoiceCommands.tsx).
+  const [listening, setListening] = useState(false)
+  const stopListening = useCallback(() => setListening(false), [])
   // Reading a web page: an address asked for, the article taken from it and opened like a book.
   const [asking, setAsking] = useState<null | { address: string; busy: boolean; problem: string }>(null)
   // Reading plans and the coming flashcard reviews, as a calendar file for any calendar app.
@@ -1096,6 +1103,8 @@ export default function App() {
     { group: 'Keep', name: 'Put reading plans and reviews in your calendar (.ics)', icon: CalendarPlus, run: () => void toCalendar() },
     { group: 'Keep', name: 'Bring in highlights from a Kindle or a Kobo', icon: BookDown, run: () => void importReaderHighlights() },
     { group: 'Open', name: 'Scan paper pages into a PDF (camera or photos)', icon: ScanLine, run: () => setScanning(true) },
+    { group: 'Keep', name: 'Back up all notes to a GitHub repository', icon: GitBranch, run: () => setGitting(true) },
+    { group: 'View', name: 'Voice commands: turn pages hands-free', icon: Mic, run: () => setListening(on => !on) },
     ...books.map(book => ({ group: 'Your books', name: baseName(book.name), icon: BookOpenText, run: () => openFromShelf(book.name) })),
   ]
 
@@ -1230,6 +1239,8 @@ export default function App() {
               })}
             />
             <Tool icon={ArchiveRestore} label="Restore a backup" hint="Put back notes from a backup file. Nothing already here is overwritten." onClick={() => void browse()} />
+            <Tool icon={Mic} label="Voice commands" hint="Turn pages by saying “next page” or “previous page”, recognised on this device (Vosk)" on={listening} onClick={() => setListening(!listening)} />
+            <Tool icon={GitBranch} label="Back up to GitHub" hint="Every note to a repository of your own, each backup a commit in its history" onClick={() => setGitting(true)} />
             <Tool icon={ScanLine} label="Scan pages" hint="Photos of paper pages, or the camera, into one straightened PDF" onClick={() => setScanning(true)} />
             <Tool icon={BookDown} label="Kindle or Kobo highlights" hint="Bring in the highlights from a Kindle (My Clippings.txt) or a Kobo (KoboReader.sqlite)" onClick={() => void importReaderHighlights()} />
             {canPickNotesFolder && (
@@ -1279,6 +1290,8 @@ export default function App() {
       <UpdateCard />
       {palette && <Palette commands={commands()} onClose={() => setPalette(false)} />}
       {scanning && <Suspense fallback={null}><ScanPages onClose={() => setScanning(false)} /></Suspense>}
+      {gitting && <Suspense fallback={null}><GitBackup onClose={() => setGitting(false)} /></Suspense>}
+      {listening && <Suspense fallback={null}><VoiceCommands onClose={stopListening} /></Suspense>}
       {settings && (
         <div className="palette-shade" onClick={() => setSettings(false)}>
           <div className="palette settings-window" role="dialog" aria-label="Settings" onClick={e => e.stopPropagation()}>

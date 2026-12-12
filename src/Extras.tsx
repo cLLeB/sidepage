@@ -193,6 +193,8 @@ export function LookUp() {
   const [word, setWord] = useState<string | null>(null)
   const [entries, setEntries] = useState<Entry[] | 'loading' | 'none' | 'offline'>('loading')
   const [inBooks, setInBooks] = useState<Answer[] | null>(null)
+  // Wikipedia's summary of the term (its open REST API), in French when the word reads as French.
+  const [wiki, setWiki] = useState<{ title: string; extract: string; url: string; image?: string } | null>(null)
   useEffect(() => {
     const open = (e: Event) => setWord((e as CustomEvent<string>).detail)
     window.addEventListener('sidepage:lookup', open)
@@ -206,6 +208,13 @@ export function LookUp() {
     void define(word).then(found => { if (!cancelled) setEntries(found) })
     // …and what your own books say of it, which needs no internet.
     void askBooks(word, 3).then(found => { if (!cancelled) setInBooks(found) }).catch(() => {})
+    setWiki(null)
+    const language = /[éèêàçùœ]/i.test(word) || document.documentElement.lang === 'fr' ? 'fr' : 'en'
+    void fetch(`https://${language}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(word.trim().replace(/\s+/g, '_'))}`)
+      .then(answer => answer.ok ? answer.json() : null)
+      .then((page: { type?: string; title: string; extract: string; content_urls?: { desktop?: { page: string } }; thumbnail?: { source: string } } | null) => {
+        if (!cancelled && page && page.type !== 'disambiguation' && page.extract) setWiki({ title: page.title, extract: page.extract, url: page.content_urls?.desktop?.page ?? '', image: page.thumbnail?.source })
+      }).catch(() => {})
     return () => { cancelled = true }
   }, [word])
   if (word === null) return null
@@ -226,6 +235,16 @@ export function LookUp() {
                 <ol>{meaning.definitions.slice(0, 3).map((def, j) => <li key={j}>{def.definition}{def.example && <em>{def.example}</em>}</li>)}</ol>
               </div>
             ))}
+          </div>
+        )}
+        {wiki && (
+          <div className="palette-list wiki-summary">
+            <p className="menu-head">Wikipedia: {wiki.title}</p>
+            <p>{wiki.image && <img src={wiki.image} alt="" />}{wiki.extract}</p>
+            <div className="lookup-actions">
+              {wiki.url && <button className="soft" onClick={() => { setWord(null); window.dispatchEvent(new CustomEvent('sidepage:open-web', { detail: wiki.url })) }}>Read the article</button>}
+              <button className="soft" onClick={() => { sendQuote({ text: `${wiki.title}: ${wiki.extract}`, source: 'Wikipedia' }); setWord(null) }}>Summary into my notes</button>
+            </div>
           </div>
         )}
         {inBooks && inBooks.length > 0 && (

@@ -43,6 +43,13 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Page scanner | [jscanify](https://github.com/puffinsoft/jscanify) on [OpenCV.js](https://github.com/opencv/opencv) | MIT, Apache-2.0 |
 | Library map | [UMAP for JavaScript](https://github.com/PAIR-code/umap-js) | Apache-2.0 |
 | Code in colour | [highlight.js](https://github.com/highlightjs/highlight.js) | BSD-3-Clause |
+| Feeds (RSS, Atom, JSON) | [feed-parser](https://github.com/rowanmanning/feed-parser) | MIT |
+| Zotero library | [Zotero Web API](https://www.zotero.org/support/dev/web_api/v3/start) | |
+| Spelling on this device | [nspell](https://github.com/wooorm/nspell) with [Hunspell dictionaries](https://github.com/wooorm/dictionaries) | MIT, LGPL/MPL |
+| Style hints | [write-good](https://github.com/btford/write-good) | MIT |
+| Backup to GitHub | [isomorphic-git](https://github.com/isomorphic-git/isomorphic-git) with [lightning-fs](https://github.com/isomorphic-git/lightning-fs) | MIT |
+| Encyclopedia in Look up | [Wikipedia REST API](https://en.wikipedia.org/api/rest_v1/) | CC BY-SA |
+| Voice commands | [Vosk](https://github.com/alphacep/vosk-api) through [vosk-browser](https://github.com/ccoreilly/vosk-browser) | Apache-2.0 |
 | Word 97 to 2003 (.doc) | [@file-viewer/doc](https://www.npmjs.com/package/@file-viewer/doc) | MIT |
 | PowerPoint | [react-pptx](https://www.npmjs.com/package/@extend-ai/react-pptx) | MIT |
 | RTF | [rtf.js](https://github.com/tbluemel/rtf.js) | MIT |

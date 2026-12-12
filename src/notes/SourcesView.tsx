@@ -6,7 +6,7 @@ import { openLink } from '../lib/links'
 
 // Free books and papers, and references: Project Gutenberg's free e-books (through Gutendex), arXiv's papers,
 // Open Library's catalogue (with an ISBN scanner, ZXing), and references in any citation style (citation-js).
-const PARTS = { books: 'Free books', papers: 'arXiv', library: 'Open Library', references: 'References' } as const
+const PARTS = { books: 'Free books', papers: 'arXiv', library: 'Open Library', references: 'References', feeds: 'Feeds', zotero: 'Zotero' } as const
 type Part = keyof typeof PARTS
 
 const fetchSome = async (url: string) => {
@@ -35,6 +35,8 @@ export default function SourcesView() {
       {part === 'papers' && <Arxiv />}
       {part === 'library' && <OpenLibrary />}
       {part === 'references' && <References />}
+      {part === 'feeds' && <Feeds />}
+      {part === 'zotero' && <Zotero />}
     </div>
   )
 }
@@ -228,5 +230,130 @@ function References() {
       <div className="device-ai-result">{result}</div>
       <button className="soft" onClick={() => sendQuote({ text: result.split('\n').filter(Boolean).join('\n\n'), source: 'References', table: true })}>Into my notes</button>
     </>}
+  </>
+}
+
+// ── Feeds: any site's RSS, Atom or JSON feed (blogs, journals, news), read by Rowan Manning's feed-parser ──
+type FeedItem = { title: string; url: string; published: string; source: string; summary: string }
+type Parsed = { title?: string; items: { title?: string; url?: string; published?: Date | null; description?: string; content?: string }[] }
+function Feeds() {
+  const [feeds, setFeeds] = usePref<string[]>('feeds', [])
+  const [adding, setAdding] = useState('')
+  const [items, setItems] = useState<FeedItem[]>([])
+  const [busy, setBusy] = useState('')
+  const load = async (list = feeds) => {
+    if (!list.length) { setItems([]); return }
+    setBusy('Reading your feeds…')
+    try {
+      const { parseFeed } = await addon<{ parseFeed(xml: string): Parsed }>(fromNpm('@rowanmanning/feed-parser@2.1.5'))
+      const all: FeedItem[] = []
+      const problems: string[] = []
+      await Promise.all(list.map(async url => {
+        try {
+          const feed = parseFeed(await (await fetchSome(url)).text())
+          for (const item of feed.items.slice(0, 30)) if (item.url) all.push({
+            title: item.title ?? item.url, url: item.url, source: feed.title ?? new URL(url).hostname,
+            published: item.published ? new Date(item.published).toISOString() : '',
+            summary: (item.description ?? item.content ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240),
+          })
+        } catch { problems.push(new URL(url).hostname) }
+      }))
+      setItems(all.sort((a, b) => b.published.localeCompare(a.published)))
+      setBusy(problems.length ? `These could not be read: ${problems.join(', ')}.` : '')
+    } catch (error) { setBusy(addonProblem(error)) }
+  }
+  useEffect(() => { void load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const add = () => {
+    const url = /^https?:\/\//.test(adding.trim()) ? adding.trim() : `https://${adding.trim()}`
+    const next = [...new Set([...feeds, url])]
+    setFeeds(next); setAdding(''); void load(next)
+  }
+  return <>
+    <p className="guide-wait">Follow blogs, journals and news: paste a feed's address (RSS, Atom or JSON Feed). New posts come first; tap one to read it.</p>
+    <form className="device-ai-row" onSubmit={e => { e.preventDefault(); if (adding.trim()) add() }}>
+      <input value={adding} onChange={e => setAdding(e.target.value)} placeholder="https://example.org/feed.xml" aria-label="Feed address" inputMode="url" />
+      <button className="primary" disabled={!adding.trim()}>Follow</button>
+      {feeds.length > 0 && <button type="button" className="soft" onClick={() => void load()}>Refresh</button>}
+    </form>
+    {feeds.length > 0 && <div className="feeds-chips">{feeds.map(url => <span key={url} className="chip">{new URL(url).hostname}<button aria-label={`Stop following ${url}`} onClick={() => { const next = feeds.filter(f => f !== url); setFeeds(next); void load(next) }}>×</button></span>)}</div>}
+    {busy && <p className="guide-wait">{busy}</p>}
+    <ul className="sources-list">
+      {items.slice(0, 120).map(item => <li key={item.url}><div>
+        <strong>{item.title}</strong>
+        <span>{item.source}{item.published ? `, ${new Date(item.published).toLocaleDateString()}` : ''}</span>
+        {item.summary && <small>{item.summary}…</small>}
+        <div className="device-ai-row">
+          <button className="soft" onClick={() => openLink(item.url)}>Read it</button>
+          <button className="soft" onClick={() => sendQuote({ text: `[${item.title}](${item.url})`, source: item.source, table: true })}>Into my notes</button>
+        </div>
+      </div></li>)}
+    </ul>
+  </>
+}
+
+// ── Zotero: the reader's own library, through Zotero's web API (their key, kept on this device) ──
+type ZItem = { key: string; data: { title?: string; itemType: string; date?: string; creators?: { lastName?: string; name?: string }[]; DOI?: string; url?: string }; bib?: string; meta?: { numChildren?: number } }
+function Zotero() {
+  const [account, setAccount] = usePref<{ user: string; key: string } | null>('zotero', null)
+  const [user, setUser] = useState(account?.user ?? '')
+  const [key, setKey] = useState(account?.key ?? '')
+  const [query, setQuery] = useState('')
+  const [items, setItems] = useState<ZItem[] | null>(null)
+  const [busy, setBusy] = useState('')
+  const api = async (path: string) => {
+    const { webFetch } = await import('../lib/net')
+    const answer = await webFetch(`https://api.zotero.org/users/${account!.user}${path}`, { headers: { 'Zotero-API-Key': account!.key, 'Zotero-API-Version': '3' } })
+    if (answer.status === 403) throw new Error('Zotero refused the key. Check the user ID and the key, and that the key may read your library.')
+    if (!answer.ok) throw new Error(`Zotero answered ${answer.status}.`)
+    return answer
+  }
+  const search = async () => {
+    setBusy('Looking in your Zotero library…')
+    try {
+      const found = await (await api(`/items/top?format=json&include=data,bib&style=apa&limit=50&sort=dateModified${query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ''}`)).json()
+      setItems(found); setBusy('')
+    } catch (error) { setBusy(addonProblem(error)) }
+  }
+  const openPdf = async (item: ZItem) => {
+    setBusy('Fetching the PDF…')
+    try {
+      const children: ZItem[] = await (await api(`/items/${item.key}/children?format=json`)).json()
+      const pdf = children.find(child => (child.data as { contentType?: string }).contentType === 'application/pdf')
+      if (!pdf) { setBusy('This item has no PDF stored in Zotero.'); return }
+      const blob = await (await api(`/items/${pdf.key}/file`)).blob()
+      openFileNow(new File([blob], `${(item.data.title ?? 'Zotero item').slice(0, 100).replace(/[\\/:*?"<>|]+/g, ' ')}.pdf`, { type: 'application/pdf' }))
+      setBusy('')
+    } catch (error) { setBusy(addonProblem(error)) }
+  }
+  if (!account) return <>
+    <p className="guide-wait">See your Zotero library here and open its PDFs beside your notes. Make a key at zotero.org/settings/keys (allow it to read your library); your user ID is shown on the same page. The key stays on this device.</p>
+    <form className="sources-form" onSubmit={e => { e.preventDefault(); if (user.trim() && key.trim()) setAccount({ user: user.trim(), key: key.trim() }) }}>
+      <input value={user} onChange={e => setUser(e.target.value)} placeholder="Your user ID (a number)" aria-label="Zotero user ID" inputMode="numeric" />
+      <input type="password" value={key} onChange={e => setKey(e.target.value)} placeholder="Your key" aria-label="Zotero key" autoComplete="off" />
+      <div className="device-ai-row">
+        <button className="soft" type="button" onClick={() => openLink('https://www.zotero.org/settings/keys')}>Make a key</button>
+        <button className="primary" disabled={!user.trim() || !key.trim()}>Connect</button>
+      </div>
+    </form>
+  </>
+  return <>
+    <form className="device-ai-row" onSubmit={e => { e.preventDefault(); void search() }}>
+      <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search your library (or leave empty for the latest)" aria-label="Search Zotero" />
+      <button className="primary" disabled={!!busy}>Show</button>
+      <button type="button" className="soft" onClick={() => { setAccount(null); setItems(null) }}>Forget the key</button>
+    </form>
+    {busy && <p className="guide-wait">{busy}</p>}
+    {items && !items.length && <p className="guide-wait">Nothing found.</p>}
+    <ul className="sources-list">
+      {items?.map(item => <li key={item.key}><div>
+        <strong>{item.data.title ?? 'Untitled'}</strong>
+        <span>{(item.data.creators ?? []).slice(0, 3).map(c => c.lastName ?? c.name).filter(Boolean).join(', ')}{item.data.date ? `, ${item.data.date}` : ''}</span>
+        <div className="device-ai-row">
+          {(item.meta?.numChildren ?? 0) > 0 && <button className="soft" onClick={() => void openPdf(item)}>Read the PDF</button>}
+          {item.bib && <button className="soft" onClick={() => sendQuote({ text: new DOMParser().parseFromString(item.bib!, 'text/html').body.textContent!.trim(), source: 'Zotero', table: true })}>Reference into my notes</button>}
+          {(item.data.DOI || item.data.url) && <button className="soft" onClick={() => openLink(item.data.DOI ? `https://doi.org/${item.data.DOI}` : item.data.url!)}>See it</button>}
+        </div>
+      </div></li>)}
+    </ul>
   </>
 }
