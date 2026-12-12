@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Tree, type NodeRendererProps } from 'react-arborist'
 import { createDragDropManager } from 'dnd-core'
 import { HTML5Backend } from 'react-dnd-html5-backend'
-import { FolderClosed, BookImage, BookOpen, ChevronDown, ChevronLeft, ChevronRight, File as FileIcon, FileText, FolderOpen, FolderPlus, Globe, Image, Plus, Presentation, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { FolderClosed, BookImage, BookOpen, ChevronDown, ChevronLeft, ChevronRight, File as FileIcon, FileText, FolderOpen, FolderPlus, Globe, Image, Plus, Presentation, RefreshCw, Search, Trash2, Box, Sheet, Music, Atom, Film, Headphones, CircuitBoard, NotebookPen, Sigma } from 'lucide-react'
 import { extensionOf, onPlace, openFileNow, placeNow } from '../lib/platform'
 import { usePref } from '../lib/prefs'
 import { addFilesTo, addFolder, askLeave, bookNameOf, canLinkFolders, countFiles, filesIn, folders as savedFolders, listFolder, needsLeave, openEntry, removeFolder, type Entry, type Folder } from '../lib/folders'
 
 // One drag handler for every file tree: the tree's own would make a second one when a Files panel reopens
 // before the first is gone, and the page allows only one ("Cannot have two HTML5 backends").
+import { KINDS } from '../lib/kinds'
 const dragManager = createDragDropManager(HTML5Backend)
 
 // A file's look, from its kind.
@@ -21,6 +22,15 @@ const iconOf = (name: string) => {
   if (['html', 'htm'].includes(kind)) return Globe
   if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'avif'].includes(kind)) return Image
   if (['docx', 'doc', 'odt', 'rtf', 'txt', 'md', 'markdown'].includes(kind)) return FileText
+  if (KINDS.model.includes(kind)) return Box
+  if (KINDS.sheet.includes(kind)) return Sheet
+  if (KINDS.music.includes(kind)) return Music
+  if (KINDS.molecule.includes(kind)) return Atom
+  if (KINDS.video.includes(kind)) return Film
+  if (KINDS.audio.includes(kind)) return Headphones
+  if (KINDS.kicad.includes(kind) || KINDS.gerber.includes(kind)) return CircuitBoard
+  if (KINDS.notebook.includes(kind)) return NotebookPen
+  if (KINDS.tex.includes(kind)) return Sigma
   return FileIcon
 }
 const KIND_COLOUR: Record<string, string> = { pdf: '#d0453b', epub: '#3f7fd6', docx: '#2b5fb4', doc: '#2b5fb4', pptx: '#d2692c', ppt: '#d2692c', md: '#6b6f78', txt: '#6b6f78', html: '#2f8f74' }

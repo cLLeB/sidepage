@@ -51,6 +51,12 @@ const PptView = lazy(() => import('./viewers/PptView'))
 const TextView = lazy(() => import('./viewers/TextView'))
 const WebView = lazy(() => import('./viewers/WebView'))
 const ImageView = lazy(() => import('./viewers/ImageView'))
+import { KINDS } from './lib/kinds'
+// Kinds only some readers have, each shown by an open-source viewer fetched on first use (viewers/AddonViews.tsx).
+const addonView = <K extends string>(name: K) => lazy(() => import('./viewers/AddonViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
+const ModelView = addonView('ModelView'), SheetView = addonView('SheetView'), TexView = addonView('TexView'), MusicView = addonView('MusicView'),
+  MoleculeView = addonView('MoleculeView'), MediaView = addonView('MediaView'), NotebookView = addonView('NotebookView'),
+  KicadView = addonView('KicadView'), GerberView = addonView('GerberView')
 const WrittenNote = lazy(() => import('./notes/WrittenNote'))
 const CanvasNote = lazy(() => import('./notes/CanvasNote'))
 const MindMapNote = lazy(() => import('./notes/MindMapNote'))
@@ -79,6 +85,15 @@ function viewerFor(name: string) {
   if (ext === 'djvu' || ext === 'djv') return DjvuView
   if (['txt', 'md', 'markdown', 'html', 'htm'].includes(ext)) return TextView
   if (ext === 'web') return WebView
+  if (KINDS.model.includes(ext)) return ModelView
+  if (KINDS.sheet.includes(ext)) return SheetView
+  if (KINDS.tex.includes(ext)) return TexView
+  if (KINDS.music.includes(ext)) return MusicView
+  if (KINDS.molecule.includes(ext)) return MoleculeView
+  if (KINDS.audio.includes(ext) || KINDS.video.includes(ext)) return MediaView
+  if (KINDS.notebook.includes(ext)) return NotebookView
+  if (KINDS.kicad.includes(ext)) return KicadView
+  if (KINDS.gerber.includes(ext)) return GerberView
   return null
 }
 

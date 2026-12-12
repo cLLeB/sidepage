@@ -14,8 +14,22 @@ Every kind of file Sidepage opens, and what you can do with each.
 | Text and Markdown | `.txt`, `.md`, `.markdown` | Markdown is shown formatted |
 | Web pages | `.html`, `.htm` | Shown as the page. To read an article from the web, see [Read a web page](/reading/web-pages) |
 | Pictures | `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.svg`, `.avif` | Zoom, rotate, read the text in them, picture cards |
+| Spreadsheets | `.xlsx`, `.xlsm`, `.xlsb`, `.xls`, `.ods`, `.csv`, `.tsv`, `.numbers` | Every sheet, in tabs. **Into notes** puts the shown sheet in your notes as a table. Search and Ask AI read the cells |
+| 3D and CAD models | `.stl`, `.obj`, `.gltf`, `.glb`, `.3mf`, `.ply`, `.off`, `.3ds`, `.fbx`, `.dae`, `.step`, `.stp`, `.iges`, `.igs`, `.brep`, `.3dm`, `.ifc`, `.wrl`, `.amf`, `.fcstd` | Turn, zoom and move the model. **Picture into notes** puts the current view in your notes |
+| KiCad | `.kicad_sch`, `.kicad_pcb` | Schematics and boards, with layers, nets and parts |
+| Gerber and drill | `.gbr`, `.gtl`, `.gbl`, `.gto`, `.gbo`, `.gts`, `.gbs`, `.gko`, `.drl`, and the other layer endings | The layer as drawn |
+| LaTeX | `.tex`, `.latex` | Shown typeset, with the maths. A document using packages the reader does not know is shown as written |
+| Jupyter notebooks | `.ipynb` | Text, code and results (tables, pictures, plots) |
+| Sheet music | `.musicxml`, `.mxl` | The score, larger or smaller |
+| Molecules and proteins | `.pdb`, `.cif`, `.mol`, `.mol2`, `.sdf`, `.xyz`, `.pqr`, `.gro`, `.cube` | Ribbons, sticks or spheres; turn and zoom. **Picture into notes** |
+| Audiobooks, lectures, podcasts | `.mp3`, `.m4a`, `.m4b`, `.aac`, `.ogg`, `.opus`, `.flac`, `.wav` | Cover and chapters, speed up to 3×, 15 s back and on. Sidepage remembers where you stopped. **Note at this moment** starts a note stamped with the time; **Write out the words** writes what is said into your notes, on your device |
+| Videos | `.mp4`, `.m4v`, `.webm`, `.mov`, `.mkv`, `.ogv` | As audio, plus **Subtitles** from a `.srt` or `.vtt` file |
 | A book with its notes | `.sidepage` | Opens the book and puts its notes back. See [Send one book with its notes](/data/backup#send-one-book-with-its-notes) |
 | A backup | `.zip` made by **Back up all notes** | Restores your notes. See [Restore a backup](/data/backup#restore-a-backup) |
+
+## Viewers fetched when first needed
+
+The viewers for spreadsheets, 3D models, KiCad, Gerber, LaTeX, sheet music and molecules are fetched the first time you open such a file, and kept for use offline afterwards. That keeps Sidepage small to install. The first time, you need the internet.
 
 ## Files without an extension
 

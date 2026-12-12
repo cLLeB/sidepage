@@ -25,8 +25,7 @@ let recogniser: Promise<(audio: Float32Array, options: object) => Promise<unknow
 export async function writeOut(sound: Blob, language: string, onStep: (step: string) => void): Promise<Spoken[]> {
   if (!recogniser) {
     recogniser = (async () => {
-      const { pipeline, env } = await import('@huggingface/transformers')
-      env.allowLocalModels = false
+      const { pipeline } = await (await import('./addons')).transformers()
       const seen = new Map<string, number>()
       // A download that breaks off is tried again, twice, before giving up.
       const load = () => pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', {

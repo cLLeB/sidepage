@@ -1,0 +1,456 @@
+import { useEffect, useRef, useState } from 'react'
+import { Camera, Captions, ClipboardList, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
+import DOMPurify from 'dompurify'
+import { Tool } from '../ui'
+import MarkdownBody from './MarkdownBody'
+import { addon, addonProblem, addonScript, fromNpm } from '../lib/addons'
+import { keepWords } from '../lib/library'
+import { baseName, extensionOf, pickFile, sendClip, sendQuote, tellPlace } from '../lib/platform'
+import { openLink } from '../lib/links'
+
+// Files of kinds only some readers have (3D models, spreadsheets, LaTeX, sheet music, molecules, audiobooks, videos,
+// notebooks, circuit boards), each shown by an established open-source viewer fetched the first time it is needed
+// (lib/addons.ts), so the app itself stays small.
+
+import { KINDS } from '../lib/kinds'
+const VIDEO_EXTENSIONS = KINDS.video
+
+const panelColour = () => getComputedStyle(document.documentElement).getPropertyValue('--panel').trim() || '#ffffff'
+const rgb = (css: string) => {
+  const probe = document.createElement('canvas').getContext('2d')!
+  probe.fillStyle = css
+  const hex = probe.fillStyle as string
+  const n = parseInt(hex.slice(1), 16)
+  return hex.startsWith('#') ? [n >> 16 & 255, n >> 8 & 255, n & 255] : [255, 255, 255]
+}
+const isDark = () => { const [r, g, b] = rgb(panelColour()); return r * 0.3 + g * 0.59 + b * 0.11 < 128 }
+
+// A viewer's frame: its bar of tools, a message while the add-on comes, the shown content.
+function Frame({ bar, state, children }: { bar?: React.ReactNode; state: string; children: React.ReactNode }) {
+  return (
+    <div className="viewer addon-viewer">
+      {bar && <div className="viewer-bar">{bar}</div>}
+      <div className="viewer-body addon-body">
+        {state && <div className="viewer-message">{state}</div>}
+        {children}
+      </div>
+    </div>
+  )
+}
+
+// What search, the guide and Ask AI read of the file.
+const remember = (book: string, parts: string[]) => {
+  const kept = parts.map((text, i) => ({ place: `section=${i}`, text })).filter(part => part.text.trim())
+  if (kept.length) void keepWords(book, kept)
+}
+
+// ── 3D and CAD models: Online3DViewer (kovacsv/Online3DViewer, MIT) ──
+type O3D = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+export function ModelView({ file }: { file: File }) {
+  const host = useRef<HTMLDivElement>(null)
+  const viewer = useRef<O3D | null>(null)
+  const [state, setState] = useState('Fetching the 3D viewer…')
+  useEffect(() => {
+    let gone = false, watch: ResizeObserver | null = null
+    void addon<O3D>(fromNpm('online-3d-viewer@0.18.0')).then(OV => {
+      if (gone || !host.current) return
+      setState('Opening the model…')
+      const [r, g, b] = rgb(panelColour())
+      const made = new OV.EmbeddedViewer(host.current, {
+        backgroundColor: new OV.RGBAColor(r, g, b, 255),
+        defaultColor: new OV.RGBColor(isDark() ? 190 : 200, isDark() ? 195 : 200, isDark() ? 205 : 200),
+        edgeSettings: new OV.EdgeSettings(false, new OV.RGBColor(0, 0, 0), 1),
+        onModelLoaded: () => setState(''),
+        onModelLoadFailed: () => setState('This model could not be opened. Some formats need their textures or companion files beside them.'),
+      })
+      viewer.current = made
+      made.LoadModelFromFileList([file])
+      watch = new ResizeObserver(() => made.Resize())
+      watch.observe(host.current)
+    }).catch(error => setState(addonProblem(error)))
+    return () => { gone = true; watch?.disconnect(); viewer.current?.Destroy?.(); viewer.current = null }
+  }, [file])
+  const snap = () => {
+    const inner = viewer.current?.GetViewer?.()
+    const box = host.current?.getBoundingClientRect()
+    if (!inner || !box) return
+    const image = inner.GetImageAsDataUrl(Math.round(box.width * 2), Math.round(box.height * 2), false)
+    sendClip({ image, source: baseName(file.name), book: file.name, place: '' })
+  }
+  const fit = () => { const inner = viewer.current?.GetViewer?.(); inner?.FitSphereToWindow?.(inner.GetBoundingSphere(() => true), true) }
+  return (
+    <Frame state={state} bar={<>
+      <Tool quiet icon={Gauge} label="Fit" hint="Fit the whole model in view" onClick={fit} />
+      <Tool quiet icon={Camera} label="Picture into notes" hint="Put this view of the model into your notes" onClick={snap} />
+    </>}>
+      <div ref={host} className="addon-fill" />
+    </Frame>
+  )
+}
+
+// ── Spreadsheets: SheetJS (MIT/Apache-2.0) ──
+export function SheetView({ file }: { file: File }) {
+  const [state, setState] = useState('Fetching the spreadsheet reader…')
+  const [names, setNames] = useState<string[]>([])
+  const [shown, setShown] = useState(0)
+  const [html, setHtml] = useState('')
+  const book = useRef<O3D | null>(null)
+  const lib = useRef<O3D | null>(null)
+  useEffect(() => {
+    let gone = false
+    void addon<O3D>('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs').then(async XLSX => {
+      if (gone) return
+      lib.current = XLSX
+      const ext = extensionOf(file.name)
+      const read = ext === 'csv' || ext === 'tsv'
+        ? XLSX.read(await file.text(), { type: 'string', FS: ext === 'tsv' ? '\t' : undefined })
+        : XLSX.read(await file.arrayBuffer(), { cellDates: true })
+      book.current = read
+      setNames(read.SheetNames)
+      setShown(0)
+      setState('')
+      remember(file.name, read.SheetNames.map((name: string) => `${name}\n${XLSX.utils.sheet_to_csv(read.Sheets[name])}`))
+    }).catch(error => setState(addonProblem(error)))
+    return () => { gone = true }
+  }, [file])
+  useEffect(() => {
+    const XLSX = lib.current, read = book.current
+    if (!XLSX || !read || !names[shown]) return
+    setHtml(DOMPurify.sanitize(XLSX.utils.sheet_to_html(read.Sheets[names[shown]], { header: '', footer: '' })))
+  }, [names, shown])
+  // The shown sheet into the notes as a table.
+  const intoNotes = () => {
+    const XLSX = lib.current, read = book.current
+    if (!XLSX || !read) return
+    const rows: string[][] = XLSX.utils.sheet_to_json(read.Sheets[names[shown]], { header: 1, raw: false, blankrows: false })
+    if (!rows.length) return
+    const width = Math.max(...rows.map(row => row.length))
+    const cell = (value: unknown) => String(value ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')
+    const line = (row: string[]) => `| ${Array.from({ length: width }, (_, i) => cell(row[i])).join(' | ')} |`
+    const text = [line(rows[0]), `| ${Array(width).fill('---').join(' | ')} |`, ...rows.slice(1, 200).map(line)].join('\n')
+    sendQuote({ text, source: baseName(file.name), table: true })
+  }
+  return (
+    <Frame state={state} bar={<>
+      {names.length > 1 && <div className="sheet-tabs">{names.map((name, i) => <button key={name} className={i === shown ? 'on' : ''} onClick={() => setShown(i)}>{name}</button>)}</div>}
+      <Tool quiet icon={ClipboardList} label="Into notes" hint="Put this sheet into your notes as a table" onClick={intoNotes} />
+    </>}>
+      <div className="sheet-host" dangerouslySetInnerHTML={{ __html: html }} />
+    </Frame>
+  )
+}
+
+// ── LaTeX: LaTeX.js (michael-brade/LaTeX.js, MIT) ──
+export function TexView({ file }: { file: File }) {
+  const [state, setState] = useState('Fetching the LaTeX reader…')
+  const [page, setPage] = useState('')
+  const [plain, setPlain] = useState('')
+  useEffect(() => {
+    let gone = false
+    void (async () => {
+      const text = await file.text()
+      remember(file.name, text.split(/\\(?:chapter|section)\*?\{/).map(part => part.replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?/g, ' ')))
+      try {
+        const latex = await addon<O3D>(fromNpm('latex.js@0.13.2'))
+        if (gone) return
+        const generator = new latex.HtmlGenerator({ hyphenate: false })
+        const doc = latex.parse(text, { generator })
+        setPage(doc.htmlDocument(fromNpm('latex.js@0.13.2', 'dist/')).documentElement.outerHTML)
+        setState('')
+      } catch (error) {
+        if (gone) return
+        setPlain(text)
+        setState(/fetch|import|network/i.test(String(error)) ? addonProblem(error) : `This LaTeX uses something the reader does not know yet (${String((error as Error)?.message ?? error).slice(0, 140)}). Its text is shown as written.`)
+      }
+    })()
+    return () => { gone = true }
+  }, [file])
+  return (
+    <Frame state={state}>
+      {page ? <iframe className="addon-fill tex-page" title={file.name} sandbox="allow-same-origin" srcDoc={page} /> : plain && <pre className="tex-plain">{plain}</pre>}
+    </Frame>
+  )
+}
+
+// ── Sheet music: OpenSheetMusicDisplay (opensheetmusicdisplay/opensheetmusicdisplay, BSD-3) ──
+export function MusicView({ file }: { file: File }) {
+  const host = useRef<HTMLDivElement>(null)
+  const osmd = useRef<O3D | null>(null)
+  const [state, setState] = useState('Fetching the sheet music reader…')
+  useEffect(() => {
+    let gone = false
+    void (async () => {
+      try {
+        await addonScript(fromNpm('opensheetmusicdisplay@3.0.0', 'build/opensheetmusicdisplay.min.js'))
+        if (gone || !host.current) return
+        const OSMD = (window as unknown as { opensheetmusicdisplay: O3D }).opensheetmusicdisplay
+        const made = new OSMD.OpenSheetMusicDisplay(host.current, { autoResize: true, backend: 'svg', drawTitle: true, darkMode: isDark() })
+        osmd.current = made
+        // A compressed score (.mxl) is a zip: the reader takes its bytes as a string.
+        const content = extensionOf(file.name) === 'mxl'
+          ? Array.from(new Uint8Array(await file.arrayBuffer()), byte => String.fromCharCode(byte)).join('')
+          : await file.text()
+        await made.load(content)
+        made.render()
+        setState('')
+        const sheet = made.Sheet
+        remember(file.name, [[sheet?.TitleString, sheet?.ComposerString, ...(sheet?.Instruments ?? []).map((i: O3D) => i.Name)].filter(Boolean).join('\n')])
+      } catch (error) { if (!gone) setState(addonProblem(error)) }
+    })()
+    return () => { gone = true; osmd.current?.clear?.() }
+  }, [file])
+  const zoom = (by: number) => { const made = osmd.current; if (!made) return; made.Zoom = Math.min(3, Math.max(0.3, made.Zoom * by)); made.render() }
+  return (
+    <Frame state={state} bar={<>
+      <Tool quiet icon={ZoomOut} label="Smaller" onClick={() => zoom(1 / 1.2)} />
+      <Tool quiet icon={ZoomIn} label="Larger" onClick={() => zoom(1.2)} />
+    </>}>
+      <div ref={host} className="music-host" />
+    </Frame>
+  )
+}
+
+// ── Molecules and proteins: 3Dmol.js (3dmol/3Dmol.js, BSD-3) ──
+export function MoleculeView({ file }: { file: File }) {
+  const host = useRef<HTMLDivElement>(null)
+  const viewer = useRef<O3D | null>(null)
+  const [state, setState] = useState('Fetching the molecule viewer…')
+  const [look, setLook] = useState<'cartoon' | 'stick' | 'sphere'>(() => extensionOf(file.name) === 'pdb' || extensionOf(file.name).endsWith('cif') ? 'cartoon' : 'stick')
+  useEffect(() => {
+    let gone = false
+    void (async () => {
+      try {
+        await addonScript(fromNpm('3dmol@3.0.0', 'build/3Dmol-min.js'))
+        if (gone || !host.current) return
+        const $3Dmol = (window as unknown as { $3Dmol: O3D }).$3Dmol
+        const made = $3Dmol.createViewer(host.current, { backgroundColor: panelColour() })
+        const kind = extensionOf(file.name) === 'mmcif' ? 'cif' : extensionOf(file.name)
+        made.addModel(await file.text(), kind)
+        viewer.current = made
+        setState('')
+      } catch (error) { if (!gone) setState(addonProblem(error)) }
+    })()
+    return () => { gone = true; viewer.current?.clear?.() }
+  }, [file])
+  useEffect(() => {
+    const made = viewer.current
+    if (!made) return
+    made.setStyle({}, look === 'cartoon' ? { cartoon: { color: 'spectrum' } } : look === 'sphere' ? { sphere: {} } : { stick: {} })
+    made.zoomTo()
+    made.render()
+  }, [look, state])
+  const snap = () => { const made = viewer.current; if (made) sendClip({ image: made.pngURI(), source: baseName(file.name), book: file.name, place: '' }) }
+  return (
+    <Frame state={state} bar={<>
+      <div className="sheet-tabs">{(['cartoon', 'stick', 'sphere'] as const).map(kind => <button key={kind} className={kind === look ? 'on' : ''} onClick={() => setLook(kind)}>{kind === 'cartoon' ? 'Ribbons' : kind === 'stick' ? 'Sticks' : 'Spheres'}</button>)}</div>
+      <Tool quiet icon={Camera} label="Picture into notes" onClick={snap} />
+    </>}>
+      <div ref={host} className="addon-fill" style={{ position: 'relative' }} />
+    </Frame>
+  )
+}
+
+// ── Audiobooks, lectures, podcasts and videos: chapters by music-metadata (Borewit/music-metadata, MIT), words by
+// Whisper (already in Sidepage), notes stamped with the moment ──
+const clock = (seconds: number) => {
+  const s = Math.floor(seconds), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60
+  return `${h ? `${h}:` : ''}${String(m).padStart(h ? 2 : 1, '0')}:${String(s % 60).padStart(2, '0')}`
+}
+const toVtt = (srt: string) => `WEBVTT\n\n${srt.replace(/\r/g, '').replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g, '$1.$2')}`
+type Chapter = { title: string; from: number }
+export function MediaView({ file }: { file: File }) {
+  const video = VIDEO_EXTENSIONS.includes(extensionOf(file.name))
+  const player = useRef<HTMLVideoElement & HTMLAudioElement>(null)
+  const [url, setUrl] = useState('')
+  const [cover, setCover] = useState('')
+  const [title, setTitle] = useState(baseName(file.name))
+  const [chapters, setChapters] = useState<Chapter[]>([])
+  const [subs, setSubs] = useState('')
+  const [speed, setSpeed] = useState(1)
+  const [busy, setBusy] = useState('')
+  const placeKey = `sidepage:media-at:${file.name}`
+  useEffect(() => {
+    const made = URL.createObjectURL(file)
+    setUrl(made)
+    return () => URL.revokeObjectURL(made)
+  }, [file])
+  // Title, cover and chapters of an audiobook or podcast.
+  useEffect(() => {
+    if (video) return
+    let gone = false, made = ''
+    void addon<O3D>(fromNpm('music-metadata@13.4.0')).then(async mm => {
+      const found = await mm.parseBlob(file, { includeChapters: true, duration: false })
+      if (gone) return
+      if (found.common?.title) setTitle([found.common.title, found.common.artist].filter(Boolean).join(', '))
+      const picture = found.common?.picture?.[0]
+      if (picture) { made = URL.createObjectURL(new Blob([picture.data], { type: picture.format })); setCover(made) }
+      const rate = found.format?.sampleRate || 1
+      setChapters((found.format?.chapters ?? []).map((c: O3D) => ({ title: c.title, from: c.start != null ? c.start / 1000 : (c.sampleOffset ?? 0) / rate })))
+    }).catch(() => {})
+    return () => { gone = true; if (made) URL.revokeObjectURL(made) }
+  }, [file, video])
+  // Where you stopped is kept, and the place is told to the notes (and a linked device).
+  useEffect(() => {
+    const el = player.current
+    if (!el || !url) return
+    const back = Number(localStorage.getItem(placeKey) || 0)
+    const start = () => { if (back > 5 && back < el.duration - 5) el.currentTime = back }
+    el.addEventListener('loadedmetadata', start, { once: true })
+    let last = 0
+    const tick = () => {
+      if (Math.abs(el.currentTime - last) < 5) return
+      last = el.currentTime
+      localStorage.setItem(placeKey, String(Math.floor(el.currentTime)))
+      tellPlace({ book: file.name, place: `time=${Math.floor(el.currentTime)}` })
+    }
+    el.addEventListener('timeupdate', tick)
+    return () => { el.removeEventListener('timeupdate', tick); el.removeEventListener('loadedmetadata', start) }
+  }, [url, file, placeKey])
+  useEffect(() => { if (player.current) player.current.playbackRate = speed }, [speed])
+  const by = (seconds: number) => { const el = player.current; if (el) el.currentTime = Math.max(0, el.currentTime + seconds) }
+  const noteHere = () => {
+    const el = player.current
+    if (!el) return
+    const chapter = [...chapters].reverse().find(c => c.from <= el.currentTime)
+    sendQuote({ text: `${clock(el.currentTime)}${chapter ? `, ${chapter.title}` : ''}: `, source: baseName(file.name), book: file.name, place: `time=${Math.floor(el.currentTime)}` })
+  }
+  const addSubtitles = async () => {
+    const picked = await pickFile()
+    if (!picked) return
+    const text = await picked.text()
+    setSubs(URL.createObjectURL(new Blob([/^WEBVTT/.test(text) ? text : toVtt(text)], { type: 'text/vtt' })))
+    remember(file.name, [text.replace(/^\d+\s*$|[\d:.,]+ --> [\d:.,]+/gm, '')])
+  }
+  // The words spoken, written out on this device by Whisper, into the notes with their moments.
+  const writeOut = async () => {
+    setBusy('Writing out the words…')
+    try {
+      const { writeOut: spoken } = await import('../lib/transcribe')
+      const lines = await spoken(file, 'en', step => setBusy(step))
+      const text = lines.map(line => `${clock(line.from)} ${line.text.trim()}`).join('\n')
+      remember(file.name, [lines.map(line => line.text).join(' ')])
+      if (text) sendQuote({ text, source: baseName(file.name), book: file.name })
+      setBusy('')
+    } catch (error) { setBusy(addonProblem(error)); setTimeout(() => setBusy(''), 6000) }
+  }
+  const Player = video ? 'video' : 'audio'
+  return (
+    <Frame state={busy} bar={<>
+      <Tool quiet icon={Rewind} label="Back 15 s" onClick={() => by(-15)} />
+      <Tool quiet icon={FastForward} label="On 15 s" onClick={() => by(15)} />
+      <select className="media-speed" value={speed} onChange={e => setSpeed(Number(e.target.value))} aria-label="Speed">
+        {[0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3].map(s => <option key={s} value={s}>{s}×</option>)}
+      </select>
+      <Tool quiet icon={StickyNote} label="Note at this moment" hint="Start a note stamped with this moment" onClick={noteHere} />
+      {video && <Tool quiet icon={Captions} label="Subtitles" hint="Add subtitles from a .srt or .vtt file" onClick={() => void addSubtitles()} />}
+      <Tool quiet icon={FileText} label="Write out the words" hint="Write out what is said, on this device, into your notes" onClick={() => void writeOut()} />
+    </>}>
+      <div className={video ? 'media-host video' : 'media-host audio'}>
+        {!video && (cover ? <img className="media-cover" src={cover} alt="" /> : <div className="media-cover blank">{title.slice(0, 1)}</div>)}
+        {!video && <h2 className="media-title">{title}</h2>}
+        {url && <Player ref={player} src={url} controls preload="metadata" playsInline>
+          {subs && <track kind="subtitles" src={subs} default label="Subtitles" />}
+        </Player>}
+        {chapters.length > 0 && <ol className="media-chapters">
+          {chapters.map((c, i) => <li key={i}><button onClick={() => { if (player.current) { player.current.currentTime = c.from; void player.current.play() } }}><span>{c.title}</span><span>{clock(c.from)}</span></button></li>)}
+        </ol>}
+      </div>
+    </Frame>
+  )
+}
+
+// ── Jupyter notebooks: cells shown with Sidepage's Markdown and code look ──
+type Cell = { cell_type: string; source: string | string[]; outputs?: { output_type: string; text?: string | string[]; data?: Record<string, string | string[]> }[] }
+export function NotebookView({ file }: { file: File }) {
+  const [cells, setCells] = useState<Cell[]>([])
+  const [language, setLanguage] = useState('python')
+  const [state, setState] = useState('Opening the notebook…')
+  useEffect(() => {
+    void file.text().then(text => {
+      try {
+        const notebook = JSON.parse(text)
+        const all: Cell[] = notebook.cells ?? notebook.worksheets?.[0]?.cells ?? []
+        setCells(all)
+        setLanguage(notebook.metadata?.language_info?.name ?? notebook.metadata?.kernelspec?.language ?? 'python')
+        setState('')
+        remember(file.name, all.map(cell => join(cell.source)))
+      } catch { setState('This notebook could not be read.') }
+    })
+  }, [file])
+  const join = (value: string | string[] | undefined) => Array.isArray(value) ? value.join('') : value ?? ''
+  return (
+    <Frame state={state}>
+      <div className="notebook-host">
+        {cells.map((cell, i) => (
+          <div key={i} className={`notebook-cell ${cell.cell_type}`}>
+            {cell.cell_type === 'markdown'
+              ? <MarkdownBody text={join(cell.source)} onLink={openLink} />
+              : <MarkdownBody text={'```' + language + '\n' + join(cell.source) + '\n```'} onLink={openLink} />}
+            {(cell.outputs ?? []).map((out, j) => {
+              const data = out.data ?? {}
+              if (data['image/png']) return <img key={j} className="notebook-out" src={`data:image/png;base64,${join(data['image/png']).replace(/\s/g, '')}`} alt="" />
+              if (data['image/svg+xml']) return <div key={j} className="notebook-out" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(join(data['image/svg+xml'])) }} />
+              if (data['text/html']) return <div key={j} className="notebook-out" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(join(data['text/html'])) }} />
+              const text = join(out.text) || join(data['text/plain'])
+              return text ? <pre key={j} className="notebook-out">{text}</pre> : null
+            })}
+          </div>
+        ))}
+      </div>
+    </Frame>
+  )
+}
+
+// ── KiCad schematics and boards: KiCanvas (theacodes/kicanvas, MIT), from kicanvas.org ──
+export function KicadView({ file }: { file: File }) {
+  const host = useRef<HTMLDivElement>(null)
+  const [state, setState] = useState('Fetching the KiCad viewer…')
+  useEffect(() => {
+    let gone = false
+    void (async () => {
+      try {
+        await addonScript('https://kicanvas.org/kicanvas/kicanvas.js', true)
+        await customElements.whenDefined('kicanvas-embed')
+        if (gone || !host.current) return
+        const text = await file.text()
+        remember(file.name, [text.match(/\(property "(?:Value|Reference)" "[^"]*"/g)?.map(s => s.split('"')[3]).join(' ') ?? ''])
+        const embed = document.createElement('kicanvas-embed')
+        embed.setAttribute('controls', 'full')
+        embed.setAttribute('theme', isDark() ? 'kicad' : 'witchhazel')
+        const source = document.createElement('kicanvas-source')
+        source.setAttribute('name', file.name)
+        source.textContent = text
+        embed.appendChild(source)
+        host.current.replaceChildren(embed)
+        setState('')
+      } catch (error) { if (!gone) setState(addonProblem(error)) }
+    })()
+    return () => { gone = true }
+  }, [file])
+  return <Frame state={state}><div ref={host} className="addon-fill kicad-host" /></Frame>
+}
+
+// ── Gerber and drill files: tracespace (tracespace/tracespace, MIT) ──
+export function GerberView({ file }: { file: File }) {
+  const [svg, setSvg] = useState('')
+  const [state, setState] = useState('Fetching the Gerber viewer…')
+  useEffect(() => {
+    let gone = false
+    void (async () => {
+      try {
+        const tracespace = await addon<O3D>(fromNpm('@tracespace/core@5.0.0-alpha.0'))
+        const read = await tracespace.read([file])
+        const plotted = tracespace.plot(read)
+        const rendered = tracespace.renderLayers(plotted)
+        const first = Object.keys(rendered.rendersById ?? {})[0]
+        if (gone) return
+        if (!first) { setState('No drawing was found in this file.'); return }
+        setSvg(DOMPurify.sanitize(tracespace.stringifySvg(rendered.rendersById[first]), { USE_PROFILES: { svg: true } }))
+        setState('')
+      } catch (error) { if (!gone) setState(addonProblem(error)) }
+    })()
+    return () => { gone = true }
+  }, [file])
+  return <Frame state={state}><div className="gerber-host" dangerouslySetInnerHTML={{ __html: svg }} /></Frame>
+}
+

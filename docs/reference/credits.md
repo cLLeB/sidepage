@@ -10,6 +10,14 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | EPUB, MOBI, AZW3, FB2, comics | [foliate-js](https://github.com/johnfactotum/foliate-js) | MIT |
 | DjVu | [DjVu.js](https://github.com/RussCoder/djvujs) | GPL-2.0 |
 | Word (.docx) | [docx-preview](https://github.com/VolodymyrBaydalka/docxjs) | Apache-2.0 |
+| Spreadsheets | [SheetJS](https://github.com/SheetJS/sheetjs) | Apache-2.0 |
+| 3D and CAD models | [Online 3D Viewer](https://github.com/kovacsv/Online3DViewer) | MIT |
+| KiCad schematics and boards | [KiCanvas](https://github.com/theacodes/kicanvas) | MIT |
+| Gerber and drill files | [tracespace](https://github.com/tracespace/tracespace) | MIT |
+| LaTeX | [LaTeX.js](https://github.com/michael-brade/LaTeX.js) | MIT |
+| Sheet music | [OpenSheetMusicDisplay](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay) | BSD-3-Clause |
+| Molecules and proteins | [3Dmol.js](https://github.com/3dmol/3Dmol.js) | BSD-3-Clause |
+| Audiobook chapters and covers | [music-metadata](https://github.com/Borewit/music-metadata) | MIT |
 | Word 97 to 2003 (.doc) | [@file-viewer/doc](https://www.npmjs.com/package/@file-viewer/doc) | MIT |
 | PowerPoint | [react-pptx](https://www.npmjs.com/package/@extend-ai/react-pptx) | MIT |
 | RTF | [rtf.js](https://github.com/tbluemel/rtf.js) | MIT |

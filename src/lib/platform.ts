@@ -14,12 +14,13 @@ export const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
 // Desktop apps keep notes as files in the Documents folder. A phone or tablet gives an app no such folder to
 // write in freely, so there notes are kept in the app's own private storage.
 const usesComputerFiles = isTauri && !isMobile
+import { ADDON_EXTENSIONS } from './kinds'
 export const PICTURE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'avif']
 
 export const BOOK_EXTENSIONS = [
   'pdf', 'epub', 'mobi', 'azw', 'azw3', 'kf8', 'fb2', 'fbz', 'cbz', 'cbr', 'cb7', 'cbt', 'djvu', 'djv',
   'docx', 'doc', 'rtf', 'odt', 'pptx', 'ppt', 'pps', 'sidepage', 'zip', 'txt', 'md', 'markdown', 'html', 'htm', 'web',
-  ...PICTURE_EXTENSIONS,
+  ...PICTURE_EXTENSIONS, ...ADDON_EXTENSIONS,
 ]
 
 export const extensionOf = (name: string) => name.split('.').pop()?.toLowerCase() ?? ''

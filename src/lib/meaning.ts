@@ -12,8 +12,7 @@ let embedder: Promise<Embed> | null = null
 function load(onStep: (step: string) => void): Promise<Embed> {
   if (!embedder) {
     embedder = (async () => {
-      const { pipeline, env } = await import('@huggingface/transformers')
-      env.allowLocalModels = false
+      const { pipeline } = await (await import('./addons')).transformers()
       const seen = new Map<string, number>()
       const make = () => pipeline('feature-extraction', MODEL, {
         dtype: 'q8',

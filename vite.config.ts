@@ -11,6 +11,15 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? ''), __STORE__: JSON.stringify(process.env.SIDEPAGE_STORE ?? '') },
   plugins: [
     react(),
+    // The AI models' engine (ONNX Runtime, about 40 MB) is not packed into the app: it is fetched the first time a
+    // model runs (src/lib/addons.ts), so installing Sidepage stays light.
+    {
+      name: 'sidepage-no-ort-wasm',
+      apply: 'build',
+      generateBundle(_options, bundle) {
+        for (const name of Object.keys(bundle)) if (/ort-wasm[^/]*\.wasm$/.test(name)) delete bundle[name]
+      },
+    },
     // Installable web app for phones, tablets, iPads and Chromebooks; works offline once opened.
     VitePWA({
       registerType: 'autoUpdate',
