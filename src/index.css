@@ -1860,3 +1860,7 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .voice-commands { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-radius: 999px; background: var(--panel); box-shadow: var(--shadow); font-size: 13.5px; }
 .voice-commands .listening { color: #d0453b; animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.4; } }
+.web-note-quote { margin: 0; padding-left: 10px; border-left: 3px solid var(--border); color: var(--muted); font-size: 13px; }
+.web-note-text { font-size: 14px; line-height: 1.5; }
+.web-qr { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.web-qr canvas { border-radius: 10px; }

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, ExternalLink, Globe, RotateCw } from 'lucide-react'
+import { lazy, Suspense } from 'react'
+import { ArrowLeft, ArrowRight, Archive, BookOpen, ExternalLink, Globe, MessagesSquare, QrCode, RotateCw } from 'lucide-react'
 import MarkdownBody from './MarkdownBody'
-import { Tool } from '../ui'
+import { Menu, Tool } from '../ui'
+import type { WebExtra } from './WebExtras'
+const WebExtras = lazy(() => import('./WebExtras'))
 import { openLink } from '../lib/links'
 import { keepWords } from '../lib/library'
 import { setLiveText } from '../lib/liveText'
@@ -24,6 +27,7 @@ export default function WebView({ file }: { file: File }) {
   const [address, setAddress] = useState('')
   const [article, setArticle] = useState('')
   const [reader, setReader] = useState(!live)
+  const [extra, setExtra] = useState<WebExtra | null>(null)
   const host = useRef<HTMLDivElement>(null)
   const label = useRef(`web${Math.random().toString(36).slice(2, 10)}`)
   const opened = useRef(false)
@@ -164,8 +168,14 @@ ${text}` : article
           <input value={address} onChange={e => setAddress(e.target.value)} aria-label="Web address" spellCheck={false} />
         </form>
         {live && <Tool quiet icon={BookOpen} label={reader ? 'The page' : 'Reader view'} hint={reader ? 'The page as the site shows it' : 'Only the article, in your text size, with highlights and quotes'} on={reader} onClick={() => setReader(!reader)} />}
+        <Menu quiet icon={MessagesSquare} label="About this page" hint="Others’ public notes on it, a saved copy, its address for your phone">
+          <Tool icon={MessagesSquare} label="Others’ notes" hint="Public notes other readers wrote on this page (Hypothesis)" onClick={() => setExtra('annotations')} />
+          <Tool icon={Archive} label="Saved copy" hint="The page as the Internet Archive kept it: for a page gone or changed" onClick={() => setExtra('wayback')} />
+          <Tool icon={QrCode} label="To your phone" hint="Its address as a QR code" onClick={() => setExtra('qr')} />
+        </Menu>
         <Tool quiet icon={ExternalLink} label="Open in your browser" onClick={() => void openOutside(address || url)} />
       </div>
+      {extra && <Suspense fallback={null}><WebExtras kind={extra} address={address || url} title={file.name.replace(/\.web$/, '')} onGo={next => visit(next)} onClose={() => setExtra(null)} /></Suspense>}
       <div ref={host} className="viewer-body web-host">
         {reader && (article.trim()
           ? <div className="text-host markdown-host"><MarkdownBody text={article} onLink={openLink} /></div>

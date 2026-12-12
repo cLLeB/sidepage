@@ -1446,6 +1446,23 @@ export const FRENCH: Record<string, string> = {
   'Turn pages by saying “next page” or “previous page”, recognised on this device (Vosk)': 'Tournez les pages en disant « next page » ou « previous page », reconnu sur cet appareil (Vosk)',
   'Fetching the speech model, once…': 'Chargement du modèle vocal, une seule fois…',
   'The microphone could not be used.': 'Le micro n’a pas pu être utilisé.',
+  // ── Web page tools ──
+  'About this page': 'À propos de cette page',
+  'Others’ public notes on it, a saved copy, its address for your phone': 'Les notes publiques d’autres lecteurs, une copie sauvegardée, son adresse pour votre téléphone',
+  'Others’ notes': 'Notes des autres',
+  'Public notes other readers wrote on this page (Hypothesis)': 'Notes publiques que d’autres lecteurs ont écrites sur cette page (Hypothesis)',
+  'Saved copy': 'Copie sauvegardée',
+  'The page as the Internet Archive kept it: for a page gone or changed': 'La page telle que l’Internet Archive l’a gardée : pour une page disparue ou modifiée',
+  'To your phone': 'Vers votre téléphone',
+  'Its address as a QR code': 'Son adresse en code QR',
+  'Others’ notes on this page': 'Notes des autres sur cette page',
+  'A saved copy': 'Une copie sauvegardée',
+  'Open it on your phone': 'L’ouvrir sur votre téléphone',
+  'Open the saved copy': 'Ouvrir la copie sauvegardée',
+  'Looking for public notes on this page…': 'Recherche de notes publiques sur cette page…',
+  'Asking the Internet Archive…': 'Demande à l’Internet Archive…',
+  'The Internet Archive has no saved copy of this page.': 'L’Internet Archive n’a pas de copie sauvegardée de cette page.',
+  'Nobody has written public notes on this page with Hypothesis yet.': 'Personne n’a encore écrit de notes publiques sur cette page avec Hypothesis.',
 }
 
 // Text with a number or a name in it, by pattern.

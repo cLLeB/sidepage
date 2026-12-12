@@ -50,6 +50,9 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Backup to GitHub | [isomorphic-git](https://github.com/isomorphic-git/isomorphic-git) with [lightning-fs](https://github.com/isomorphic-git/lightning-fs) | MIT |
 | Encyclopedia in Look up | [Wikipedia REST API](https://en.wikipedia.org/api/rest_v1/) | CC BY-SA |
 | Voice commands | [Vosk](https://github.com/alphacep/vosk-api) through [vosk-browser](https://github.com/ccoreilly/vosk-browser) | Apache-2.0 |
+| Others' notes on web pages | [Hypothesis API](https://h.readthedocs.io/en/latest/api/) | |
+| Saved copies of web pages | [Wayback Machine availability API](https://archive.org/help/wayback_api.php) | |
+| QR codes | [node-qrcode](https://github.com/soldair/node-qrcode) | MIT |
 | Word 97 to 2003 (.doc) | [@file-viewer/doc](https://www.npmjs.com/package/@file-viewer/doc) | MIT |
 | PowerPoint | [react-pptx](https://www.npmjs.com/package/@extend-ai/react-pptx) | MIT |
 | RTF | [rtf.js](https://github.com/tbluemel/rtf.js) | MIT |
