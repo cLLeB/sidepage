@@ -3,10 +3,11 @@ import { openFileNow, pickFile, sendQuote, isTauri } from '../lib/platform'
 import { usePref } from '../lib/prefs'
 import { addon, addonProblem, fromNpm } from '../lib/addons'
 import { openLink } from '../lib/links'
+import Catalogs from './Catalogs'
 
 // Free books and papers, and references: Project Gutenberg's free e-books (through Gutendex), arXiv's papers,
-// Open Library's catalogue (with an ISBN scanner, ZXing), and references in any citation style (citation-js).
-const PARTS = { books: 'Free books', papers: 'arXiv', library: 'Open Library', references: 'References', feeds: 'Feeds', zotero: 'Zotero' } as const
+// Open Library's catalogue (with an ISBN scanner, ZXing), any OPDS catalogue (Catalogs.tsx), and references in any citation style (citation-js).
+const PARTS = { books: 'Free books', catalogs: 'Catalogs', papers: 'arXiv', library: 'Open Library', references: 'References', feeds: 'Feeds', zotero: 'Zotero' } as const
 type Part = keyof typeof PARTS
 
 const fetchSome = async (url: string) => {
@@ -32,6 +33,7 @@ export default function SourcesView() {
         {(Object.keys(PARTS) as Part[]).map(key => <button key={key} role="tab" aria-selected={part === key} className={part === key ? 'chip on' : 'chip'} onClick={() => setPart(key)}>{PARTS[key]}</button>)}
       </div>
       {part === 'books' && <FreeBooks />}
+      {part === 'catalogs' && <Catalogs />}
       {part === 'papers' && <Arxiv />}
       {part === 'library' && <OpenLibrary />}
       {part === 'references' && <References />}

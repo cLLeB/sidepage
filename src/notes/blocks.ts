@@ -3,6 +3,7 @@ import { webFetch } from '../lib/net'
 
 // More code blocks that come alive in a note, each by its own open source project:
 //   python     (Pyodide)      Python code with a Run button; its output, and any matplotlib figure, under it
+//   r          (webR)         R code with a Run button; its output, and any plot, under it
 //   javascript (the browser)  JavaScript with a Run button, run apart from the app, its console under it
 //   algebra    (nerdamer)     one line per step: diff, integrate, solve, factor, expand, simplify, written out
 //   chart      (Mermaid)      a small table ("Year, Sales" then rows) drawn as a bar or line chart, or a pie
@@ -80,6 +81,37 @@ _picture`) as string
   out.innerHTML = `${shown ? `<pre>${escape(shown)}</pre>` : figure ? '' : '<span class="run-quiet">Done, nothing printed.</span>'}${figure ? `<img alt="Figure" src="data:image/png;base64,${figure}">` : ''}`
 }
 async function drawPython(code: string, holder: HTMLElement) { runner(code, holder, 'Python', 'python') }
+
+// R, through webR (R compiled to WebAssembly by Posit), fetched once the first time it runs. Its plots come back as
+// pictures under the output; packages from the webR repository are installed with webr::install("name").
+const WEBR = 'https://cdn.jsdelivr.net/npm/webr@0.6.1/dist/'
+type Shelter = { captureR(code: string, options: Record<string, unknown>): Promise<{ output: { type: string; data: unknown }[]; images: ImageBitmap[] }>; purge(): Promise<void> }
+type WebR = { init(): Promise<void>; Shelter: new () => Promise<Shelter> }
+let webR: Promise<WebR> | null = null
+const loadR = () => (webR ??= (async () => {
+  const module = await import(/* @vite-ignore */ `${WEBR}webr.js`) as { WebR: new (options: Record<string, unknown>) => WebR }
+  const r = new module.WebR({ baseUrl: WEBR, serviceWorkerUrl: '' })
+  await r.init()
+  return r
+})().catch(error => { webR = null; throw error }))
+RUNS.r = async (code, out) => {
+  out.textContent = 'Starting R… (the first time, it is fetched: about 30 MB)'
+  const r = await loadR()
+  out.textContent = 'Running…'
+  const shelter = await new r.Shelter()
+  try {
+    const result = await shelter.captureR(code, { withAutoprint: true, captureStreams: true, captureConditions: false, captureGraphics: { width: 640, height: 420 } })
+    const printed = result.output.filter(line => line.type === 'stdout' || line.type === 'stderr').map(line => String(line.data)).join('\n')
+    const pictures = result.images.map(image => {
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width; canvas.height = image.height
+      canvas.getContext('2d')!.drawImage(image, 0, 0)
+      return `<img alt="Plot" src="${canvas.toDataURL('image/png')}">`
+    })
+    out.innerHTML = `${printed ? `<pre>${escape(printed)}</pre>` : pictures.length ? '' : '<span class="run-quiet">Done, nothing printed.</span>'}${pictures.join('')}`
+  } finally { await shelter.purge() }
+}
+async function drawR(code: string, holder: HTMLElement) { runner(code, holder, 'R', 'r') }
 
 // JavaScript, in a worker of its own: it cannot touch the note or the app, and is stopped after ten seconds.
 RUNS.javascript = (code, out) => new Promise<void>(resolve => {
@@ -244,6 +276,6 @@ export async function smilesOf(line: string): Promise<{ smiles: string; name?: s
 }
 
 export const MORE_DRAWN: Record<string, (text: string, holder: HTMLElement) => Promise<void>> = {
-  python: drawPython, py: drawPython, javascript: drawJavaScript, js: drawJavaScript,
+  python: drawPython, py: drawPython, r: drawR, javascript: drawJavaScript, js: drawJavaScript,
   algebra: drawAlgebra, chart: drawChart, music: drawMusic, abc: drawMusic, geometry: drawGeometry,
 }

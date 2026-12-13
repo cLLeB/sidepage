@@ -70,6 +70,7 @@ const DRAWINGS: Record<string, [string, string]> = {
   'Geometry you can drag': ['geometry', 'A = (0, 0)\nB = (4, 0)\nC = (1, 3)\ntriangle A B C\ncircle A 2'],
   'Music (ABC notation)': ['music', 'X:1\nT:Scale\nM:4/4\nL:1/4\nK:C\nC D E F | G A B c |'],
   'Python you can run': ['python', 'import math\nfor n in range(1, 6):\n    print(n, math.factorial(n))'],
+  'R you can run': ['r', 'marks <- c(12, 15, 18, 11, 16, 14)\nsummary(marks)\nhist(marks, col = "steelblue", main = "Marks")'],
   'JavaScript you can run': ['javascript', 'const squares = [1, 2, 3, 4].map(n => n * n)\nconsole.log(squares)'],
   ...BLOCK_STARTS,
 }

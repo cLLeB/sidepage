@@ -53,6 +53,27 @@ Open books one after another: each one is added as a **tab** above the book. Cli
 
 To see two books at once, see [Two books side by side](/reading/side-by-side).
 
+## Books from library catalogues
+
+Many libraries publish their shelves as a catalogue in the open OPDS format. Sidepage can browse them and open a book straight in, ready for notes.
+
+1. Open **Study → Free books and papers** (or press <kbd>Ctrl</kbd> <kbd>K</kbd> and type *free books*), then choose **Catalogs**.
+2. Click a catalogue: **Project Gutenberg**, **Open Library**, **Wolne Lektury** or **Standard Ebooks**.
+3. Click a shelf to go into it, or type in **Search this catalogue**. **← Back** goes back a step; **More** shows the next page.
+4. Click **Read it (EPUB)** (or PDF, CBZ…) under a book. It is fetched and opens in a new tab.
+
+A book that can only be borrowed or bought has **On the site** instead, which opens its page in your browser.
+
+### Your own library
+
+To browse a Calibre, Calibre-Web, Kavita, Komga or COPS server, or any other OPDS catalogue, click **Add a catalogue** and paste its address (for example `http://192.168.1.20:8083/opds`). If it asks for a sign-in, fill in the user name and password; they stay on this device. To take a catalogue off the list, click its **×**.
+
+Standard Ebooks gives its catalogue to members of its Patrons Circle. Add `https://standardebooks.org/feeds/opds` with your e-mail address as the user name and no password.
+
+::: tip
+In the web app, some libraries (Project Gutenberg among them) do not let a web page fetch their books. Your browser downloads the book instead; open it in Sidepage from your downloads. The installed app opens it directly.
+:::
+
 ## Close a book
 
 Click the **×** on the book's tab. Your place, notes and highlights are kept.

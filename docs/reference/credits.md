@@ -53,6 +53,9 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Others' notes on web pages | [Hypothesis API](https://h.readthedocs.io/en/latest/api/) | |
 | Saved copies of web pages | [Wayback Machine availability API](https://archive.org/help/wayback_api.php) | |
 | QR codes | [node-qrcode](https://github.com/soldair/node-qrcode) | MIT |
+| Library catalogues (OPDS) | [foliate-js](https://github.com/johnfactotum/foliate-js)'s OPDS reader | MIT |
+| Typst in notes | [Typst](https://github.com/typst/typst) through [typst.ts](https://github.com/Myriad-Dreamin/typst.ts) | Apache-2.0 |
+| R in notes | [webR](https://github.com/r-wasm/webr) | GPL-3.0 (its R binaries), MIT |
 | Word 97 to 2003 (.doc) | [@file-viewer/doc](https://www.npmjs.com/package/@file-viewer/doc) | MIT |
 | PowerPoint | [react-pptx](https://www.npmjs.com/package/@extend-ai/react-pptx) | MIT |
 | RTF | [rtf.js](https://github.com/tbluemel/rtf.js) | MIT |

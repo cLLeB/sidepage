@@ -94,6 +94,30 @@ for n in range(1, 6):
 
 Python runs on your device (Pyodide); the first time, it is fetched (about 10 MB). JavaScript runs apart from your notes and stops after ten seconds.
 
+A block marked `r` runs R the same way, for statistics: what it prints shows under it, and so does every plot it draws.
+
+```r
+marks <- c(12, 15, 18, 11, 16, 14)
+summary(marks)
+hist(marks, col = "steelblue", main = "Marks")
+```
+
+R runs on your device ([webR](https://github.com/r-wasm/webr)); the first time, it is fetched (about 30 MB). Packages built for webR are added with `webr::install("name")`.
+
+### Typst
+
+A block marked `typst` is typeset by [Typst](https://typst.app), a modern alternative to LaTeX that is quicker to write: headings, mathematics, tables, lists and more, set as a page.
+
+```typst
+= Kinetic energy
+A body of mass $m$ moving at speed $v$ carries
+$ E_k = 1/2 m v^2 $
+
+#table(columns: 3, [*m (kg)*], [*v (m/s)*], [*E (J)*], [2], [3], [9])
+```
+
+Typst runs on your device ([typst.ts](https://github.com/Myriad-Dreamin/typst.ts)) and is fetched the first time. The page is as wide as the note and as tall as what you write, unless the block sets its own with `#set page(...)`.
+
 ### Algebra
 
 A block marked `algebra` works out each line, written as mathematics:
