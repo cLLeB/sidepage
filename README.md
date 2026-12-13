@@ -5,35 +5,210 @@ notes, drawings and mind maps right beside it.
 
 **[Documentation: how to do anything in Sidepage, step by step](https://clleb.github.io/sidepage/docs/)** · [Download](https://github.com/cLLeB/sidepage/releases/latest) · [Open the web app](https://clleb.github.io/sidepage/)
 
-Sidepage builds almost nothing itself. It is a thin shell that joins existing open-source projects:
+Sidepage builds almost nothing itself. It is a thin shell that joins existing open-source projects and open
+services, each fetched or bundled as it is and credited here by area (the same list is in the
+[documentation](https://clleb.github.io/sidepage/docs/reference/credits)). Many of them are fetched from
+[jsDelivr](https://www.jsdelivr.com) the first time they are needed, so the app itself stays small.
+
+## Built on
+
+### Opening files
+
+Every kind of file Sidepage reads, each by the project that knows it best.
 
 | Part | Project | Licence |
 | --- | --- | --- |
-| EPUB, MOBI, AZW3, FB2, CBZ reader | [foliate-js](https://github.com/johnfactotum/foliate-js) | MIT |
 | PDF reader | [PDF.js](https://github.com/mozilla/pdf.js) | Apache-2.0 |
-| DjVu books | [DjVu.js](https://github.com/RussCoder/djvujs) (vendored in `public/djvu`) | GPL-2.0 |
-| Word documents | [docx-preview](https://github.com/VolodymyrBaydalka/docxjs) | Apache-2.0 |
-| Page-turn effect | [StPageFlip](https://github.com/Nodlik/StPageFlip) | MIT |
-| Written notes (Markdown) | [Milkdown Crepe](https://github.com/Milkdown/milkdown) | MIT |
-| Drawing and handwriting canvas | [Excalidraw](https://github.com/excalidraw/excalidraw) | MIT |
-| Graph of linked notebooks | [force-graph](https://github.com/vasturiano/force-graph) | MIT |
-| Flashcard scheduling | [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) | MIT |
+| PDF pages, zoom and drawing | [EmbedPDF](https://github.com/embedpdf/embed-pdf-viewer) on Google's [PDFium](https://pdfium.googlesource.com/pdfium/) | Apache-2.0, BSD-3-Clause |
+| EPUB, MOBI, AZW3, FB2, comics | [foliate-js](https://github.com/johnfactotum/foliate-js) | MIT |
+| DjVu | [DjVu.js](https://github.com/RussCoder/djvujs) | GPL-2.0 |
+| Word (.docx) | [docx-preview](https://github.com/VolodymyrBaydalka/docxjs) | Apache-2.0 |
+| Word 97 to 2003 (.doc) | [@file-viewer/doc](https://www.npmjs.com/package/@file-viewer/doc) | MIT |
+| PowerPoint | [react-pptx](https://www.npmjs.com/package/@extend-ai/react-pptx) | MIT |
+| RTF | [rtf.js](https://github.com/tbluemel/rtf.js) | MIT |
+| OpenDocument | [odf-kit](https://www.npmjs.com/package/odf-kit) | Apache-2.0 |
+| Comic archives | [libarchive.js](https://github.com/nika-begiashvili/libarchivejs) | MIT |
+| Spreadsheets | [SheetJS](https://github.com/SheetJS/sheetjs) | Apache-2.0 |
+| 3D and CAD models | [Online 3D Viewer](https://github.com/kovacsv/Online3DViewer) | MIT |
+| KiCad schematics and boards | [KiCanvas](https://github.com/theacodes/kicanvas) | MIT |
+| Gerber and drill files | [tracespace](https://github.com/tracespace/tracespace) | MIT |
+| LaTeX | [LaTeX.js](https://github.com/michael-brade/LaTeX.js) | MIT |
+| Sheet music | [OpenSheetMusicDisplay](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay) | BSD-3-Clause |
+| Molecules and proteins | [3Dmol.js](https://github.com/3dmol/3Dmol.js) | BSD-3-Clause |
+| Audiobook chapters and covers | [music-metadata](https://github.com/Borewit/music-metadata) | MIT |
+| Map files (GPX, KML, TCX) | [togeojson](https://github.com/placemark/togeojson), [TopoJSON client](https://github.com/topojson/topojson-client), [Leaflet](https://github.com/Leaflet/Leaflet) with [OpenStreetMap](https://www.openstreetmap.org) and [OpenTopoMap](https://opentopomap.org) | BSD-2-Clause, ISC, BSD-2-Clause; map data ODbL, CC BY-SA |
+| Page turning | [StPageFlip](https://github.com/Nodlik/StPageFlip) | MIT |
+
+### Reading aids and voices
+
+Help for reading the page in front of you.
+
+| Part | Project | Licence |
+| --- | --- | --- |
+| Natural voices | [Piper](https://github.com/rhasspy/piper) through [piper-tts-web](https://github.com/Mintplex-Labs/piper-tts-web) | MIT |
+| Natural voices (Kokoro) | [kokoro-js](https://github.com/hexgrad/kokoro) with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) | Apache-2.0 |
+| Speed reading | [rsvp-engine](https://github.com/altunmustafa/rsvp-engine) | MIT |
+| Bold word starts | [text-vide](https://github.com/Gumball12/text-vide) | MIT |
+| Reading typefaces | [OpenDyslexic](https://opendyslexic.org), [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), [Lexend](https://www.lexend.com), through [Fontsource](https://fontsource.org) | OFL-1.1 |
+| Voice commands | [Vosk](https://github.com/alphacep/vosk-api) through [vosk-browser](https://github.com/ccoreilly/vosk-browser) | Apache-2.0 |
+| Reading text in pictures | [Tesseract.js](https://github.com/naptha/tesseract.js) | Apache-2.0 |
+| Page scanner | [jscanify](https://github.com/puffinsoft/jscanify) on [OpenCV.js](https://github.com/opencv/opencv) | MIT, Apache-2.0 |
+| Barcode scanner | [ZXing for JavaScript](https://github.com/zxing-js/browser) | MIT |
+| Background removal | [ISNet](https://github.com/xuebinqin/DIS) (ONNX build on Hugging Face) | AGPL-3.0 |
+
+### Languages
+
+Reading and practising in other languages.
+
+| Part | Project | Licence |
+| --- | --- | --- |
+| Which language a text is in | [franc](https://github.com/wooorm/franc) | MIT |
+| Grammar in colour | [compromise](https://github.com/spencermountain/compromise) | MIT |
+| Pinyin | [pinyin-pro](https://github.com/zh-lx/pinyin-pro) | MIT |
+| Chinese stroke order | [Hanzi Writer](https://github.com/chanind/hanzi-writer) | MIT |
+| Japanese furigana | [kuromoji.js](https://github.com/takuyaa/kuromoji.js) | Apache-2.0 |
+| Language practice | [MyMemory](https://mymemory.translated.net) (online service) for translations, [Whisper](https://github.com/openai/whisper) for saying it back, [jsdiff](https://github.com/kpdecker/jsdiff) for checking | MIT, BSD-3-Clause |
+| Encyclopedia in Look up | [Wikipedia REST API](https://en.wikipedia.org/api/rest_v1/) | CC BY-SA |
+
+### Notes
+
+The three kinds of notes, and everything that can go inside a written note.
+
+| Part | Project | Licence |
+| --- | --- | --- |
+| Written notes | [Milkdown](https://github.com/Milkdown/milkdown) | MIT |
+| Canvas | [Excalidraw](https://github.com/excalidraw/excalidraw) | MIT |
 | Mind maps | [Mind Elixir](https://github.com/SSShooter/mind-elixir-core) | MIT |
+| Diagrams from text | [Mermaid](https://github.com/mermaid-js/mermaid) | MIT |
+| Formulas | [KaTeX](https://github.com/KaTeX/KaTeX) | MIT |
+| Equation editor | [MathLive](https://github.com/arnog/mathlive) | MIT |
+| Charts in notes | [Vega-Lite](https://github.com/vega/vega-lite) | BSD-3-Clause |
+| Timing diagrams in notes | [WaveDrom](https://github.com/wavedrom/wavedrom) | MIT |
+| Graphs in notes | [Graphviz](https://graphviz.org) through [Viz.js](https://github.com/mdaines/viz-js) | EPL-2.0, MIT |
+| TikZ drawings in notes | [TikZJax](https://github.com/kisonecat/tikzjax) | GPL-3.0 |
+| Circuits in notes | [CircuitJS](https://github.com/pfalstad/circuitjs1) by Paul Falstad | GPL-2.0 |
+| Typst in notes | [Typst](https://github.com/typst/typst) through [typst.ts](https://github.com/Myriad-Dreamin/typst.ts) | Apache-2.0 |
+| R in notes | [webR](https://github.com/r-wasm/webr) | GPL-3.0 (its R binaries), MIT |
+| Code, algebra, music and geometry in notes | [Pyodide](https://github.com/pyodide/pyodide), [nerdamer](https://github.com/jiggzson/nerdamer), [abcjs](https://github.com/paulrosen/abcjs), [JSXGraph](https://github.com/jsxgraph/jsxgraph), [PubChem](https://pubchem.ncbi.nlm.nih.gov) (online service) | MPL-2.0, Apache-2.0, MIT, LGPL-3.0 |
+| Graphs of formulas | [function-plot](https://github.com/mauriciopoppe/function-plot) | MIT |
+| Molecules | [SmilesDrawer](https://github.com/reymond-group/smilesDrawer) | MIT |
+| Sums and units | [math.js](https://github.com/josdejong/mathjs) | Apache-2.0 |
+| Code in colour | [highlight.js](https://github.com/highlightjs/highlight.js) | BSD-3-Clause |
+| Notes and answers shown formatted | [react-markdown](https://github.com/remarkjs/react-markdown) with [remark-gfm](https://github.com/remarkjs/remark-gfm), [remark-math](https://github.com/remarkjs/remark-math), [rehype-katex](https://github.com/remarkjs/remark-math), [rehype-highlight](https://github.com/rehypejs/rehype-highlight), [marked](https://github.com/markedjs/marked) and [github-markdown-css](https://github.com/sindresorhus/github-markdown-css) | MIT |
+| Notes as slides | [Marp](https://github.com/marp-team/marp-core) | MIT |
+| Notes as PowerPoint | [PptxGenJS](https://github.com/gitbrent/PptxGenJS) | MIT |
+| Word export | [docx](https://github.com/dolanmiu/docx) | MIT |
+| E-book export | [epub-gen-memory](https://github.com/cpiber/epub-gen-memory) | MIT |
+| Speech into text | [Whisper](https://github.com/openai/whisper) through [transformers.js](https://github.com/huggingface/transformers.js) | MIT, Apache-2.0 |
+| Spelling and grammar | [LanguageTool](https://github.com/languagetool-org/languagetool) (online service) | LGPL-2.1 |
+| Spelling on this device | [nspell](https://github.com/wooorm/nspell) with [Hunspell dictionaries](https://github.com/wooorm/dictionaries) | MIT, LGPL/MPL |
+| Style hints | [write-good](https://github.com/btford/write-good) | MIT |
+
+### Study
+
+Cards, exams, guides and maps made from your own reading.
+
+| Part | Project | Licence |
+| --- | --- | --- |
+| Flashcard scheduling | [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) | MIT |
+| Anki decks (saving and bringing in) | [anki-apkg-export](https://github.com/repeat-space/anki-apkg-export), [sql.js](https://github.com/sql-js/sql.js) and [fzstd](https://github.com/101arrowz/fzstd) | MIT |
+| Search by meaning | [multilingual E5](https://huggingface.co/intfloat/multilingual-e5-small) | MIT |
+| Compare two books | [jsdiff](https://github.com/kpdecker/jsdiff) | BSD-3-Clause |
+| Calendar files | [ics](https://github.com/adamgibbons/ics) | ISC |
+| Graphs and maps | [force-graph](https://github.com/vasturiano/force-graph) | MIT |
+| Reading level | [text-readability](https://github.com/cdimascio/text-readability) | ISC |
+| Crosswords | [crossword-layout-generator](https://github.com/MichaelWehar/Crossword-Layout-Generator) | MIT |
+| Telling a book's own terms from everyday words | [SUBTLEX-US](https://www.ugent.be/pp/experimentele-psychologie/en/research/documents/subtlexus) word frequencies, through [subtlex-word-frequencies](https://github.com/words/subtlex-word-frequencies), and the Dale-Chall word list | ISC |
+| Peek and contents found from headings | Text and positions from [PDF.js](https://github.com/mozilla/pdf.js); acronyms by the algorithm of Schwartz and Hearst (2003) | Apache-2.0 |
+| Explore a book | [sentiment](https://github.com/thisandagain/sentiment) (AFINN), [Leaflet](https://github.com/Leaflet/Leaflet) with [OpenStreetMap](https://www.openstreetmap.org) and Nominatim, [force-graph](https://github.com/vasturiano/force-graph) | MIT, BSD-2-Clause, ODbL |
+| Sound files | [Piper](https://github.com/rhasspy/piper) voices and [lamejs](https://github.com/shijinyu/lamejs) for MP3 | MIT, LGPL-3.0 |
+| New PDFs from pages | [pdf-lib](https://github.com/Hopding/pdf-lib) | MIT |
+| Library map | [UMAP for JavaScript](https://github.com/PAIR-code/umap-js) | Apache-2.0 |
+
+### Books, papers and the web
+
+Finding something to read, and reading the web.
+
+| Part | Project | Licence |
+| --- | --- | --- |
+| Free e-books | [Project Gutenberg](https://www.gutenberg.org) through [Gutendex](https://github.com/garethbjohnson/gutendex) | MIT |
+| Library catalogues (OPDS) | [foliate-js](https://github.com/johnfactotum/foliate-js)'s OPDS reader | MIT |
+| Books catalogue | [Open Library](https://openlibrary.org/developers/api) | |
+| Papers | [arXiv API](https://info.arxiv.org/help/api/index.html) | |
+| Papers | [OpenAlex](https://openalex.org) (open data) | CC0 |
+| Citation styles | [citation-js](https://github.com/citation-js/citation-js) with the [Citation Style Language styles](https://github.com/citation-style-language/styles) | MIT, CC-BY-SA-3.0 |
+| Zotero library | [Zotero Web API](https://www.zotero.org/support/dev/web_api/v3/start) | |
+| Feeds (RSS, Atom, JSON) | [feed-parser](https://github.com/rowanmanning/feed-parser) | MIT |
+| Web articles | [Readability](https://github.com/mozilla/readability) and [Turndown](https://github.com/mixmark-io/turndown) | Apache-2.0, MIT |
+| Others' notes on web pages | [Hypothesis API](https://h.readthedocs.io/en/latest/api/) | |
+| Saved copies of web pages | [Wayback Machine availability API](https://archive.org/help/wayback_api.php) | |
+| QR codes | [node-qrcode](https://github.com/soldair/node-qrcode) | MIT |
+
+### AI
+
+On your device, with a key, or with the plan you already have.
+
+| Part | Project | Licence |
+| --- | --- | --- |
+| AI on this device | [transformers.js](https://github.com/huggingface/transformers.js) with models from [Hugging Face](https://huggingface.co): DistilBART (summaries), OPUS-MT (translation), BERT NER (names), DistilBERT SQuAD (answers), TrOCR (handwriting), ViT-GPT2 (picture descriptions) | Apache-2.0, MIT, CC-BY-4.0 |
+| Ask AI on this device | [WebLLM](https://github.com/mlc-ai/web-llm) with Qwen 2.5, Llama 3.2 or Phi 3.5 | Apache-2.0 (models under their own licences) |
+| Ask AI with a key | [AI SDK](https://github.com/vercel/ai) | Apache-2.0 |
+| Ask AI with the plan you already have | [Claude Code](https://github.com/anthropics/claude-code), [Codex](https://github.com/openai/codex), [Gemini CLI](https://github.com/google-gemini/gemini-cli) (run on your computer, not bundled) | their own licences |
+
+### The app
+
+What holds it all together.
+
+| Part | Project | Licence |
+| --- | --- | --- |
+| Desktop and Android app | [Tauri](https://github.com/tauri-apps/tauri) and its plugins | MIT, Apache-2.0 |
+| Panels and tabs | [Dockview](https://github.com/mathuo/dockview) | MIT |
+| Linking your devices | [Trystero](https://github.com/dmotz/trystero) | MIT |
+| Folder tree | [react-arborist](https://github.com/brimdata/react-arborist) | MIT |
+| Backup to GitHub | [isomorphic-git](https://github.com/isomorphic-git/isomorphic-git) with [lightning-fs](https://github.com/isomorphic-git/lightning-fs) | MIT |
+| Notes kept in the browser | [idb-keyval](https://github.com/jakearchibald/idb-keyval) | Apache-2.0 |
+| Backups, bundles, KMZ and Anki packages | [JSZip](https://github.com/Stuk/jszip) | MIT |
+| Making HTML safe to show | [DOMPurify](https://github.com/cure53/DOMPurify) | MPL-2.0 or Apache-2.0 |
+| Dragging files in the folder tree | [React DnD](https://github.com/react-dnd/react-dnd) | MIT |
 | Icons | [Lucide](https://github.com/lucide-icons/lucide) | ISC |
-| Side-by-side panels and tabs | [Dockview](https://github.com/mathuo/dockview) | MIT |
-| Comic archives (CBR, CB7, CBT) | [libarchive.js](https://github.com/nika-begiashvili/libarchivejs) | MIT |
-| Word 97–2003 (.doc) | [@file-viewer/doc](https://www.npmjs.com/package/@file-viewer/doc) | MIT |
-| PowerPoint (.pptx and .ppt) | [react-pptx](https://www.npmjs.com/package/@extend-ai/react-pptx) | MIT |
-| RTF documents | [rtf.js](https://github.com/tbluemel/rtf.js) | MIT |
-| OpenDocument text | [odf-kit](https://www.npmjs.com/package/odf-kit) | Apache-2.0 |
-| Installable web app, offline | [vite-plugin-pwa](https://github.com/vite-pwa/vite-plugin-pwa) | MIT |
-| Desktop shell | [Tauri](https://github.com/tauri-apps/tauri) | MIT / Apache-2.0 |
+| Web app, offline | [vite-plugin-pwa](https://github.com/vite-pwa/vite-plugin-pwa) | MIT |
+| This documentation | [VitePress](https://github.com/vuejs/vitepress) | MIT |
 
 ## What it does
 
 - Opens PDF, EPUB, MOBI, AZW/AZW3, FB2, DJVU, CBZ, CBR, CB7, CBT, DOCX, DOC, RTF, ODT, PPTX, PPT, TXT, Markdown, HTML
-  and pictures (JPG, PNG, GIF, WebP). A file with no ending in its name, as phones hand them over, is recognised
-  by its contents.
+  and pictures, and beyond books: spreadsheets (SheetJS), 3D and CAD models (Online 3D Viewer), KiCad schematics and
+  boards (KiCanvas), Gerber files (tracespace), LaTeX (LaTeX.js), sheet music (OpenSheetMusicDisplay), molecules and
+  proteins (3Dmol.js), Jupyter notebooks, source code (highlight.js), audiobooks and videos (music-metadata for their
+  chapters), and map files: GPX, KML/KMZ, TCX, GeoJSON and TopoJSON on a street or terrain map with each route's
+  length, climb, time and height (togeojson, topojson-client, Leaflet, OpenStreetMap, OpenTopoMap). A file with no
+  ending in its name, as phones hand them over, is recognised by its contents.
+- Library catalogues: browse and search Project Gutenberg, Open Library, Wolne Lektury, Standard Ebooks or your own
+  Calibre, Kavita or Komga server (OPDS, read with foliate-js), and open a book straight into Sidepage. Free e-books
+  through Gutendex, papers from arXiv and OpenAlex, and your Zotero library are a tap away too.
+- Notes that do things: Python (Pyodide), R (webR) and JavaScript you can run; Typst (typst.ts), LaTeX formulas (KaTeX,
+  MathLive), TikZ (TikZJax), Graphviz (Viz.js), Mermaid, Vega-Lite charts, WaveDrom timing diagrams, circuits you can
+  simulate (CircuitJS), molecules (SmilesDrawer), algebra (nerdamer), sums and units (math.js), graphs of formulas
+  (function-plot), geometry (JSXGraph) and music (abcjs). Notes become slides (Marp), PowerPoint (PptxGenJS), Word
+  (docx) or an e-book (epub-gen-memory).
+- Flashcards go both ways with Anki: save every card as a deck (anki-apkg-export, sql.js), or bring an Anki deck
+  (.apkg, .colpkg) into your reviews with its own templates, cloze cards, pictures and sounds (sql.js, fzstd).
+- AI on the device, with no account: summaries, translation, names, answers, handwriting and picture descriptions
+  (transformers.js with Hugging Face models), a chat model (WebLLM), search by meaning (multilingual E5), and
+  natural voices (Piper, Kokoro). Speech into text (Whisper) and voice commands to turn pages (Vosk).
+- Reading aids: speed reading (rsvp-engine), bold word starts (text-vide), typefaces for easier reading (OpenDyslexic,
+  Atkinson Hyperlegible, Lexend), a page scanner for paper pages (jscanify on OpenCV.js), a barcode scanner for
+  finding a book (ZXing), and pictures with their background taken out (ISNet).
+- Languages: which language a text is in (franc), grammar in colour (compromise), pinyin (pinyin-pro), Chinese
+  stroke order (Hanzi Writer), Japanese furigana (kuromoji.js), and practice saying it back (MyMemory, Whisper).
+- Writing help on the device: spelling (nspell with Hunspell dictionaries) and style hints (write-good).
+- The web: feeds (feed-parser), Wikipedia in Look up, others' public notes on a page (Hypothesis), a saved copy of a
+  page gone or changed (Wayback Machine), and any address as a QR code for a phone (node-qrcode).
+- Your notes, your way: linked between your devices directly (Trystero), backed up to a GitHub repository
+  (isomorphic-git), and cited in any of thousands of styles (citation-js with the CSL styles).
+- Explore a book and your library: its mood (sentiment), the places it names on a map (Leaflet, OpenStreetMap,
+  Nominatim), its reading level (text-readability), crosswords from its terms, a map of your whole library (UMAP),
+  and new PDFs from chosen pages (pdf-lib).
 - Shelves of your own: put books on shelves you name ("Semester 1 — Biology"); a book can stand on several.
 - Folders: open a folder once (or, on phones and tablets, choose files to keep together) and go back to it any time: its
   files as a tree with search ([react-arborist](https://github.com/brimdata/react-arborist), MIT), opened with a tap, and stepped through
@@ -59,9 +234,10 @@ Sidepage builds almost nothing itself. It is a thin shell that joins existing op
   Panels by [Dockview](https://github.com/mathuo/dockview) (MIT).
 - Compare two books: a draft and its final version, sentence by sentence and then word by word, every change with its
   page, by [jsdiff](https://github.com/kpdecker/jsdiff) (BSD-3-Clause).
-- Anki deck: every flashcard saved as an .apkg deck for Anki, AnkiDroid or AnkiMobile (one sub-deck for each book, hidden-word
+- Anki decks: every flashcard saved as an .apkg deck for Anki, AnkiDroid or AnkiMobile (one sub-deck for each book, hidden-word
   cards as cloze cards, picture cards as pictures), by [anki-apkg-export](https://github.com/repeat-space/anki-apkg-export) (MIT)
-  and [sql.js](https://github.com/sql-js/sql.js) (MIT).
+  and [sql.js](https://github.com/sql-js/sql.js) (MIT); and Anki decks brought in, read by sql.js and
+  [fzstd](https://github.com/101arrowz/fzstd) (MIT), each card drawn from its own templates.
 - Ask by meaning: a switch in Ask your books finds passages that say the same thing in other words, or in another
   language, with [multilingual E5](https://huggingface.co/intfloat/multilingual-e5-small) (MIT) run on the device by transformers.js.
   Each book is read once and kept; the model (about 120 MB) is fetched the first time.
@@ -252,4 +428,5 @@ CHM. Old `.doc` and `.ppt` files open as static pages: unusual layouts, charts a
 
 ## Licence
 
-Sidepage's own glue code is GPL-3.0-or-later. Each bundled project keeps its own licence, listed above.
+Sidepage's own glue code is GPL-3.0-or-later. Each project it uses keeps its own licence, listed above under
+**Built on**. Thank you to everyone who made them.

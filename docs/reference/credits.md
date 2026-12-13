@@ -7,6 +7,7 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Part | Project | Licence |
 | --- | --- | --- |
 | PDF reader | [PDF.js](https://github.com/mozilla/pdf.js) | Apache-2.0 |
+| PDF pages, zoom and drawing | [EmbedPDF](https://github.com/embedpdf/embed-pdf-viewer) on Google's [PDFium](https://pdfium.googlesource.com/pdfium/) | Apache-2.0, BSD-3-Clause |
 | EPUB, MOBI, AZW3, FB2, comics | [foliate-js](https://github.com/johnfactotum/foliate-js) | MIT |
 | DjVu | [DjVu.js](https://github.com/RussCoder/djvujs) | GPL-2.0 |
 | Word (.docx) | [docx-preview](https://github.com/VolodymyrBaydalka/docxjs) | Apache-2.0 |
@@ -117,6 +118,11 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Panels and tabs | [Dockview](https://github.com/mathuo/dockview) | MIT |
 | Linking your devices | [Trystero](https://github.com/dmotz/trystero) | MIT |
 | Folder tree | [react-arborist](https://github.com/brimdata/react-arborist) | MIT |
+| Notes and answers shown formatted | [react-markdown](https://github.com/remarkjs/react-markdown) with [remark-gfm](https://github.com/remarkjs/remark-gfm), [remark-math](https://github.com/remarkjs/remark-math), [rehype-katex](https://github.com/remarkjs/remark-math), [rehype-highlight](https://github.com/rehypejs/rehype-highlight), [marked](https://github.com/markedjs/marked) and [github-markdown-css](https://github.com/sindresorhus/github-markdown-css) | MIT |
+| Making HTML safe to show | [DOMPurify](https://github.com/cure53/DOMPurify) | MPL-2.0 or Apache-2.0 |
+| Notes kept in the browser | [idb-keyval](https://github.com/jakearchibald/idb-keyval) | Apache-2.0 |
+| Backups, bundles, KMZ and Anki packages | [JSZip](https://github.com/Stuk/jszip) | MIT |
+| Dragging files in the folder tree | [React DnD](https://github.com/react-dnd/react-dnd) | MIT |
 | Icons | [Lucide](https://github.com/lucide-icons/lucide) | ISC |
 | Web app, offline | [vite-plugin-pwa](https://github.com/vite-pwa/vite-plugin-pwa) | MIT |
 | This documentation | [VitePress](https://github.com/vuejs/vitepress) | MIT |
