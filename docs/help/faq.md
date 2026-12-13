@@ -20,7 +20,7 @@ Windows, Mac, Linux and Android as an installed app; iPhone, iPad, Chromebook an
 
 ### Which version do I have?
 
-Open **More** (⋯ at the top right): the version is at the bottom.
+Open **Settings**, **General**: the version is at the bottom.
 
 ## Notes
 
@@ -56,7 +56,7 @@ Yes: in a PDF, **⋯ Tools**, then **Draw**. Your drawings are kept and shown ev
 
 ### Can it read my book aloud in French?
 
-Yes: French pages are read in French by themselves. For a lifelike voice, choose **Natural voice** in **More**, **Settings**, **Voices**. See [Read aloud](/reading/read-aloud).
+Yes: French pages are read in French by themselves. For a lifelike voice, choose **Natural voice** in **Settings**, **Voices**. See [Read aloud](/reading/read-aloud).
 
 ## Study and AI
 
@@ -84,4 +84,4 @@ Yes: **Study**, **Review flashcards**, **Save the cards for Anki**. See [Flashca
 
 ### Can Sidepage be in French?
 
-Yes: **More**, **Settings**, **General**, **Language**, **Français**. See [Language, theme and paper](/settings/look).
+Yes: **Settings**, **General**, **Language**, **Français**. See [Language, theme and paper](/settings/look).

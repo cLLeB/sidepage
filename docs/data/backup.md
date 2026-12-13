@@ -2,7 +2,7 @@
 
 ## Back up all your notes
 
-1. Open **More** (⋯ at the top right).
+1. Open **Keep** in [the tools](/get-started/tour#the-tools).
 2. Click **Back up all notes**.
 3. Save the file (`Sidepage backup 2026-10-29.zip`).
 
@@ -12,7 +12,7 @@ Keep the file somewhere other than the device: a USB stick, your email, or cloud
 
 ## Restore a backup
 
-1. Open **More**.
+1. Open **Keep**.
 2. Click **Restore a backup**.
 3. Pick the backup file.
 
@@ -32,7 +32,7 @@ On a computer, you can instead copy the whole **Documents/Sidepage** folder. See
 To give someone a book with your notes, or to carry one book to another device:
 
 1. Open the book.
-2. Open **More**, then **Save as one file**.
+2. Open **Keep**, then **Save as one file**.
 3. Send the `.sidepage` file.
 
 Opening it in Sidepage, on any device, opens the book with all its notes, highlights and drawings.

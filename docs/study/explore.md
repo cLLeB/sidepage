@@ -1,6 +1,6 @@
 # Explore a book
 
-See a book from above: who is in it, how its mood rises and falls, the phrases it keeps saying, the places it goes, and how it is written. Click **Study**, then **Explore this book**. Everything is worked out on your device from the book's words; only the map asks the internet.
+See a book from above: who is in it, how its mood rises and falls, the phrases it keeps saying, the places it goes, and how it is written. Open **Study** in [the tools](/get-started/tour#the-tools), then **Explore this book**. Everything is worked out on your device from the book's words; only the map asks the internet.
 
 ## People
 

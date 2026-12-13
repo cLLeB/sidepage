@@ -4,7 +4,7 @@ Type a question, and Sidepage finds the passages across all your books that answ
 
 ## Ask
 
-1. Click **Study** in the top bar, then **Guide**. Or press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Ask your books a question**.
+1. Open **Study** in [the tools](/get-started/tour#the-tools), then **Guide**. Or press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Ask your books a question**.
 2. In **Ask your books**, type your question, such as *why do dry electrodes have higher impedance*.
 3. Click **Ask**.
 

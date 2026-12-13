@@ -4,7 +4,7 @@ Study for a stretch, then take a break (the Pomodoro way), with an optional back
 
 ## Start
 
-1. Click **Study** in the top bar, then **Study timer**.
+1. Open **Study** in [the tools](/get-started/tour#the-tools), then **Study timer**.
 2. Set **Study for** (15 to 60 minutes) and **Then rest for** (3 to 15 minutes).
 3. Click **Start … minutes of study**.
 

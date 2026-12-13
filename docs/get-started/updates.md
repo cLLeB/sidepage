@@ -14,7 +14,7 @@ Every update is signed. Sidepage checks the signature before installing and refu
 
 ### Check for updates now
 
-1. Open **More** (⋯ at the top right).
+1. Open **Settings**, **General**.
 2. Click **Check for updates**.
 
 If you are up to date, Sidepage says so. If not, the update card appears.
@@ -23,7 +23,7 @@ If you are up to date, Sidepage says so. If not, the update card appears.
 
 To be asked before anything is downloaded:
 
-1. Open **More**, then **Settings**, **General**.
+1. Open **Settings**, **General**.
 2. Untick **Update by itself**.
 
 Sidepage then tells you when a new version is out, and downloads it only when you click **Update**.
@@ -38,7 +38,7 @@ Sidepage then tells you when a new version is out, and downloads it only when yo
 2. Tap **Download**. The new version downloads in your browser.
 3. Open the downloaded file and tap **Install** (Android shows **Update**). It installs over the old version and keeps your notes.
 
-To check now: **More**, then **Check for updates**.
+To check now: **Settings**, **General**, **Check for updates**.
 
 ::: warning Coming from a version before 0.35
 Versions before 0.35 were signed differently. Back up your notes, uninstall the old Sidepage once, install the new one and restore your notes. The steps are in [Install Sidepage](/get-started/install#android-phone-or-tablet). After that, updates install over each other.

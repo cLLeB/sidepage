@@ -32,13 +32,13 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Ask your books a question | **Study**, Guide |
 | Review flashcards | **Study** |
 | Ask AI about this book | Top bar, **Ask AI** |
-| Explore papers: what it cites, what cites it | **Study**, Papers |
-| Speed read from this page | **Study**, Speed reading |
-| Link devices: phone or tablet with computer | **More**, Link devices |
+| Explore papers: what it cites, what cites it | **Find**, Papers |
+| Speed read from this page | **Read**, Speed reading |
+| Link devices: phone or tablet with computer | **Keep**, Link devices |
 | Compare two books, word by word | **Study** |
-| All highlights | **Study** |
-| Graph of linked notes | **Study**, Graph of your notes |
-| Make a study pack for this book | **More** |
+| All highlights | **Find** |
+| Graph of linked notes | **Find**, Graph of your notes |
+| Make a study pack for this book | **Study**, Make a study pack |
 
 ## View
 
@@ -50,9 +50,9 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 
 | Command | Also in |
 | --- | --- |
-| Share this book: WhatsApp, email, another app | **More**, Share |
-| Save the book and its notes as one file | **More**, Save as one file |
-| Export this book's notes | **More**, Export notes |
+| Share this book: WhatsApp, email, another app | **Keep**, Share |
+| Save the book and its notes as one file | **Keep**, Save as one file |
+| Export this book's notes | **Keep**, Export notes |
 | Cite this book… | PDF, ⋯ Tools |
 | Save a bibliography of every book (BibTeX) | |
 | Save a reading list of every book (APA) | |

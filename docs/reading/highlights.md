@@ -29,7 +29,7 @@ Click **Highlight** in the book's bar. For each highlight in the list:
 
 ## Every highlight from every book
 
-1. Click **Study** in the top bar, then **All highlights**.
+1. Open **Find** in [the tools](/get-started/tour#the-tools), then **All highlights**.
 2. Pick a colour at the top to see only those, or type in **Search your highlights**.
 3. Click a highlight to open the book at that place.
 

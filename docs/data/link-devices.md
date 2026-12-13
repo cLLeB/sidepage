@@ -9,9 +9,9 @@ No account is needed. The two devices talk straight to each other, encrypted wit
 
 ## Link them (once)
 
-1. On your **computer**, open Sidepage, then **More** (⋯ at the top right), **Link devices**.
+1. On your **computer**, open Sidepage, then **Keep** in [the tools](/get-started/tour#the-tools), **Link devices**.
 2. Click **Start a link on this device**. A code appears, such as `k7m2q-p9xha`.
-3. On your **phone or tablet**, open Sidepage, then **More**, **Link devices**.
+3. On your **phone or tablet**, open Sidepage, then **Keep**, **Link devices**.
 4. Type the code into **Or type the code shown on your other device**, and tap **Link the devices**.
 
 After a few seconds both show **Linked with your computer** (or phone, or tablet). The devices remember the link: next time, they find each other by themselves as soon as Sidepage is open on both.
@@ -32,7 +32,7 @@ If Ask AI on the phone shows **Connect an AI** instead, the computer is not link
 ## Send a book with its notes
 
 1. Open the book on one device.
-2. Open **More**, **Link devices**.
+2. Open **Keep**, **Link devices**.
 3. Click **Send** *the book* **and its notes to your** *phone*.
 
 It opens on the other device by itself, with all its notes, highlights, bookmarks and drawings. Notes already on the other device for that book are kept; nothing is overwritten.
@@ -43,7 +43,7 @@ While your devices are linked, each tells the other where it is reading. Pick up
 
 ## Unlink
 
-Open **More**, **Link devices**, and click **Unlink**. Do it on both devices to forget the link everywhere.
+Open **Keep**, **Link devices**, and click **Unlink**. Do it on both devices to forget the link everywhere.
 
 ## Privacy
 

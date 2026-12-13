@@ -2,7 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReadyEvent, type IDockviewHeaderActionsProps, type IDockviewPanelProps } from 'dockview-react'
 import { ErrorBoundary } from 'react-error-boundary'
 import {
-  Coffee, MoonStar, Columns2, Ellipsis, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
+  Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
+  Rss, Code, Sigma, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search,
 } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
@@ -15,10 +16,10 @@ import { ACCENTS, applyAccent, usePref, type Accent, getPref, setPref } from './
 import { OCR_LANGUAGES } from './lib/ocr'
 import { LANGUAGES, setLanguage, uiLanguage, type Language } from './lib/language'
 import { bibliography, CiteDialog, openCite } from './viewers/Cite'
-import { Tool, Menu, sheetNow } from './ui'
-import { createPortal } from 'react-dom'
-// On a phone a menu is a sheet over everything, so it is put at the top of the page, out of the bar.
-const onTop = (node: React.ReactNode) => (sheetNow() ? createPortal(node, document.body) : node)
+import { Tool, Menu } from './ui'
+import { Atlas, Drawer, FirstTip, MoreSheet, Rail, TabBar, useForm } from './Shell'
+import { VERBS, isFresh, type Feature, type Verb } from './lib/features'
+import { askInsert } from './lib/noteInsert'
 import 'dockview-react/dist/styles/dockview.css'
 import {
   loadNote,
@@ -478,7 +479,15 @@ export default function App() {
   const [folder, setFolder] = useState(notesFolder)
   const [books, setBooks] = useState<Shelved[]>([])
   // On narrow screens the less-used controls fold into a "More" menu, so nothing runs off the edge.
-  const [more, setMore] = useState(false)
+  // Finding one's way (Shell.tsx): which verb's drawer is open, the Atlas, a phone's More, a tablet's dock tucked
+  // away while reading, and the kind of file in front (its tools come first).
+  const form = useForm()
+  const [verb, setVerb] = useState<Verb | null>(null)
+  const [atlas, setAtlas] = useState(false)
+  const [phoneMore, setPhoneMore] = useState(false)
+  const [tucked, setTucked] = useState(false)
+  const [ext, setExt] = useState('')
+  const openVerb = (next: Verb) => { setPhoneMore(false); setVerb(verb === next ? null : next) }
   const [layout, setLayout] = useState<Layout>(chosenLayout)
   // Covers for the home screen, by book.
   const [covers, setCovers] = useState<Record<string, string>>({})
@@ -1036,76 +1045,117 @@ export default function App() {
   const openFromShelf = (name: string) => void fromShelf(name).then(file => { if (file) void openFile(file) })
 
   // Everything the palette can do. Built when it opens, so the list of books is the current one.
+  // Everything Sidepage can do, once (lib/features.ts): the rail, the dock, the tabs, the Atlas, Go to anything
+  // and the first-time tips all draw from this list.
+  const pdfTool = (detail: string) => () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail }))
+  const insertBlock = (name: string) => () => { openNote('written', notebook); askInsert(notebook, name) }
+  const sourcesAt = (part: string) => () => { setPref('sources-part', part); openSources() }
+  const PDF = ['pdf'] as const, BOOK = ['book'] as const
+  const features: Feature[] = [
+    // Read
+    { id: 'open', verb: 'read', name: 'Open a file', does: 'Books, PDFs, documents, slides, pictures, maps, models, music, code and more', icon: FolderOpen, keys: 'Ctrl+O', run: () => void browse() },
+    { id: 'folders', verb: 'read', name: 'Your folders', does: 'Your folders: open any file, and move to the next or previous one (Alt+↓, Alt+↑)', icon: Folders, run: () => openFiles() },
+    { id: 'web-page', verb: 'read', name: 'Read a web page', does: 'Only the article is kept, and it opens like a book with your notes beside it', icon: Globe, run: () => setAsking({ address: '', busy: false, problem: '' }) },
+    { id: 'beside', verb: 'read', name: 'Open a book beside this one', does: 'Two books side by side, each in its own column', icon: Columns2, needsBook: true, run: () => { const book = api.current?.panels.find(p => p.id.startsWith('doc:') && p.api.isActive) ?? api.current?.panels.find(p => p.id.startsWith('doc:')); if (book) sides.openBeside(book.group.id); else void browse() } },
+    { id: 'side-by-side', verb: 'read', name: 'Read side by side, full screen', does: 'The books alone on the whole screen, pages meeting in the middle', icon: BookOpen, needsBook: true, run: () => readNow.current() },
+    { id: 'focus', verb: 'read', name: 'Focus', does: 'Hide everything but the page and your notes (Ctrl+.)', icon: Maximize2, keys: 'Ctrl+.', needsBook: true, run: () => setFocus(true) },
+    { id: 'speed', verb: 'read', name: 'Speed reading', does: 'Read the book from this page one word at a time, at the pace you set', icon: Gauge, kinds: BOOK, needsBook: true, run: () => setSpeeding(true) },
+    { id: 'aloud', verb: 'read', name: 'Read aloud from this page', does: 'The page read to you, the sentence lit as it is spoken', icon: Volume2, kinds: PDF, run: pdfTool('read-aloud') },
+    { id: 'pacer', verb: 'read', name: 'Pacer', does: 'A soft shade moves word to word, to keep your eyes going', icon: Gauge, kinds: PDF, run: pdfTool('pacer') },
+    { id: 'all-pages', verb: 'read', name: 'See all the pages', does: 'Every page as a small picture, to jump by eye', icon: LayoutGrid, kinds: PDF, run: pdfTool('all-pages') },
+    { id: 'two-pages', verb: 'read', name: 'Two pages side by side', does: 'Like an open book', icon: Columns2, kinds: PDF, run: pdfTool('two-pages') },
+    { id: 'flowing', verb: 'read', name: 'Read as flowing text', does: 'The PDF as text that fits the screen, larger or smaller', icon: FileText, kinds: PDF, run: pdfTool('flowing') },
+    { id: 'paper', verb: 'read', name: 'Turn pages like paper', does: 'A paper curl as each page turns', icon: BookOpenText, kinds: PDF, run: pdfTool('paper') },
+    { id: 'fit-width', verb: 'read', name: 'Fit the page to the width', does: 'The page as wide as the panel', icon: FileText, kinds: PDF, run: pdfTool('fit-width') },
+    { id: 'hard-pages', verb: 'read', name: 'Shade the hard pages', does: 'The pages that read hardest, marked on the page map', icon: Activity, kinds: PDF, run: pdfTool('hard-pages') },
+    { id: 'searchable', verb: 'read', name: 'Make the whole book searchable', does: 'Read the text of every scanned page, so search and Ask find it', icon: ScanLine, kinds: PDF, run: pdfTool('searchable') },
+    { id: 'ruler', verb: 'read', name: ruler ? 'Put the reading ruler away' : 'Reading ruler', does: 'A band across the screen that shades the rest of the page', icon: Ruler, run: () => setRuler(!ruler) },
+    { id: 'voice', verb: 'read', name: 'Voice commands', does: 'Turn pages by saying “next page” or “previous page”, recognised on this device (Vosk)', icon: Mic, run: () => setListening(on => !on) },
+    { id: 'scan', verb: 'read', name: 'Scan pages', does: 'Photos of paper pages, or the camera, into one straightened PDF', icon: Camera, run: () => setScanning(true) },
+    // Write
+    { id: 'notes', verb: 'write', name: 'Written notes', does: 'Notes for this book, beside it', icon: NotebookPen, keys: 'Ctrl+1', run: () => openNote('written', notebook) },
+    { id: 'canvas', verb: 'write', name: 'Canvas', does: 'Draw and handwrite (Ctrl+2)', icon: PenLine, keys: 'Ctrl+2', run: () => openNote('canvas', notebook) },
+    { id: 'mindmap', verb: 'write', name: 'Mind map', does: 'Branches you can grow from the book’s terms or your notes', icon: Workflow, keys: 'Ctrl+3', run: () => openNote('mindmap', notebook) },
+    { id: 'quick-notes', verb: 'write', name: 'Quick notes', does: 'A notebook that belongs to no book', icon: NotebookText, run: () => openNote('written', 'Quick notes') },
+    { id: 'clip', verb: 'write', name: 'Clip a picture into my notes', does: 'Drag a box over a figure or a formula', icon: Shapes, kinds: PDF, run: pdfTool('clip') },
+    { id: 'table', verb: 'write', name: 'A table into my notes', does: 'Drag a box over a table on the page', icon: Table2, kinds: PDF, run: pdfTool('table') },
+    { id: 'text-box', verb: 'write', name: 'Read the text in a box', does: 'The words in a scanned part of the page, into your notes', icon: ScanLine, kinds: PDF, run: pdfTool('text-box') },
+    { id: 'page-text', verb: 'write', name: 'The text of this page into my notes', does: 'The whole page as text', icon: FileText, kinds: PDF, run: pdfTool('page-text') },
+    { id: 'draw', verb: 'write', name: 'Draw on the page', does: 'Pen and highlighter on the PDF itself, kept with it', icon: PenLine, kinds: PDF, run: pdfTool('draw') },
+    { id: 'python', verb: 'write', name: 'Python you can run', does: 'Code in a note, run on this device, with its output and plots', icon: Code, run: insertBlock('Python you can run') },
+    { id: 'r', verb: 'write', name: 'R you can run', does: 'Statistics in a note, run on this device (webR), with its plots', icon: ChartColumn, fresh: true, run: insertBlock('R you can run') },
+    { id: 'typst', verb: 'write', name: 'Typeset with Typst', does: 'Headings, maths and tables typeset on this device', icon: Sigma, fresh: true, run: insertBlock('Typeset with Typst') },
+    { id: 'diagram', verb: 'write', name: 'Diagram from text', does: 'A flowchart drawn from a few lines (Mermaid)', icon: Waypoints, run: insertBlock('Flowchart') },
+    { id: 'graph-formula', verb: 'write', name: 'Graph of a formula', does: 'y = sin(x), drawn in the note', icon: Activity, run: insertBlock('Graph of a formula') },
+    { id: 'algebra', verb: 'write', name: 'Algebra and sums', does: 'Solve, differentiate, integrate, convert units', icon: Calculator, run: insertBlock('Algebra: solve, differentiate, integrate') },
+    { id: 'chart', verb: 'write', name: 'Chart from a table', does: 'A few rows of numbers, drawn as a chart', icon: ChartColumn, run: insertBlock('Chart from a table') },
+    { id: 'molecule', verb: 'write', name: 'Molecule', does: 'Drawn from its name or its SMILES', icon: FlaskConical, run: insertBlock('Molecule by its name') },
+    { id: 'circuit', verb: 'write', name: 'Circuit you can run', does: 'A circuit that simulates as you watch (CircuitJS)', icon: Activity, run: insertBlock('Circuit you can run (CircuitJS)') },
+    { id: 'music', verb: 'write', name: 'Music', does: 'A tune written in ABC, shown as a score and played', icon: Music, run: insertBlock('Music (ABC notation)') },
+    { id: 'geometry', verb: 'write', name: 'Geometry you can drag', does: 'Points, lines and circles you can move', icon: Shapes, run: insertBlock('Geometry you can drag') },
+    { id: 'cornell', verb: 'write', name: 'Cornell notes', does: 'Cues, notes and a summary, ready to fill', icon: LayoutTemplate, run: insertBlock('Cornell notes') },
+    // Study
+    { id: 'guide', verb: 'study', name: 'Guide', does: 'The gist of this page, the book\'s key terms, a quiz, and kindred places in your other books', icon: Sparkles, kinds: BOOK, run: openGuide },
+    { id: 'review', verb: 'study', name: 'Review flashcards', does: 'Go through the flashcards made from your highlights and notes', icon: GraduationCap, run: openReview },
+    { id: 'anki-in', verb: 'study', name: 'Bring in an Anki deck', does: 'Its cards join yours, pictures and sounds included', icon: FileUp, fresh: true, run: openReview },
+    { id: 'picture-cards', verb: 'study', name: 'Picture cards from a diagram', does: 'Cover a diagram’s labels; each becomes a card', icon: Shapes, kinds: PDF, run: pdfTool('picture-cards') },
+    { id: 'methods', verb: 'study', name: 'Study methods', does: 'Memorise a passage, blurt it out, questions before reading, learn in order, mnemonics, past exam papers', icon: Brain, run: openMethods },
+    { id: 'explore', verb: 'study', name: 'Explore this book', does: 'Its people and who meets whom, its mood from start to end, the phrases it repeats, its places on a map, how it is written', icon: Telescope, kinds: BOOK, needsBook: true, run: openExplore },
+    { id: 'next-to-learn', verb: 'study', name: 'Next page I do not know yet', does: 'Skip to the next page your cards say you have not learnt', icon: GraduationCap, kinds: PDF, run: pdfTool('next-to-learn') },
+    { id: 'study-pack', verb: 'study', name: 'Make a study pack', does: 'Notes, highlights, glossary and questions for this book, as one document to print', icon: BookMarked, needsBook: true, run: () => void makeStudyPack() },
+    { id: 'timer', verb: 'study', name: 'Study timer', does: 'Study for a stretch, then take a break', icon: Timer, run: () => setTimeout(() => window.dispatchEvent(new Event('sidepage:timer')), 0) },
+    { id: 'together', verb: 'study', name: 'Study together', does: 'A room for your study group: see where each is reading, follow someone, send a few words, play a quiz duel', icon: Users, run: openTogether },
+    { id: 'compare', verb: 'study', name: 'Compare two books', does: 'What changed between two versions, word by word', icon: ArrowLeftRight, run: openCompare },
+    // Find
+    { id: 'catalogs', verb: 'find', name: 'Library catalogues', does: 'Browse Gutenberg, Open Library, Standard Ebooks or your own Calibre server, and open a book here', icon: Library, fresh: true, run: sourcesAt('catalogs') },
+    { id: 'free-books', verb: 'find', name: 'Free books', does: 'Project Gutenberg’s e-books, searched by title or subject', icon: BookDown, run: sourcesAt('books') },
+    { id: 'papers', verb: 'find', name: 'Papers', does: 'What this paper cites, what cites it, and related work, with free PDFs to open (OpenAlex)', icon: Network, run: openPapers },
+    { id: 'arxiv', verb: 'find', name: 'arXiv papers', does: 'New and searched preprints, opened straight in Sidepage', icon: FileText, run: sourcesAt('papers') },
+    { id: 'open-library', verb: 'find', name: 'Any book on Open Library', does: 'Find a book by its title, or scan its barcode', icon: BookOpenText, run: sourcesAt('library') },
+    { id: 'feeds', verb: 'find', name: 'Feeds', does: 'Blogs, news and journals (RSS, Atom, JSON), read like articles', icon: Rss, run: sourcesAt('feeds') },
+    { id: 'zotero', verb: 'find', name: 'Zotero library', does: 'Your Zotero items and their PDFs', icon: Database, run: sourcesAt('zotero') },
+    { id: 'highlights', verb: 'find', name: 'All highlights', does: 'Every highlight from every book', icon: Highlighter, run: openHighlights },
+    { id: 'graph', verb: 'find', name: 'Graph of your notes', does: 'How your books\' notes link to each other', icon: Share2, run: openGraph },
+    { id: 'library-map', verb: 'find', name: 'Map of your library', does: 'Your books placed by what they are about, alike books close together (UMAP)', icon: MapIcon, run: openLibraryMap },
+    { id: 'ask-books', verb: 'find', name: 'Ask your books', does: 'The passages across your library that best answer a question', icon: Search, run: () => { openGuide(); setTimeout(() => document.querySelector<HTMLInputElement>('.ask input')?.focus(), 600) } },
+    // Ask
+    { id: 'ask-ai', verb: 'ask', name: 'Ask AI', does: 'Ask an AI (Gemini, Claude, ChatGPT or your own) about the book', icon: MessageCircleQuestion, run: openAsk },
+    { id: 'device-ai', verb: 'ask', name: 'On this device', does: 'AI that runs on this device, with nothing sent anywhere: sum up, translate, find names, answer, read handwriting, describe pictures', icon: Cpu, run: openDeviceAi },
+    { id: 'language-tools', verb: 'ask', name: 'Language tools', does: 'Which language a page is in, its grammar in colour, pinyin and stroke order for Chinese, furigana for Japanese', icon: SpellCheck2, run: openLanguageTools },
+    { id: 'practice', verb: 'ask', name: 'Language practice', does: 'Learn the language a book is written in: new words, translation, dictation, saying it back', icon: Languages, kinds: BOOK, needsBook: true, run: openPractice },
+    // Keep
+    { id: 'share', verb: 'keep', name: 'Share', does: 'Send this book to WhatsApp, an email or another app', icon: Send, needsBook: true, run: () => void shareBook() },
+    { id: 'one-file', verb: 'keep', name: 'Save as one file', does: 'Save the book and all its notes together as one .sidepage file', icon: Package, needsBook: true, run: () => void saveWhole() },
+    { id: 'export', verb: 'keep', name: 'Export notes', does: 'Save this book\'s notes, highlights and bookmarks as one Markdown file', icon: FileDown, needsBook: true, run: () => void exportNotes() },
+    { id: 'cite', verb: 'keep', name: 'Cite this book', does: 'APA, MLA, Chicago, BibTeX or any of thousands of styles', icon: Quote, kinds: BOOK, needsBook: true, run: () => { const here = placeNow(); if (here) openCite({ book: here.book, place: here.place }) } },
+    { id: 'new-pdf', verb: 'keep', name: 'New PDF from some pages', does: 'Pick pages; save them as a PDF of their own', icon: FileText, kinds: PDF, run: pdfTool('new-pdf') },
+    { id: 'with-marks', verb: 'keep', name: 'Save a copy with my marks', does: 'The PDF with your highlights and drawings in it', icon: FileDown, kinds: PDF, run: pdfTool('with-marks') },
+    { id: 'bibliography', verb: 'keep', name: 'Bibliography of every book', does: 'Your whole library as a .bib file', icon: FileDown, run: () => void bibliography('BibTeX').then(text => saveFileAs('Sidepage library.bib', new TextEncoder().encode(text + '\n'))) },
+    { id: 'calendar', verb: 'keep', name: 'Into your calendar', does: 'Reading plans and the coming reviews as a calendar file (.ics)', icon: CalendarPlus, run: () => void toCalendar() },
+    { id: 'kindle', verb: 'keep', name: 'Kindle or Kobo highlights', does: 'Bring in the highlights from a Kindle (My Clippings.txt) or a Kobo (KoboReader.sqlite)', icon: BookDown, run: () => void importReaderHighlights() },
+    { id: 'backup', verb: 'keep', name: 'Back up all notes', does: 'Save the notes, drawings, highlights and bookmarks of every book as one file', icon: Archive, run: () => void packBackup().then(async ({ data, notebooks }) => { await saveFileAs(`Sidepage backup ${new Date().toLocaleDateString('en-CA')}.zip`, data); setNotice(`Backed up the notes of ${notebooks} book${notebooks === 1 ? '' : 's'}.`) }) },
+    { id: 'restore', verb: 'keep', name: 'Restore a backup', does: 'Put back notes from a backup file. Nothing already here is overwritten.', icon: ArchiveRestore, run: () => void browse() },
+    { id: 'github', verb: 'keep', name: 'Back up to GitHub', does: 'Every note to a repository of your own, each backup a commit in its history', icon: GitBranch, run: () => setGitting(true) },
+    { id: 'link', verb: 'keep', name: 'Link devices', does: 'Link your phone or tablet with your computer: ask the computer\'s AI from the phone, send books and notes across', icon: MonitorSmartphone, run: openLink },
+    ...(canPickNotesFolder ? [{ id: 'notes-folder', verb: 'keep' as const, name: !folder.name ? 'Choose notes folder' : folder.locked ? `Reconnect notes folder: ${folder.name}` : `Notes folder: ${folder.name}`, does: 'Where your notes are saved as files', icon: FolderCog, run: () => void chooseNotesFolder() }] : []),
+  ]
+
+  // Go to anything: every feature, the looks to choose between, and every book.
   const commands = (): Command[] => [
-    { group: 'Go to', name: 'Open a book or document…', hint: 'Ctrl+O', icon: FolderOpen, run: () => void browse() },
     { group: 'Go to', name: 'Home: your library', icon: HomeIcon, run: goHome },
-    { group: 'Go to', name: 'Read a web page…', icon: Globe, run: () => setAsking({ address: '', busy: false, problem: '' }) },
-    { group: 'Go to', name: 'Open a book beside this one…', icon: Columns2, run: () => { const book = api.current?.panels.find(p => p.id.startsWith('doc:') && p.api.isActive) ?? api.current?.panels.find(p => p.id.startsWith('doc:')); if (book) sides.openBeside(book.group.id); else void browse() } },
-    { group: 'Go to', name: 'Read side by side, full screen', icon: BookOpen, run: () => readNow.current() },
-    { group: 'Go to', name: 'Your folders', icon: Folders, run: () => openFiles() },
+    { group: 'Go to', name: 'Atlas: everything Sidepage can do', icon: LayoutGrid, run: () => setAtlas(true) },
+    { group: 'Go to', name: 'Help: how to do anything in Sidepage', icon: CircleHelp, run: () => void openOutside('https://clleb.github.io/sidepage/docs/') },
     { group: 'Go to', name: 'Next file in the folder', hint: 'Alt+↓', icon: Folders, run: () => { openFiles(); setTimeout(() => window.dispatchEvent(new CustomEvent('sidepage:folder-step', { detail: 1 })), 400) } },
     { group: 'Go to', name: 'Previous file in the folder', hint: 'Alt+↑', icon: Folders, run: () => { openFiles(); setTimeout(() => window.dispatchEvent(new CustomEvent('sidepage:folder-step', { detail: -1 })), 400) } },
-    { group: 'Go to', name: 'Help: how to do anything in Sidepage', icon: CircleHelp, run: () => void openOutside('https://clleb.github.io/sidepage/docs/') },
-    { group: 'Go to', name: 'Quick notes', icon: NotebookText, run: () => openNote('written', 'Quick notes') },
-    { group: 'Write', name: 'Notes for this book', hint: 'Ctrl+1', icon: NotebookPen, run: () => openNote('written', notebook) },
-    { group: 'Write', name: 'Canvas: draw and handwrite', hint: 'Ctrl+2', icon: PenLine, run: () => openNote('canvas', notebook) },
-    { group: 'Write', name: 'Mind map', hint: 'Ctrl+3', icon: Workflow, run: () => openNote('mindmap', notebook) },
-    { group: 'Study', name: 'Study guide for this page', icon: Sparkles, run: openGuide },
-    { group: 'Study', name: 'Ask your books a question', icon: Sparkles, run: () => { openGuide(); setTimeout(() => document.querySelector<HTMLInputElement>('.ask input')?.focus(), 600) } },
-    { group: 'Study', name: 'Review flashcards', icon: GraduationCap, run: openReview },
-    { group: 'Study', name: 'Ask AI about this book', icon: MessageCircleQuestion, run: openAsk },
-    { group: 'Study', name: 'Explore papers: what it cites, what cites it', icon: Network, run: openPapers },
-    { group: 'Study', name: 'Speed read from this page', icon: Gauge, run: () => setSpeeding(true) },
-    { group: 'PDF', name: 'Fit the page to the width', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'fit-width' })) },
-    { group: 'PDF', name: 'Fit the whole page', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'whole-page' })) },
-    { group: 'PDF', name: 'Two pages side by side', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'two-pages' })) },
-    { group: 'PDF', name: 'Turn the pages a quarter', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'turn' })) },
-    { group: 'PDF', name: 'See all the pages', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'all-pages' })) },
-    { group: 'PDF', name: 'Read as flowing text', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'flowing' })) },
-    { group: 'PDF', name: 'Turn pages like paper', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'paper' })) },
-    { group: 'PDF', name: 'Read aloud from this page', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'read-aloud' })) },
-    { group: 'PDF', name: 'Pacer: a soft shade moves word to word', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'pacer' })) },
-    { group: 'PDF', name: 'Clip a picture into my notes', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'clip' })) },
-    { group: 'PDF', name: 'Read the text in a box', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'text-box' })) },
-    { group: 'PDF', name: 'A table into my notes', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'table' })) },
-    { group: 'PDF', name: 'Picture cards from a diagram', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'picture-cards' })) },
-    { group: 'PDF', name: 'Draw on the page', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'draw' })) },
-    { group: 'PDF', name: 'The text of this page into my notes', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'page-text' })) },
-    { group: 'PDF', name: 'Next page I do not know yet', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'next-to-learn' })) },
-    { group: 'PDF', name: 'Shade the hard pages', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'hard-pages' })) },
-    { group: 'PDF', name: 'Cite this book', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'cite' })) },
-    { group: 'PDF', name: 'New PDF from some pages', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'new-pdf' })) },
-    { group: 'PDF', name: 'Save a copy with my marks', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'with-marks' })) },
-    { group: 'PDF', name: 'Make the whole book searchable', icon: FileText, run: () => window.dispatchEvent(new CustomEvent('sidepage:pdf-tool', { detail: 'searchable' })) },
-    { group: 'Study', name: 'Language practice on this page', icon: Languages, run: openPractice },
-    { group: 'Study', name: 'Study methods: memorise, blurt, SQ3R, mnemonics, past papers', icon: Brain, run: openMethods },
-    { group: 'Study', name: 'Explore this book: people, mood, phrases, places, style', icon: Telescope, run: openExplore },
-    { group: 'Study', name: 'On this device: sum up, translate, names, answers, handwriting, pictures', icon: Cpu, run: openDeviceAi },
-    { group: 'Study', name: 'Free books (Gutenberg), arXiv papers, Open Library, references', icon: Library, run: openSources },
-    { group: 'Study', name: 'Language tools: grammar in colour, pinyin, stroke order, furigana', icon: SpellCheck2, run: openLanguageTools },
-    { group: 'Study', name: 'Map of your library: books placed by what they are about', icon: MapIcon, run: openLibraryMap },
-    { group: 'Study', name: 'Study together: a room for your study group, quiz duels', icon: Users, run: openTogether },
-    { group: 'Keep', name: 'Link devices: phone or tablet with computer', icon: MonitorSmartphone, run: openLink },
-    { group: 'Study', name: 'Compare two books, word by word', icon: ArrowLeftRight, run: openCompare },
-    { group: 'Study', name: 'All highlights', icon: Highlighter, run: openHighlights },
-    { group: 'Study', name: 'Graph of linked notes', icon: Share2, run: openGraph },
-    { group: 'View', name: 'Focus: hide the toolbars', hint: 'Ctrl+.', icon: Maximize2, run: () => setFocus(!empty) },
-    { group: 'View', name: ruler ? 'Put the reading ruler away' : 'Reading ruler', icon: Ruler, run: () => setRuler(!ruler) },
-    ...(Object.keys(LAYOUTS) as Layout[]).map(key => ({ group: 'View', name: `Layout: ${LAYOUTS[key]}`, icon: LAYOUT_ICONS[key], run: () => setLayout(key) })),
-    ...THEME_CHOICES.map(choice => ({ group: 'View', name: `Theme: ${THEME_NAMES[choice]}`, icon: THEME_ICONS[choice], run: () => setTheme(choice) })),
-    ...PAPERS.map(kind => ({ group: 'View', name: `Paper: ${kind}`, icon: NotebookPen, run: () => setPaper(kind) })),
-    { group: 'Keep', name: 'Share this book: WhatsApp, email, another app', icon: Send, run: () => void shareBook() },
-    { group: 'Keep', name: 'Save the book and its notes as one file', icon: Package, run: () => void saveWhole() },
-    { group: 'Keep', name: 'Export this book\'s notes', icon: FileDown, run: () => void exportNotes() },
-    { group: 'Study', name: 'Make a study pack for this book', icon: BookMarked, run: () => void makeStudyPack() },
-    { group: 'Keep', name: 'Cite this book…', icon: FileDown, run: () => { const here = placeNow(); if (here) openCite({ book: here.book, place: here.place }) } },
-    { group: 'Keep', name: 'Save a bibliography of every book (BibTeX)', icon: FileDown, run: () => void bibliography('BibTeX').then(text => saveFileAs('Sidepage library.bib', new TextEncoder().encode(text + '\n'))) },
+    ...features.map(feature => ({ group: VERBS[feature.verb].name, name: feature.name, about: feature.does, hint: feature.keys, icon: feature.icon, run: feature.run })),
+    { group: 'PDF', name: 'Fit the whole page', icon: FileText, run: pdfTool('whole-page') },
+    { group: 'PDF', name: 'Turn the pages a quarter', icon: FileText, run: pdfTool('turn') },
+    { group: 'PDF', name: 'Cite this book', icon: FileText, run: pdfTool('cite') },
+    { group: 'Settings', name: 'Settings', icon: Settings2, run: () => setSettings(true) },
+    ...(Object.keys(LAYOUTS) as Layout[]).map(key => ({ group: 'Settings', name: `Layout: ${LAYOUTS[key]}`, icon: LAYOUT_ICONS[key], run: () => setLayout(key) })),
+    ...THEME_CHOICES.map(choice => ({ group: 'Settings', name: `Theme: ${THEME_NAMES[choice]}`, icon: THEME_ICONS[choice], run: () => setTheme(choice) })),
+    ...PAPERS.map(kind => ({ group: 'Settings', name: `Paper: ${kind}`, icon: NotebookPen, run: () => setPaper(kind) })),
     { group: 'Keep', name: 'Save a reading list of every book (APA)', icon: FileDown, run: () => void bibliography('APA').then(text => saveFileAs('Reading list.md', new TextEncoder().encode('# Reading list\n\n' + text.split('\n\n').map(line => `- ${line}`).join('\n') + '\n'))) },
-    { group: 'Keep', name: 'Put reading plans and reviews in your calendar (.ics)', icon: CalendarPlus, run: () => void toCalendar() },
-    { group: 'Keep', name: 'Bring in highlights from a Kindle or a Kobo', icon: BookDown, run: () => void importReaderHighlights() },
-    { group: 'Open', name: 'Scan paper pages into a PDF (camera or photos)', icon: ScanLine, run: () => setScanning(true) },
-    { group: 'Keep', name: 'Back up all notes to a GitHub repository', icon: GitBranch, run: () => setGitting(true) },
-    { group: 'View', name: 'Voice commands: turn pages hands-free', icon: Mic, run: () => setListening(on => !on) },
     ...books.map(book => ({ group: 'Your books', name: baseName(book.name), icon: BookOpenText, run: () => openFromShelf(book.name) })),
   ]
 
@@ -1120,7 +1170,7 @@ export default function App() {
     event.api.onDidAddGroup(roomy)
     event.api.onDidAddPanel(panel => {
       sync()
-      if (panel.id.startsWith('doc:')) beginSitting(panel.id.slice(4))
+      if (panel.id.startsWith('doc:')) { beginSitting(panel.id.slice(4)); setTucked(true) }
     })
     event.api.onDidRemovePanel(panel => {
       sync()
@@ -1135,6 +1185,7 @@ export default function App() {
       const book = (event.api.activePanel?.params as { notebook?: string; file?: File } | undefined)
       // Readers without pages (a picture, a text file) still say which book is in front.
       const front = event.api.activePanel?.id.startsWith('doc:') ? event.api.activePanel.id.slice(4) : ''
+      if (front) setExt(extensionOf(front))
       if (front && placeNow()?.book !== front) tellPlace({ book: front, place: '' })
       if (book?.notebook) setNotebook(book.notebook)
       else if (book?.file) setNotebook(baseName(book.file.name))
@@ -1143,7 +1194,7 @@ export default function App() {
 
   return (
     <div
-      className={`app${focus ? ' focus' : ''}${reading ? ' reading' : ''}`}
+      className={`app ${form}${focus ? ' focus' : ''}${reading ? ' reading' : ''}`}
       // Dropped files are books for Sidepage; they stop here so PDF.js does not also try to paste them into a page.
       onDragOver={e => {
         if (!e.dataTransfer.types.includes('Files')) return
@@ -1163,7 +1214,6 @@ export default function App() {
           <strong className="brand-name">Sidepage</strong>
         </button>
         <Tool icon={FolderOpen} label="Open" hint="Open a book, document, deck or picture (Ctrl+O)" onClick={() => void browse()} />
-        <Tool icon={Folders} label="Files" hint="Your folders: open any file, and move to the next or previous one (Alt+↓, Alt+↑)" onClick={() => openFiles()} />
         <div className="segment" role="group" aria-label="Beside the book">
           <span className="split">
             <Tool icon={NotebookPen} label="Notes" hint="Written notes (Ctrl+1)" onClick={() => openNote('written', notebook)} />
@@ -1174,95 +1224,20 @@ export default function App() {
             </Menu>
           </span>
           <Tool icon={MessageCircleQuestion} label="Ask AI" hint="Ask an AI (Gemini, Claude, ChatGPT or your own) about the book" onClick={openAsk} />
-          <Menu icon={Sparkles} label="Study" hint="This book, practice, your library, together" wide>
-            <div className="menu-group">
-              <div>
-                <p className="menu-head">This book</p>
-                <div className="menu-tiles">
-                  <Tool icon={Sparkles} label="Guide" hint="The gist of this page, the book's key terms, a quiz, and kindred places in your other books" onClick={openGuide} />
-                  <Tool icon={Telescope} label="Explore this book" hint="Its people and who meets whom, its mood from start to end, the phrases it repeats, its places on a map, how it is written" disabled={empty} onClick={openExplore} />
-                  <Tool icon={Languages} label="Language practice" hint="Learn the language a book is written in: new words, translation, dictation, saying it back" disabled={empty} onClick={openPractice} />
-                  <Tool icon={Gauge} label="Speed reading" hint="Read the book from this page one word at a time, at the pace you set" disabled={empty} onClick={() => setSpeeding(true)} />
-                  <Tool icon={SpellCheck2} label="Language tools" hint="Which language a page is in, its grammar in colour, pinyin and stroke order for Chinese, furigana for Japanese" onClick={openLanguageTools} />
-                  <Tool icon={Cpu} label="On this device" hint="AI that runs on this device, with nothing sent anywhere: sum up, translate, find names, answer, read handwriting, describe pictures" onClick={openDeviceAi} />
-                </div>
-              </div>
-              <div>
-                <p className="menu-head">Practise</p>
-                <div className="menu-tiles">
-                  <Tool icon={GraduationCap} label="Review flashcards" hint="Go through the flashcards made from your highlights and notes" onClick={openReview} />
-                  <Tool icon={Brain} label="Study methods" hint="Memorise a passage, blurt it out, questions before reading, learn in order, mnemonics, past exam papers" onClick={openMethods} />
-                  <Tool icon={Timer} label="Study timer" hint="Study for a stretch, then take a break" onClick={() => setTimeout(() => window.dispatchEvent(new Event('sidepage:timer')), 0)} />
-                </div>
-              </div>
-              <div>
-                <p className="menu-head">Your library</p>
-                <div className="menu-tiles">
-                  <Tool icon={Highlighter} label="All highlights" hint="Every highlight from every book" onClick={openHighlights} />
-                  <Tool icon={Share2} label="Graph of your notes" hint="How your books' notes link to each other" onClick={openGraph} />
-                  <Tool icon={Network} label="Papers" hint="What this paper cites, what cites it, and related work, with free PDFs to open (OpenAlex)" onClick={openPapers} />
-                  <Tool icon={ArrowLeftRight} label="Compare two books" hint="What changed between two versions, word by word" onClick={openCompare} />
-                  <Tool icon={MapIcon} label="Map of your library" hint="Your books placed by what they are about, alike books close together (UMAP)" onClick={openLibraryMap} />
-                  <Tool icon={Library} label="Free books and papers" hint="Free e-books (Project Gutenberg), arXiv papers, any book on Open Library with a barcode scanner, and references in any citation style" onClick={openSources} />
-                </div>
-              </div>
-              <div>
-                <p className="menu-head">With others</p>
-                <div className="menu-tiles">
-                  <Tool icon={Users} label="Study together" hint="A room for your study group: see where each is reading, follow someone, send a few words, play a quiz duel" onClick={openTogether} />
-                </div>
-              </div>
-            </div>
-          </Menu>
         </div>
         <span className="spacer" />
         <button className="jump" title="Go to anything (Ctrl+K)" onClick={() => setPalette(true)}><CommandIcon size={15} aria-hidden /><span>Go to…</span><kbd>Ctrl K</kbd></button>
         <NotesSearch />
         <StudyTimer onNotice={setNotice} />
         <Tool quiet icon={Maximize2} label="Focus" hint="Hide everything but the page and your notes (Ctrl+.)" disabled={empty} onClick={() => setFocus(true)} />
-        <Tool quiet icon={Ellipsis} label="More" on={more} onClick={() => setMore(!more)} />
-        {more && onTop(<>
-          <div className="menu-backdrop" onClick={() => setMore(false)} />
-          <div className="menu settings" onClick={e => { if ((e.target as HTMLElement).closest('button:not(.stay)')) setMore(false) }}>
-            <p className="menu-head">This book</p>
-            <Tool icon={Send} label="Share" hint="Send this book to WhatsApp, an email or another app" disabled={empty} onClick={() => void shareBook()} />
-            <Tool icon={Package} label="Save as one file" hint="Save the book and all its notes together as one .sidepage file" disabled={empty} onClick={() => void saveWhole()} />
-            <Tool icon={FileDown} label="Export notes" hint="Save this book's notes, highlights and bookmarks as one Markdown file" disabled={empty} onClick={() => void exportNotes()} />
-            <Tool icon={BookMarked} label="Make a study pack" hint="Notes, highlights, glossary and questions for this book, as one document to print" disabled={empty} onClick={() => void makeStudyPack()} />
-            <p className="menu-head">All your notes</p>
-            <Tool
-              icon={Archive}
-              label="Back up all notes"
-              hint="Save the notes, drawings, highlights and bookmarks of every book as one file"
-              onClick={() => void packBackup().then(async ({ data, notebooks }) => {
-                await saveFileAs(`Sidepage backup ${new Date().toLocaleDateString('en-CA')}.zip`, data)
-                setNotice(`Backed up the notes of ${notebooks} book${notebooks === 1 ? '' : 's'}.`)
-              })}
-            />
-            <Tool icon={ArchiveRestore} label="Restore a backup" hint="Put back notes from a backup file. Nothing already here is overwritten." onClick={() => void browse()} />
-            <Tool icon={Mic} label="Voice commands" hint="Turn pages by saying “next page” or “previous page”, recognised on this device (Vosk)" on={listening} onClick={() => setListening(!listening)} />
-            <Tool icon={GitBranch} label="Back up to GitHub" hint="Every note to a repository of your own, each backup a commit in its history" onClick={() => setGitting(true)} />
-            <Tool icon={ScanLine} label="Scan pages" hint="Photos of paper pages, or the camera, into one straightened PDF" onClick={() => setScanning(true)} />
-            <Tool icon={BookDown} label="Kindle or Kobo highlights" hint="Bring in the highlights from a Kindle (My Clippings.txt) or a Kobo (KoboReader.sqlite)" onClick={() => void importReaderHighlights()} />
-            {canPickNotesFolder && (
-              <Tool
-                icon={FolderCog}
-                label={!folder.name ? 'Choose notes folder' : folder.locked ? `Reconnect notes folder: ${folder.name}` : `Notes folder: ${folder.name}`}
-                hint="Where your notes are saved as files"
-                onClick={() => void chooseNotesFolder()}
-              />
-            )}
-            <p className="menu-head">Sidepage</p>
-            <Tool icon={Settings2} label="Settings" hint="Look, reading, voices, language" onClick={() => setSettings(true)} />
-            <Tool icon={MonitorSmartphone} label="Link devices" hint="Link your phone or tablet with your computer: ask the computer's AI from the phone, send books and notes across" onClick={openLink} />
-            {updatesHere && <Tool icon={RefreshCw} label="Check for updates" hint="See whether a newer Sidepage is out" onClick={() => window.dispatchEvent(new Event('sidepage:check-updates'))} />}
-            <div className="menu-foot">
-              <span>Sidepage {__APP_VERSION__}</span>
-              <button className="menu-link" onClick={() => void openOutside('https://clleb.github.io/sidepage/docs/')}><CircleHelp size={15} aria-hidden /> Help and how to</button>
-            </div>
-          </div>
-        </>)}
       </header>
+      {/* Finding one's way: a rail on a computer, a dock on a tablet, tabs on a phone (Shell.tsx). */}
+      {!focus && form !== 'phone' && <Rail form={form} verb={verb} tucked={tucked && !empty && !verb} onVerb={openVerb} onAtlas={() => { setVerb(null); setAtlas(true) }} onSettings={() => { setVerb(null); setSettings(true) }} onHelp={() => void openOutside('https://clleb.github.io/sidepage/docs/')} onUntuck={() => setTucked(false)} />}
+      {!focus && form === 'phone' && <TabBar verb={verb} more={phoneMore} onHome={() => { setVerb(null); setPhoneMore(false); goHome() }} onVerb={openVerb} onMore={() => { setVerb(null); setPhoneMore(!phoneMore) }} />}
+      {phoneMore && <MoreSheet onVerb={next => { setPhoneMore(false); setVerb(next) }} onAtlas={() => { setPhoneMore(false); setAtlas(true) }} onSettings={() => { setPhoneMore(false); setSettings(true) }} onHelp={() => { setPhoneMore(false); void openOutside('https://clleb.github.io/sidepage/docs/') }} onClose={() => setPhoneMore(false)} />}
+      {verb && <Drawer key={verb} verb={verb} features={features} ext={empty ? '' : ext} empty={empty} form={form} onClose={() => setVerb(null)} onAtlas={() => setAtlas(true)} />}
+      {atlas && <Atlas features={features} empty={empty} onClose={() => setAtlas(false)} />}
+      {!empty && !focus && !verb && <FirstTip ext={ext} features={features} onMore={() => setVerb('read')} />}
       {focus && <FocusClock />}
       {focus && <button className="focus-exit" title="Leave full screen (Esc)" aria-label="Leave full screen" onClick={() => setFocus(false)}><X size={20} aria-hidden /></button>}
       <Comfort />
@@ -1360,6 +1335,10 @@ export default function App() {
                 {canUpdateInPlace && <label className="menu-row stay">Update by itself
                   <input type="checkbox" checked={autoUpdate} onChange={e => setAutoUpdate(e.target.checked)} />
                 </label>}
+                <div className="menu-foot">
+                  <span>Sidepage {__APP_VERSION__}</span>
+                  <button className="menu-link" onClick={() => void openOutside('https://clleb.github.io/sidepage/docs/')}><CircleHelp size={15} aria-hidden /> Help and how to</button>
+                </div>
               </>}
             </div>
           </div>
@@ -1368,7 +1347,7 @@ export default function App() {
       {notice && <div className="notice" role="status" onClick={() => setNotice('')}>{notice}</div>}
       {/* Carrying on from the linked device, where it was reading (see notes/CarryOn.tsx). */}
       {linkCode && <Suspense fallback={null}><CarryOn /></Suspense>}
-      <main className="workspace">
+      <main className="workspace" onPointerDown={() => { if (form === 'tablet' && !empty) setTucked(true) }}>
         <DockviewReact components={components} onReady={onReady} theme={reading ? PANELS_READING : PANELS} defaultRenderer="always" rightHeaderActionsComponent={SideActions} />
         {empty && (
           <Home
@@ -1378,6 +1357,9 @@ export default function App() {
             onQuickNotes={() => openNote('written', 'Quick notes')}
             onWebPage={() => setAsking({ address: '', busy: false, problem: '' })}
             onFolder={id => openFiles(id)}
+            starts={[...features.filter(isFresh), ...['catalogs', 'review', 'ask-ai', 'web-page', 'scan', 'quick-notes'].map(id => features.find(feature => feature.id === id)!)].filter((feature, i, all) => all.indexOf(feature) === i).slice(0, 6)}
+            total={features.length}
+            onAtlas={() => setAtlas(true)}
           />
         )}
       </main>

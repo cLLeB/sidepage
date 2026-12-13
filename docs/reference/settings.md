@@ -1,13 +1,13 @@
 # Every setting
 
-## In More (⋯ at the top right)
+## Elsewhere in the tools
 
-| Setting | Explained in |
-| --- | --- |
-| Check for updates | [Updates](/get-started/updates) |
-| Choose notes folder (Chrome and Edge only) | [Where your notes are kept](/data/where-notes-live) |
+| Setting | Where | Explained in |
+| --- | --- | --- |
+| Check for updates | **Settings**, **General** | [Updates](/get-started/updates) |
+| Choose notes folder (Chrome and Edge only) | **Keep** | [Where your notes are kept](/data/where-notes-live) |
 
-## In Settings (More, then Settings)
+## In Settings (at the foot of the tools; on a phone, More, then Settings)
 
 | Tab | Setting | Choices | Explained in |
 | --- | --- | --- | --- |

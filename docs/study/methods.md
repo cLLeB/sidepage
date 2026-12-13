@@ -1,6 +1,6 @@
 # Study methods
 
-Well tried ways of learning, each worked on the book you are reading. Click **Study**, then **Study methods**: the panel opens beside the book, with a tab for each.
+Well tried ways of learning, each worked on the book you are reading. Open **Study** in [the tools](/get-started/tour#the-tools), then **Study methods**: the panel opens beside the book, with a tab for each.
 
 ## Memorise a passage
 

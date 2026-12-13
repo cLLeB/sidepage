@@ -22,7 +22,7 @@ The plan adjusts itself: read ahead today and tomorrow's share is lighter; miss 
 
 ## A daily reading goal
 
-1. Open **More** (⋯ at the top right).
+1. Open **Settings** (at the foot of [the tools](/get-started/tour#the-tools)).
 2. Under **Reading**, set **Daily goal**, from 15 minutes up to 2 hours a day.
 
 Home then shows **12 min of 30 min today** in the line under **Continue reading**. Tap that line for the last twelve weeks of reading, day by day.

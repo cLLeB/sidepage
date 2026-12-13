@@ -10,7 +10,7 @@ import { baseName as bookName, goToPlace, openBookByName, sendQuote } from './li
 import { placeName } from './lib/library'
 
 // ── Command palette: everything the app can do, and every book, found by typing a few letters ──
-export type Command = { name: string; group: string; hint?: string; icon: LucideIcon; run(): void }
+export type Command = { name: string; group: string; hint?: string; about?: string; icon: LucideIcon; run(): void }
 
 export function Palette({ commands, onClose }: { commands: Command[]; onClose(): void }) {
   const [wanted, setWanted] = useState('')
@@ -18,7 +18,7 @@ export function Palette({ commands, onClose }: { commands: Command[]; onClose():
   const list = useRef<HTMLDivElement>(null)
   const found = useMemo(() => {
     const words = wanted.toLowerCase().split(/\s+/).filter(Boolean)
-    return commands.filter(command => words.every(word => `${command.name} ${command.group}`.toLowerCase().includes(word))).slice(0, 60)
+    return commands.filter(command => words.every(word => `${command.name} ${command.group} ${command.about ?? ''}`.toLowerCase().includes(word))).slice(0, 60)
   }, [commands, wanted])
   useEffect(() => { setAt(0) }, [wanted])
   useEffect(() => { list.current?.querySelector('.on')?.scrollIntoView({ block: 'nearest' }) }, [at])
@@ -49,7 +49,7 @@ export function Palette({ commands, onClose }: { commands: Command[]; onClose():
               {(i === 0 || found[i - 1].group !== command.group) && <p className="menu-head">{command.group}</p>}
               <button className={i === at ? 'palette-item on' : 'palette-item'} onPointerMove={() => setAt(i)} onClick={() => choose(command)}>
                 <command.icon size={17} aria-hidden />
-                <span>{command.name}</span>
+                <span className="palette-text"><span>{command.name}</span>{command.about && <small>{command.about}</small>}</span>
                 {command.hint && <kbd>{command.hint}</kbd>}
               </button>
             </div>

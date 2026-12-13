@@ -5,7 +5,7 @@ Learn a language from the books you read in it. The **Language practice** panel 
 ## Open it
 
 1. Open a book in the language you are learning, and go to a page.
-2. Click **Study**, then **Language practice**.
+2. Open **Ask** in [the tools](/get-started/tour#the-tools), then **Language practice**.
 
 The panel opens beside the book and follows the page you are on. At the top, under **Meanings in**, choose the language you know: meanings and translations come in it.
 

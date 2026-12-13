@@ -67,7 +67,7 @@ See [Language, theme and paper](/settings/look). Dark themes darken the page too
 
 - **Make the book wider:** drag the line between the book and the notes.
 - **Fill the window with the book:** click **⤢** at the end of the book's tab strip. Click it again to bring the notes back.
-- **Notes under the book instead of beside it:** **More**, **Settings**, **Look**, **Layout**, then **Book above notes**.
+- **Notes under the book instead of beside it:** **Settings**, **Look**, **Layout**, then **Book above notes**.
 
 ## Related
 

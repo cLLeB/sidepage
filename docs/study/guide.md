@@ -7,7 +7,7 @@ The guide follows you: turn the page, and it updates for the new page.
 ## Open the guide
 
 1. Open a book and go to the page you are studying.
-2. Click **Study** in the top bar, then **Guide**.
+2. Open **Study** in [the tools](/get-started/tour#the-tools), then **Guide**.
 
 ## How hard the page is
 

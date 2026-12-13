@@ -21,7 +21,7 @@ Running heads, page numbers and copyright lines repeated on every page are skipp
 
 ## Choose the voice
 
-1. Open **More** (⋯ at the top right), then **Settings**, **Voices**.
+1. Open **Settings** (at the foot of [the tools](/get-started/tour#the-tools)), **Voices**.
 2. choose **Device voice** or **Natural voice**.
 
 | | Device voice | Natural voice |
@@ -37,16 +37,16 @@ Running heads, page numbers and copyright lines repeated on every page are skipp
 
 ## Faster, slower, deeper
 
-In **More**, **Settings**, **Voices**:
+In **Settings**, **Voices**:
 
 - **Pace:** Slow, Normal, Brisk, Fast or Very fast.
 - **Pitch** (device voices): Deep, Lower, Normal, Higher or High.
 
 ## Fall asleep to a book
 
-In **More**, **Settings**, **Voices**, set **Stop after** to 10, 20, 30, 45 or 60 minutes. Reading stops by itself.
+In **Settings**, **Voices**, set **Stop after** to 10, 20, 30, 45 or 60 minutes. Reading stops by itself.
 
 ## Read aloud is missing
 
-- **On Android with device voices:** many Android devices have no voices that apps can use. Choose **Natural voice** in **More**, **Settings**, **Voices**.
+- **On Android with device voices:** many Android devices have no voices that apps can use. Choose **Natural voice** in **Settings**, **Voices**.
 - **Natural voice says it could not be fetched:** the first download needs the internet. Connect and try again.

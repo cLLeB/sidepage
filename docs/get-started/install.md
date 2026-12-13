@@ -66,7 +66,7 @@ Those versions were signed differently, so Android will not install a new versio
 1. In the old Sidepage, open **More** (⋯ at the top right) and choose **Back up all notes**. Keep the file it saves.
 2. Uninstall the old Sidepage.
 3. Install the new one as above.
-4. In the new Sidepage, open **More** and choose **Restore a backup**, then pick the file from step 1.
+4. In the new Sidepage, open **Keep** in the tools and choose **Restore a backup**, then pick the file from step 1.
 
 From version 0.35 on, every new version installs over the old one and keeps your notes.
 :::

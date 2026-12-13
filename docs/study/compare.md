@@ -5,7 +5,7 @@ See what changed between two versions of a document: a draft and the paper it be
 ## Compare
 
 1. Open both documents once (Sidepage needs to have read them).
-2. Click **Study** in the top bar, then **Compare two books**.
+2. Open **Study** in [the tools](/get-started/tour#the-tools), then **Compare two books**.
 3. Pick the older one in **Earlier** and the newer one in **Later**. If two books are [side by side](/reading/side-by-side), they are picked for you. Click **⇄** (Swap) if they are the wrong way round.
 
 Sidepage shows:

@@ -183,6 +183,10 @@ What holds it all together.
   chapters), and map files: GPX, KML/KMZ, TCX, GeoJSON and TopoJSON on a street or terrain map with each route's
   length, climb, time and height (togeojson, topojson-client, Leaflet, OpenStreetMap, OpenTopoMap). A file with no
   ending in its name, as phones hand them over, is recognised by its contents.
+- Every tool one tap away, without crowding the page: each is filed under one of six words (Read, Write, Study, Find,
+  Ask, Keep), on a rail down a computer's edge, a dock that tucks itself away on a tablet, or tabs under the thumb on a
+  phone. A tool's drawer puts the tools for the file in front first; the Atlas shows all of them at once, new ones marked;
+  and the first time a kind of file is opened, a card says what can be done with it.
 - Library catalogues: browse and search Project Gutenberg, Open Library, Wolne Lektury, Standard Ebooks or your own
   Calibre, Kavita or Komga server (OPDS, read with foliate-js), and open a book straight into Sidepage. Free e-books
   through Gutendex, papers from arXiv and OpenAlex, and your Zotero library are a tap away too.
@@ -290,7 +294,7 @@ What holds it all together.
   questions with the answers after them.
 - Read text: drag a box over a scanned page or a picture, or take a whole page, and its words go into your
   notes ([Tesseract.js](https://github.com/naptha/tesseract.js), Apache-2.0, fetched from the internet the first
-  time). The language is chosen in the More menu.
+  time). The language is chosen in Settings.
 - Sound beside a note: record a lecture or yourself; each new line you write meanwhile is stamped with its
   moment, and tapping a stamp plays the recording from there. Recordings travel in the one-file bundle and backup.
 - Lecture notes: a heading for each page or slide. Turn to a slide (in a deck or a PDF of slides) and the note
@@ -381,7 +385,7 @@ What holds it all together.
   passages stay highlighted in EPUB-family books, and clicking a highlight shows the note that quotes it.
 - **One file for everything**: "Save as one file" writes a `.sidepage` file holding the book and all its notes,
   drawings, mind map, highlights and reading position. Open it on any device to get the whole thing back.
-- The interface in English or French (More menu → Language). Book pages, notes and other things you brought are
+- The interface in English or French (Settings → General → Language). Book pages, notes and other things you brought are
   never translated.
 - The home screen lists the books you opened recently.
 - Reopens each book where you left off.

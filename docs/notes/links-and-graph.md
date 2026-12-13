@@ -17,7 +17,7 @@ When other notes link to this one, the note's bar shows **Linked from** followed
 
 ## The graph of your notes
 
-1. Click **Study** in the top bar, then **Graph of your notes**.
+1. Open **Find** in [the tools](/get-started/tour#the-tools), then **Graph of your notes**.
 2. Each dot is a book's notes; each line is a link between them.
 3. Click a dot to open that book.
 

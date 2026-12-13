@@ -21,7 +21,7 @@ A: The ratio of transport by flow to transport by diffusion, Pe = vw/D.
 
 ## Review your cards
 
-1. Click **Study** in the top bar, then **Review flashcards**.
+1. Open **Study** in [the tools](/get-started/tour#the-tools), then **Review flashcards**.
 2. Read the front. Recall the answer.
 3. Click **Show the other side** (or press the space bar).
 4. Say how it went: **Again** (I did not remember), **Hard**, **Good** or **Easy** (I knew it at once). Or press <kbd>1</kbd> to <kbd>4</kbd>.

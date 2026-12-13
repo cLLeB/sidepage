@@ -31,7 +31,7 @@ Sidepage does not use the camera to follow your eyes: a webcam cannot tell one l
 
 ## Easier on the eyes
 
-Open **More** (⋯ at the top right), then **Settings**, **Look**:
+Open **Settings** (at the foot of [the tools](/get-started/tour#the-tools)), **Look**:
 
 | Setting | What it does |
 | --- | --- |

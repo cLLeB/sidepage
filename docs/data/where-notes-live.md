@@ -30,10 +30,10 @@ Notes are kept in the browser's own storage, on this computer and in this browse
 
 In Chrome or Edge, you can keep them as files in a folder of your choice instead:
 
-1. Open **More** (⋯ at the top right).
+1. Open **Keep** in [the tools](/get-started/tour#the-tools).
 2. Click **Choose notes folder** and pick a folder.
 
-After the browser restarts, it may ask once more for leave: click **Reconnect notes folder** in **More**.
+After the browser restarts, it may ask once more for leave: click **Reconnect notes folder** in **Keep**.
 
 ## On Android
 

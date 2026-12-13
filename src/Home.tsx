@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { uiLocale } from './lib/language'
-import { Ellipsis, Folders, Globe, BookOpenText, CalendarCheck, CalendarClock, Clock, Flame, FolderOpen, FolderPlus, Library, NotebookText, Pencil, Quote, Star, Target, Trash2, X } from 'lucide-react'
+import { Ellipsis, Folders, Globe, BookOpenText, CalendarCheck, CalendarClock, Clock, Flame, FolderOpen, LayoutGrid, FolderPlus, Library, NotebookText, Pencil, Quote, Star, Target, Trash2, X } from 'lucide-react'
 import { usePref } from './lib/prefs'
 import { baseName, extensionOf, loadNote, type Shelved } from './lib/platform'
 import { asTime, planToday, progressOf, readingDays, readingStats, setPlan, spentOn, timeLeft, type Plan } from './lib/reading'
 import { folders } from './lib/folders'
 import { Menu, Tool } from './ui'
+import { isFresh, markTried, type Feature } from './lib/features'
 
 // What a book is, said plainly, and the shelves it can be filtered into.
 const KINDS: Record<string, string> = {
@@ -35,7 +36,7 @@ function Cover({ name, cover, large }: { name: string; cover?: string; large?: b
     )
 }
 
-export default function Home({ books, covers, favourites, goal, onOpen, onBrowse, onRemove, onFavourite, onQuickNotes, onWebPage, onFolder }: {
+export default function Home({ books, covers, favourites, goal, onOpen, onBrowse, onRemove, onFavourite, onQuickNotes, onWebPage, onFolder, starts, total, onAtlas }: {
   books: Shelved[]
   covers: Record<string, string>
   favourites: string[]
@@ -47,6 +48,10 @@ export default function Home({ books, covers, favourites, goal, onOpen, onBrowse
   onQuickNotes(): void
   onWebPage(): void
   onFolder(id?: string): void
+  // A few things to try, new ones first, and the Atlas with every tool (Shell.tsx).
+  starts: Feature[]
+  total: number
+  onAtlas(): void
 }) {
   const folderList = folders()
   const [wanted, setWanted] = useState('')
@@ -127,12 +132,23 @@ export default function Home({ books, covers, favourites, goal, onOpen, onBrowse
           </div>
         </header>
 
+        <section className="home-starts" aria-label="Starting points">
+          {starts.map(feature => (
+            <button key={feature.id} className="home-start" title={feature.does} onClick={() => { markTried(feature.id); feature.run() }}>
+              <feature.icon size={17} aria-hidden />
+              <span>{feature.name}</span>
+              {isFresh(feature) && <i className="fresh">New</i>}
+            </button>
+          ))}
+          <button className="home-start all" onClick={onAtlas}><LayoutGrid size={17} aria-hidden /><span>{`All ${total} tools`}</span></button>
+        </section>
+
         {!books.length && (
           <button className="home-empty" onClick={onBrowse}>
             <img src="./favicon.svg" alt="" />
             <strong>Read on one side, think on the other.</strong>
             <span>Open a book, a document, a slide deck or a picture, or drop one here. Your notes open beside it.</span>
-            <span className="home-formats">PDF · EPUB · MOBI · AZW3 · FB2 · DJVU · CBZ · CBR · DOCX · DOC · RTF · ODT · PPTX · PPT · TXT · Markdown · HTML · pictures</span>
+            <span className="home-formats">PDF · EPUB · MOBI · DJVU · comics · Word · slides · spreadsheets · maps · 3D models · music · molecules · notebooks · code · audio · video · pictures</span>
           </button>
         )}
 

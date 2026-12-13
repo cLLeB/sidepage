@@ -5,7 +5,7 @@ Speed reading shows the book one word at a time, always in the same spot, so you
 ## Start
 
 1. Open a book and turn to the page you want to start from.
-2. Click **Study**, then **Speed reading**. (Or press <kbd>Ctrl</kbd> <kbd>K</kbd> and type **Speed read**.)
+2. Open **Read** in [the tools](/get-started/tour#the-tools), then **Speed reading**. (Or press <kbd>Ctrl</kbd> <kbd>K</kbd> and type **Speed read**.)
 3. Tap the word area, or **▶**, to start.
 
 The words come from the page you are on to the end of the book.

@@ -32,6 +32,7 @@ import { canSpeak, useReadAloud } from '../lib/speech'
 import { usePref } from '../lib/prefs'
 import { compare as compareCfi } from 'foliate-js/epubcfi.js'
 import { BLOCK_STARTS } from './blocks2'
+import { takeInsert } from '../lib/noteInsert'
 // The equation editor (MathLive) and the note as slides (Marp), fetched on first use (see NoteExtras.tsx).
 const EquationDialog = lazy(() => import('./NoteExtras').then(m => ({ default: m.EquationDialog })))
 const SlidesShow = lazy(() => import('./NoteExtras').then(m => ({ default: m.SlidesShow })))
@@ -561,6 +562,23 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
     view.focus()
   })
   const put = (markdown: string, inline = false) => editorRef.current?.editor.action(insert(markdown, inline))
+  // A block asked for from a drawer, the Atlas or Go to anything, by its name in the Insert menu.
+  const putRef = useRef(put)
+  putRef.current = put
+  useEffect(() => {
+    let tries = 0, timer = 0
+    const take = () => {
+      if (!editorRef.current) { if (tries++ < 40) timer = window.setTimeout(take, 250); return }
+      const name = takeInsert(notebook)
+      if (!name) return
+      if (name in DIAGRAMS) putRef.current(`\n\`\`\`mermaid\n${DIAGRAMS[name as keyof typeof DIAGRAMS]}\n\`\`\`\n`)
+      else if (name in DRAWINGS) { const [kind, text] = DRAWINGS[name]; putRef.current('\n```' + kind + '\n' + text + '\n```\n') }
+      else if (name in TEMPLATES) putRef.current(TEMPLATES[name as keyof typeof TEMPLATES])
+    }
+    take()
+    window.addEventListener('sidepage:note-insert', take)
+    return () => { clearTimeout(timer); window.removeEventListener('sidepage:note-insert', take) }
+  }, [notebook])
   // A link to wherever the book is open just now: tap it later to come back to this page.
   const linkToPage = async () => {
     const book = (await shelf()).map(entry => entry.name).find(name => baseName(name) === notebook)

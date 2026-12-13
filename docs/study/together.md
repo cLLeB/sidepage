@@ -4,7 +4,7 @@ A room for your study group, each on their own phone, tablet or computer: see wh
 
 ## Start or join a room
 
-1. Click **Study**, then **Study together**.
+1. Open **Study** in [the tools](/get-started/tour#the-tools), then **Study together**.
 2. Write **Your name**, so the others know who you are.
 3. Click **Start a room**. A code shows, such as **abcde-fghij**: click **Copy the code** and give it to the others.
 4. The others open **Study together**, write their name, paste the code and click **Join**.

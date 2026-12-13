@@ -4,7 +4,7 @@
 
 A timed test of four-answer questions, made from your [flashcards](/study/flashcards).
 
-1. Click **Study** in the top bar, then **Review flashcards**.
+1. Open **Study** in [the tools](/get-started/tour#the-tools), then **Review flashcards**.
 2. Click **Mock exam**.
 3. Tick the books it should cover.
 4. Choose how many **Questions** (10, 20, 30 or 50) and the **Time** (5 to 60 minutes, or **No limit**).

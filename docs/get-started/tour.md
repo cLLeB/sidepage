@@ -1,6 +1,35 @@
 # A tour of the screen
 
-Sidepage keeps only what you use all the time on screen. Everything else is one tap away in a menu. This page shows where everything is.
+Sidepage keeps the page in front of you clear. Every tool is filed under what you are doing when you want it, and is one tap away in **the tools**. This page shows where everything is.
+
+## The tools
+
+Every tool in Sidepage is filed under one of six words:
+
+| | What you find there |
+| --- | --- |
+| **Read** | The page in front of you: opening files, folders, web pages, reading aloud, the pacer, speed reading, two books side by side, voice commands, scanning paper pages |
+| **Write** | Notes, canvas and mind map, and what goes in a note: code you can run (Python, R), Typst, diagrams, graphs, molecules, music, circuits, layouts; clips and tables from a PDF |
+| **Study** | Guide, flashcards (and Anki decks), study methods, mock exams, study pack, study timer, studying together, comparing two books |
+| **Find** | Library catalogues, free books, papers, arXiv, Open Library, feeds, Zotero, all your highlights, the graph and map of your library, asking your books |
+| **Ask** | Ask AI, AI on this device, language tools, language practice |
+| **Keep** | Share, save as one file, export, cite, bibliography, calendar, backups (to a file or to GitHub), Kindle and Kobo highlights, linking your devices |
+
+Where they are depends on the device:
+
+- **Computer**: a rail down the left edge. Click a word and its tools open in a drawer beside it, the page still in view. **Atlas**, **Settings** and **Help** are at the foot of the rail.
+- **Tablet**: a dock floating at the foot of the screen. It tucks itself into a small **Tools** button when you touch the page; tap that to bring it back.
+- **Phone**: tabs at the bottom: **Library**, **Write**, **Study**, **Find** and **More**. **More** has **Read**, **Ask**, **Keep**, the **Atlas**, **Settings** and **Help**.
+
+In each drawer, the tools for the kind of file in front of you come first (**For a PDF**, **For a map**…). Type in **Find any tool** to search every word at once.
+
+### The Atlas
+
+**Atlas** shows every tool Sidepage has on one page, by word, each with a line on what it does. Type what you want to do, or pick a word to see only its tools. New tools are marked **New** until you have tried them.
+
+### The first time you open a kind of file
+
+The first time you open a PDF, a map, a recording and so on, a card shows a few things you can do with it. **See all the tools for it** opens the drawer; **×** puts it away for good.
 
 ## The top bar
 
@@ -10,18 +39,17 @@ From left to right:
 | --- | --- |
 | **Sidepage** (the logo) | Back to **Home**, your library |
 | **Open** | Open a book or file (<kbd>Ctrl</kbd> <kbd>O</kbd>) |
-| **Files** | Your [folders](/reading/folders): open any file in them and move to the next one |
 | **Notes** | Your written notes for the book in front of you (<kbd>Ctrl</kbd> <kbd>1</kbd>) |
 | **⌄** beside Notes | The other ways of writing: **Canvas** (draw and handwrite) and **Mind map** |
 | **Ask AI** | Ask an AI about the book. See [Ask AI](/ai/ask-ai) |
-| **Study** | The study tools: Guide, Review flashcards, All highlights, Papers, Compare two books, Graph of your notes, Study timer |
-| **Go to…** | Search for any command, book or setting by name (<kbd>Ctrl</kbd> <kbd>K</kbd>) |
+| **Go to…** | Search for any tool, book or setting by name (<kbd>Ctrl</kbd> <kbd>K</kbd>) |
 | **🔍** | Search your notes and books |
 | **⤢** | Focus: hide every bar and use the whole screen (<kbd>Ctrl</kbd> <kbd>.</kbd>) |
-| **⋯** More | This book (save as one file, export, study pack), all your notes (backup, restore), **Settings** (look, reading, voices, language), link devices, updates |
+
+On a phone, **Notes** and **Ask AI** are under **Write** and **More**, **Ask**, to leave the page more room.
 
 ::: tip Cannot find something?
-Press <kbd>Ctrl</kbd> <kbd>K</kbd> (or tap **Go to…**, the ⌘ icon on a phone) and type a word such as "timer", "cite" or "backup". Every command in Sidepage can be found this way. See [Every command](/reference/commands).
+Open the **Atlas**, or press <kbd>Ctrl</kbd> <kbd>K</kbd> (or tap **Go to…**, the ⌘ icon on a phone) and type a word such as "timer", "cite" or "backup". Every tool in Sidepage can be found either way. See [Every command](/reference/commands).
 :::
 
 ## The book's bar
@@ -62,14 +90,16 @@ Above the written note:
 
 The same controls, arranged for one hand:
 
-- The **top bar** keeps the icons only: Home, Open, Files, Go to, Search, Focus and More.
-- **Notes, Ask AI and Study** move to a **bottom bar**, under your thumb.
+- The **top bar** keeps the icons only: Home, Open, Go to, Search and Focus.
+- The tools are **tabs at the bottom**, under your thumb: **Library**, **Write**, **Study**, **Find** and **More**. Each opens a sheet from the bottom of the screen; slide it down or tap outside it to put it away.
 - The book and its notes become **tabs**: tap the book's name or **Notes** at the top to switch between them.
 - Pinch to zoom the page.
 
 ## On a tablet
 
-Held sideways, the book and the notes sit side by side. Held upright, the notes go under the book. You can choose either way for good in **More**, **Settings**, **Look**, **Layout**. See [Language, theme and paper](/settings/look).
+The tools float in a dock at the foot of the screen, and tuck themselves into a small **Tools** button once you touch the page, so the page has the whole screen. A tool's drawer opens from the right, within reach of your thumb.
+
+Held sideways, the book and the notes sit side by side. Held upright, the notes go under the book. You can choose either way for good in **Settings**, **Look**, **Layout**. See [Language, theme and paper](/settings/look).
 
 ## Panels
 

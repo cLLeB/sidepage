@@ -8,7 +8,7 @@ Reading the words happens on your device. The first time, Sidepage fetches its r
 
 Reading is more accurate when Sidepage knows the language.
 
-1. Open **More** (⋯ at the top right).
+1. Open **Settings** (at the foot of [the tools](/get-started/tour#the-tools)).
 2. Under **Reading**, set **Text in pictures** to the language of your documents: English, French, English and French, German, Spanish, Portuguese, Italian or Dutch.
 
 ## Make a whole scanned book searchable

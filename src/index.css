@@ -1915,3 +1915,153 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .anki-decks li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .anki-decks li small { color: var(--muted); }
 .anki-decks.compact { display: contents; }
+
+/* ─────────────────────────────────────────────────────────────────────────────────────────────────────
+   Finding one's way (Shell.tsx). One list of tools, filed by verb, framed for each kind of device:
+   a rail down a computer's edge, a dock floating over a tablet's page, tabs under a phone user's thumb.
+   The page keeps the room: drawers and sheets float over it and go when a tool is picked.
+   ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+.app { position: relative; }
+.palette-text { display: grid; gap: 1px; }
+.palette-text small { color: var(--muted); font-size: 12px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* A computer: the rail, a spine of verbs with their names under them. */
+.rail {
+  position: absolute; z-index: 60; left: calc(4px + env(safe-area-inset-left)); top: 60px; bottom: calc(6px + env(safe-area-inset-bottom));
+  width: 64px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0;
+}
+.app.desktop:not(.focus) .workspace { margin-left: 72px; }
+.rail-verb {
+  width: 58px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px 6px; border-radius: 14px;
+  color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.01em;
+}
+.rail-verb svg { transition: transform 0.15s; }
+.rail-verb:hover:not(:disabled) { color: var(--text); background: var(--hover); }
+.rail-verb:hover svg { transform: translateY(-1px); }
+.rail-verb.on { color: var(--text); background: var(--panel); box-shadow: var(--shadow-soft), inset 3px 0 0 var(--accent); }
+.rail-verb.small { padding: 6px 2px; font-size: 10px; }
+.rail-gap { flex: 1; }
+
+/* A tablet: the dock, glass at the foot of the page; touching the page tucks it into a small handle. */
+.dock {
+  position: fixed; z-index: 60; left: 50%; translate: -50% 0; bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 22px; max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none;
+  background: color-mix(in srgb, var(--panel) 86%, transparent); backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent), var(--shadow); animation: rise 0.18s ease-out;
+}
+.dock .rail-verb { width: 68px; flex: none; min-height: 52px; font-size: 11px; }
+.dock .rail-verb.on { box-shadow: var(--shadow-soft), inset 0 -3px 0 var(--accent); }
+.dock .rail-gap { flex: none; width: 1px; height: 30px; margin: 0 4px; background: var(--border); }
+.dock-handle {
+  position: fixed; z-index: 60; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom));
+  height: 40px; padding: 0 14px 0 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 20px; color: var(--text); font-size: 13px; font-weight: 600;
+  background: color-mix(in srgb, var(--panel) 80%, transparent); backdrop-filter: blur(14px); box-shadow: var(--shadow-soft);
+}
+
+/* A phone: tabs under the thumb. */
+.app.phone .topbar .segment { display: none; }
+.tabbar {
+  position: fixed; z-index: 60; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom));
+  display: flex; padding: 4px; border-radius: 20px;
+  background: color-mix(in srgb, var(--panel) 90%, transparent); backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent), var(--shadow);
+}
+.tab { flex: 1; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px 2px; border-radius: 16px; color: var(--muted); font-size: 10.5px; font-weight: 600; }
+.tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab.on { color: var(--text); background: var(--accent-soft); }
+
+/* The drawer: one verb's tools, beside the rail, over the page on a tablet, or as a sheet on a phone. */
+.drawer-shade { position: fixed; inset: 0; z-index: 900; background: rgb(0 0 0 / 0.08); animation: fade 0.15s ease-out; }
+.drawer-shade.phone, .drawer-shade.tablet { background: rgb(0 0 0 / 0.26); }
+.drawer {
+  position: fixed; z-index: 905; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 12px;
+  background: var(--panel); border-radius: 20px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent), var(--shadow);
+}
+.drawer.desktop { left: calc(76px + env(safe-area-inset-left)); top: 60px; bottom: 10px; width: min(380px, calc(100vw - 100px)); animation: slide-in 0.18s ease-out; }
+.drawer.tablet { right: 14px; top: 14px; bottom: calc(86px + env(safe-area-inset-bottom)); width: min(420px, calc(100vw - 28px)); animation: slide-in-right 0.2s ease-out; }
+.drawer.phone {
+  left: 0; right: 0; bottom: 0; max-height: 86vh; border-radius: 24px 24px 0 0; padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+  animation: sheet-up 0.22s ease-out;
+}
+.drawer.phone::before { content: ''; display: block; width: 40px; height: 4px; margin: 2px auto 2px; border-radius: 2px; background: var(--border); }
+@keyframes slide-in { from { transform: translateX(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes slide-in-right { from { transform: translateX(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.drawer-head { display: flex; align-items: flex-start; gap: 10px; padding: 2px 2px 0 4px; }
+.drawer-head > svg { margin-top: 3px; color: var(--accent); flex: none; }
+.drawer-head div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.drawer-head b { font-size: 17px; }
+.drawer-head small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.drawer-find { display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 12px; background: var(--bg); color: var(--muted); flex: none; }
+.drawer-find input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 9px 0; font: inherit; color: var(--text); outline: none; }
+.drawer-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 1px; margin: 0 -4px; padding: 0 4px; overscroll-behavior: contain; }
+.drawer-list .menu-head { margin: 10px 6px 4px; }
+.drawer-list .menu-head:first-child { margin-top: 2px; }
+.drawer-atlas { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 13px; flex: none; }
+
+.feature-row { flex: none; display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border-radius: 12px; text-align: left; font-weight: 500; }
+.feature-row > svg { flex: none; color: var(--muted); }
+.feature-row:hover:not(:disabled) > svg { color: var(--accent); }
+.feature-row:disabled { opacity: 0.45; }
+.feature-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.feature-text b { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.feature-text small { color: var(--muted); font-size: 12.5px; font-weight: 400; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fresh { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; color: #fff; background: #2f6fed; }
+.feature-row kbd { flex: none; }
+
+/* A phone's More: the other verbs as tiles. */
+.more-sheet { gap: 12px; }
+.more-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.more-tile { display: grid; justify-items: start; align-content: start; gap: 4px; padding: 14px; border-radius: 16px; background: var(--bg); text-align: left; }
+.more-tile svg { color: var(--accent); }
+.more-tile b { font-size: 15px; }
+.more-tile small { color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.35; }
+.more-foot { display: flex; gap: 8px; }
+.more-foot button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--bg); border-radius: 14px; padding: 12px; }
+
+/* The Atlas: everything, by verb. */
+.atlas {
+  width: min(980px, calc(100vw - 32px)); max-height: min(86vh, 860px); display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 8px;
+  background: var(--panel); border-radius: 22px; box-shadow: var(--shadow); animation: rise 0.18s ease-out;
+}
+.atlas-head { display: flex; align-items: flex-start; gap: 10px; }
+.atlas-head div { flex: 1; display: grid; gap: 2px; }
+.atlas-head b { font-size: 22px; letter-spacing: -0.01em; }
+.atlas-head small { color: var(--muted); }
+.atlas-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.atlas-chips .chip { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.atlas-body { overflow: auto; display: grid; gap: 18px; padding-bottom: 12px; overscroll-behavior: contain; }
+.atlas-verb h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 6px 6px; font-size: 15px; }
+.atlas-verb h3 svg { align-self: center; color: var(--accent); }
+.atlas-verb h3 small { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.atlas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 2px 8px; }
+
+/* The first time a kind of file is opened. */
+.first-tip {
+  position: fixed; z-index: 80; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); width: min(360px, calc(100vw - 32px));
+  padding: 12px 10px 8px; display: grid; gap: 2px; background: var(--panel); border-radius: 18px; box-shadow: var(--shadow); animation: rise 0.22s ease-out;
+}
+.first-tip header { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 0 8px; }
+.first-tip header b { font-size: 15px; }
+.first-tip > .menu-note { margin: 0 8px 4px; }
+.first-tip-more { color: var(--muted); font-size: 13px; justify-self: center; }
+.app.tablet .first-tip { bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+@media (max-width: 700px) {
+  .first-tip { left: 8px; right: 8px; width: auto; bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .atlas { position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 92vh; border-radius: 24px 24px 0 0; padding: 14px 12px calc(8px + env(safe-area-inset-bottom)); animation: sheet-up 0.22s ease-out; }
+  .atlas-head b { font-size: 19px; }
+  .atlas-grid { grid-template-columns: 1fr; }
+  .feature-row { padding: 11px 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .drawer, .dock, .atlas, .first-tip { animation: none; } }
+
+/* Home: a few starting points, new ones marked, and the way to every tool. */
+.home-starts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px; }
+.home-start { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; background: var(--panel); box-shadow: var(--shadow-soft); font-size: 13.5px; }
+.home-start svg { color: var(--accent); flex: none; }
+.home-start.all { background: transparent; box-shadow: inset 0 0 0 1px var(--border); color: var(--muted); }
+@media (max-width: 700px) {
+  .home-starts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px 14px; padding: 2px 12px 6px; }
+  .home-start { flex: none; }
+}

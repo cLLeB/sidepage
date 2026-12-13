@@ -5,7 +5,7 @@ For a research paper (or any subject), see what it cites, what cites it and rela
 ## Explore from the paper you are reading
 
 1. Open the paper.
-2. Click **Study** in the top bar, then **Papers**.
+2. Open **Find** in [the tools](/get-started/tour#the-tools), then **Papers**.
 3. Sidepage searches for the paper by its DOI or title. Pick it in **Choose the work to explore** (the right one is usually first).
 
 You see the paper's authors, year, journal, how many times it was cited, and its abstract (click the abstract to read all of it).
