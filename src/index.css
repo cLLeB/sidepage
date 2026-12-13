@@ -1875,3 +1875,43 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .catalog-group h4 { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 8px; font-size: 14px; }
 .typst-page { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 .catalog-facet-list { align-self: flex-start; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
+
+/* Map files (GPX, KML, GeoJSON…): the map, and beside it the chosen shape and the list of them. */
+.map-view { display: flex; width: 100%; height: 100%; min-height: 0; }
+.map-host { flex: 1; min-width: 0; height: 100%; background: var(--bg); z-index: 0; }
+.map-side { width: 280px; flex: none; overflow: auto; border-left: 1px solid var(--border); padding: 12px; display: flex; flex-direction: column; gap: 12px; background: var(--panel); }
+.map-chosen h4 { margin: 0 0 4px; font-size: 15px; }
+.map-chosen dl { margin: 8px 0 0; font-size: 12.5px; display: grid; gap: 4px; }
+.map-chosen dt { color: var(--muted); font-size: 11.5px; }
+.map-chosen dd { margin: 0; overflow-wrap: anywhere; }
+.map-profile { margin: 8px 0 0; }
+.map-profile svg { width: 100%; height: 64px; display: block; }
+.map-profile polygon { fill: #2f6fed; fill-opacity: 0.15; stroke: none; }
+.map-profile polyline { fill: none; stroke: #2f6fed; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.map-profile figcaption { font-size: 11.5px; color: var(--muted); }
+.map-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.map-list button { width: 100%; text-align: left; display: grid; gap: 1px; padding: 6px 8px; border-radius: 8px; background: none; border: 0; color: inherit; cursor: pointer; }
+.map-list button:hover, .map-list button.on { background: var(--bg); }
+.map-list small { color: var(--muted); font-size: 11.5px; }
+.map-bases { display: inline-flex; gap: 2px; background: var(--bg); border-radius: 999px; padding: 2px; }
+.map-bases button { border: 0; background: none; color: var(--muted); font-size: 12.5px; padding: 3px 10px; border-radius: 999px; cursor: pointer; }
+.map-bases button.on { background: var(--panel); color: inherit; }
+@media (max-width: 700px) {
+  .map-view { flex-direction: column; }
+  .map-host { height: auto; flex: 1; min-height: 260px; }
+  .map-side { width: auto; max-height: 40%; border-left: 0; border-top: 1px solid var(--border); }
+}
+
+/* Cards brought in from Anki: their own HTML, pictures and sounds. */
+.anki-face { white-space: normal; }
+.anki-face img { max-width: 100%; height: auto; border-radius: 6px; }
+.anki-face audio { display: block; width: 100%; max-width: 320px; margin: 8px 0; height: 36px; }
+.anki-face .anki-cloze { color: #2f6fed; }
+.anki-face table { border-collapse: collapse; }
+.anki-face td, .anki-face th { border: 1px solid var(--border); padding: 4px 8px; }
+.anki-decks { display: grid; gap: 6px; justify-items: center; margin-top: 8px; }
+.anki-decks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; min-width: min(360px, 100%); }
+.anki-decks li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; background: var(--bg); }
+.anki-decks li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anki-decks li small { color: var(--muted); }
+.anki-decks.compact { display: contents; }

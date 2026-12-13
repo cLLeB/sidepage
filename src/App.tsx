@@ -53,7 +53,7 @@ import { KINDS } from './lib/kinds'
 const addonView = <K extends string>(name: K) => lazy(() => import('./viewers/AddonViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
 const ModelView = addonView('ModelView'), SheetView = addonView('SheetView'), TexView = addonView('TexView'), MusicView = addonView('MusicView'),
   MoleculeView = addonView('MoleculeView'), MediaView = addonView('MediaView'), NotebookView = addonView('NotebookView'),
-  KicadView = addonView('KicadView'), GerberView = addonView('GerberView'), CodeView = addonView('CodeView')
+  KicadView = addonView('KicadView'), GerberView = addonView('GerberView'), CodeView = addonView('CodeView'), MapView = addonView('MapView')
 const WrittenNote = lazy(() => import('./notes/WrittenNote'))
 const CanvasNote = lazy(() => import('./notes/CanvasNote'))
 const MindMapNote = lazy(() => import('./notes/MindMapNote'))
@@ -90,6 +90,7 @@ function viewerFor(name: string) {
   if (KINDS.audio.includes(ext) || KINDS.video.includes(ext)) return MediaView
   if (KINDS.notebook.includes(ext)) return NotebookView
   if (KINDS.kicad.includes(ext)) return KicadView
+  if (KINDS.map.includes(ext)) return MapView
   if (KINDS.gerber.includes(ext)) return GerberView
   if (KINDS.code.includes(ext)) return CodeView
   return null

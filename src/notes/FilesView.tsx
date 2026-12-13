@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Tree, type NodeRendererProps } from 'react-arborist'
 import { createDragDropManager } from 'dnd-core'
 import { HTML5Backend } from 'react-dnd-html5-backend'
-import { FolderClosed, BookImage, BookOpen, ChevronDown, ChevronLeft, ChevronRight, File as FileIcon, FileText, FolderOpen, FolderPlus, Globe, Image, Plus, Presentation, RefreshCw, Search, Trash2, Box, Sheet, Music, Atom, Film, Headphones, CircuitBoard, NotebookPen, Sigma } from 'lucide-react'
+import { FolderClosed, BookImage, BookOpen, ChevronDown, ChevronLeft, ChevronRight, File as FileIcon, FileText, FolderOpen, FolderPlus, Globe, Image, Plus, Presentation, RefreshCw, Search, Trash2, Box, Sheet, Music, Atom, Film, Headphones, CircuitBoard, NotebookPen, Sigma, Map as MapIcon } from 'lucide-react'
 import { extensionOf, onPlace, openFileNow, placeNow } from '../lib/platform'
 import { usePref } from '../lib/prefs'
 import { addFilesTo, addFolder, askLeave, bookNameOf, canLinkFolders, countFiles, filesIn, folders as savedFolders, listFolder, needsLeave, openEntry, removeFolder, type Entry, type Folder } from '../lib/folders'
@@ -31,6 +31,7 @@ const iconOf = (name: string) => {
   if (KINDS.kicad.includes(kind) || KINDS.gerber.includes(kind)) return CircuitBoard
   if (KINDS.notebook.includes(kind)) return NotebookPen
   if (KINDS.tex.includes(kind)) return Sigma
+  if (KINDS.map.includes(kind)) return MapIcon
   return FileIcon
 }
 const KIND_COLOUR: Record<string, string> = { pdf: '#d0453b', epub: '#3f7fd6', docx: '#2b5fb4', doc: '#2b5fb4', pptx: '#d2692c', ppt: '#d2692c', md: '#6b6f78', txt: '#6b6f78', html: '#2f8f74' }

@@ -7,6 +7,7 @@ import { PictureCard } from './PictureCards'
 import LearningProgress from './LearningProgress'
 import Exam from './Exam'
 import { ForgottenCards, ListenToCards } from './ReviewExtras'
+import { AnkiDecks, AnkiFace } from './AnkiDecks'
 
 // Every card as an Anki deck (.apkg): Anki, AnkiDroid and AnkiMobile open it as it is, picture cards included.
 const exportCards = async () => {
@@ -69,7 +70,7 @@ export default function ReviewView() {
           <p>
             {total
               ? `You went through ${done} card${done === 1 ? '' : 's'}. ${total} in all; each comes back when it is time.`
-              : 'Cards make themselves from your reading: highlight a passage and comment on it; write a “Q:” line with an “A:” line under it; run the marker over words in your notes (they are hidden on the card); or cover the labels of a diagram with Picture cards.'}
+              : 'Cards make themselves from your reading: highlight a passage and comment on it; write a “Q:” line with an “A:” line under it; run the marker over words in your notes (they are hidden on the card); or cover the labels of a diagram with Picture cards. You can also bring in a deck made in Anki.'}
           </p>
           <Tool icon={RotateCcw} label="Check again" onClick={load} />
           {total > 0 && <LearningProgress key={done} />}
@@ -78,6 +79,7 @@ export default function ReviewView() {
           {total > 0 && <Tool icon={TriangleAlert} label="Cards I keep forgetting" hint="The cards forgotten again and again, with the pages to read again" onClick={() => setForgotten(true)} />}
           {total > 0 && <Tool icon={Repeat} label="Practise every card anyway" hint="Go through all your cards now, without changing when they are due" onClick={practise} />}
           {total > 0 && <Tool icon={FileDown} label="Save the cards for Anki" hint="An Anki deck (.apkg), one sub-deck for each book, picture cards included. Saving it again updates the cards already in Anki." onClick={() => void exportCards()} />}
+          <AnkiDecks onChange={load} />
         </div>
       </div>
     )
@@ -112,10 +114,15 @@ export default function ReviewView() {
               <PictureCard {...card.picture} turned={turned} />
               <p className="review-note">{turned && card.back ? card.back : `What is under the marked box? · ${card.front}`}</p>
             </>
-          : <>
-              <div className="review-front">{card.front}</div>
-              {turned && <div className="review-back">{card.back || 'You have not added a comment to this passage yet.'}</div>}
-            </>}
+          : card.html
+            ? <>
+                <AnkiFace key={`${card.id}-front`} className="review-front" html={card.html.front} />
+                {turned && <AnkiFace key={`${card.id}-back`} className="review-back" html={card.html.back} />}
+              </>
+            : <>
+                <div className="review-front">{card.front}</div>
+                {turned && <div className="review-back">{card.back || 'You have not added a comment to this passage yet.'}</div>}
+              </>}
       </div>
       {turned
         ? <div className="review-grades">
@@ -123,11 +130,12 @@ export default function ReviewView() {
           </div>
         : <button className="primary" onClick={() => setTurned(true)}>Show the other side</button>}
       <div className="review-grades">
-        <Tool icon={BookOpen} label="Open in the book" onClick={openInBook} />
+        {!card.html && <Tool icon={BookOpen} label="Open in the book" onClick={openInBook} />}
         <Tool icon={FileDown} label="Save the cards for Anki" hint="An Anki deck (.apkg), one sub-deck for each book, picture cards included. Saving it again updates the cards already in Anki." onClick={() => void exportCards()} />
         <Tool icon={ClipboardCheck} label="Mock exam" onClick={() => setExam(true)} />
         <Tool icon={Headphones} label="Listen to my cards" hint="Hands free: each card read aloud, a pause to answer in your head, then its answer" onClick={listen} />
         <Tool icon={TriangleAlert} label="Cards I keep forgetting" hint="The cards forgotten again and again, with the pages to read again" onClick={() => setForgotten(true)} />
+        <AnkiDecks compact onChange={load} />
       </div>
       <p className="review-note keys">Space turns the card · 1 to 4 say how it went</p>
     </div>

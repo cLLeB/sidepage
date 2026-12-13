@@ -54,6 +54,7 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Saved copies of web pages | [Wayback Machine availability API](https://archive.org/help/wayback_api.php) | |
 | QR codes | [node-qrcode](https://github.com/soldair/node-qrcode) | MIT |
 | Library catalogues (OPDS) | [foliate-js](https://github.com/johnfactotum/foliate-js)'s OPDS reader | MIT |
+| Map files (GPX, KML, TCX) | [togeojson](https://github.com/placemark/togeojson), [TopoJSON client](https://github.com/topojson/topojson-client), [Leaflet](https://github.com/Leaflet/Leaflet) with [OpenStreetMap](https://www.openstreetmap.org) and [OpenTopoMap](https://opentopomap.org) | BSD-2-Clause, ISC, BSD-2-Clause; map data ODbL, CC BY-SA |
 | Typst in notes | [Typst](https://github.com/typst/typst) through [typst.ts](https://github.com/Myriad-Dreamin/typst.ts) | Apache-2.0 |
 | R in notes | [webR](https://github.com/r-wasm/webr) | GPL-3.0 (its R binaries), MIT |
 | Word 97 to 2003 (.doc) | [@file-viewer/doc](https://www.npmjs.com/package/@file-viewer/doc) | MIT |
@@ -91,7 +92,7 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Part | Project | Licence |
 | --- | --- | --- |
 | Flashcard scheduling | [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) | MIT |
-| Anki decks | [anki-apkg-export](https://github.com/repeat-space/anki-apkg-export) and [sql.js](https://github.com/sql-js/sql.js) | MIT |
+| Anki decks (saving and bringing in) | [anki-apkg-export](https://github.com/repeat-space/anki-apkg-export), [sql.js](https://github.com/sql-js/sql.js) and [fzstd](https://github.com/101arrowz/fzstd) | MIT |
 | Search by meaning | [multilingual E5](https://huggingface.co/intfloat/multilingual-e5-small) | MIT |
 | Compare two books | [jsdiff](https://github.com/kpdecker/jsdiff) | BSD-3-Clause |
 | Papers | [OpenAlex](https://openalex.org) (open data) | CC0 |

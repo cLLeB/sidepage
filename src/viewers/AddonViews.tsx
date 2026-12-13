@@ -510,3 +510,173 @@ export function CodeView({ file }: { file: File }) {
     </Frame>
   )
 }
+
+
+// ── Maps: GPX, KML/KMZ, TCX, GeoJSON and TopoJSON on OpenStreetMap (Leaflet), read with togeojson (placemark/togeojson,
+// BSD-2-Clause) and topojson-client (ISC). Routes get their length, climb and time, and a drawing of their height. ──
+type Geo = { type: string; features?: Geo[]; geometry?: Geo | null; properties?: Record<string, unknown> | null; coordinates?: unknown; geometries?: Geo[] }
+type Place = { name: string; kind: string; feature: Geo; metres: number; climb: number; heights: number[]; seconds: number }
+const TILES = {
+  streets: { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '© OpenStreetMap contributors', maxZoom: 19 },
+  terrain: { url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', attribution: '© OpenStreetMap contributors, SRTM · style © OpenTopoMap (CC-BY-SA)', maxZoom: 17 },
+} as const
+// Every line of points in a geometry (a point counts as a line of one).
+const linesOf = (geometry: Geo | null | undefined): number[][][] => {
+  if (!geometry) return []
+  const c = geometry.coordinates as never
+  switch (geometry.type) {
+    case 'Point': return [[c]]
+    case 'MultiPoint': case 'LineString': return [c]
+    case 'MultiLineString': case 'Polygon': return c
+    case 'MultiPolygon': return (c as number[][][][]).flat()
+    case 'GeometryCollection': return (geometry.geometries ?? []).flatMap(linesOf)
+    default: return []
+  }
+}
+const metresBetween = ([lon1, lat1]: number[], [lon2, lat2]: number[]) => {
+  const rad = Math.PI / 180, a = Math.sin((lat2 - lat1) * rad / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin((lon2 - lon1) * rad / 2) ** 2
+  return 12742000 * Math.asin(Math.sqrt(a))
+}
+const KIND_NAMES: Record<string, string> = { Point: 'Place', MultiPoint: 'Places', LineString: 'Route', MultiLineString: 'Route', Polygon: 'Area', MultiPolygon: 'Area', GeometryCollection: 'Group' }
+function placeOf(feature: Geo, i: number): Place {
+  const props = feature.properties ?? {}
+  const type = feature.geometry?.type ?? ''
+  const lines = type.includes('Line') ? linesOf(feature.geometry) : []
+  let metres = 0, climb = 0
+  const heights: number[] = []
+  for (const line of lines) line.forEach((point, j) => {
+    if (j) {
+      metres += metresBetween(line[j - 1], point)
+      const rise = (point[2] ?? 0) - (line[j - 1][2] ?? 0)
+      if (point[2] !== undefined && line[j - 1][2] !== undefined && rise > 0) climb += rise
+    }
+    if (point[2] !== undefined) heights.push(point[2])
+  })
+  const times = (props.coordinateProperties as { times?: unknown } | undefined)?.times
+  const stamps = (Array.isArray(times) ? times.flat(2) : []).map(time => Date.parse(String(time))).filter(Number.isFinite)
+  const seconds = stamps.length > 1 ? (Math.max(...stamps) - Math.min(...stamps)) / 1000 : 0
+  const named = props.name ?? props.title ?? props.NAME ?? props.Name
+  return { name: named ? String(named) : `${KIND_NAMES[type] ?? 'Shape'} ${i + 1}`, kind: KIND_NAMES[type] ?? 'Shape', feature, metres, climb, heights, seconds }
+}
+const distance = (metres: number) => metres >= 1000 ? `${(metres / 1000).toFixed(metres >= 100000 ? 0 : 1)} km` : `${Math.round(metres)} m`
+const duration = (seconds: number) => { const h = Math.floor(seconds / 3600), m = Math.round(seconds % 3600 / 60); return h ? `${h} h ${m} min` : `${m} min` }
+const about = (place: Place) => [place.metres ? distance(place.metres) : '', place.climb >= 1 ? `↑ ${Math.round(place.climb)} m` : '', place.seconds ? duration(place.seconds) : ''].filter(Boolean).join(' · ')
+
+async function readMap(file: File): Promise<Geo> {
+  const ext = extensionOf(file.name)
+  if (ext === 'geojson') return JSON.parse(await file.text()) as Geo
+  if (ext === 'topojson') {
+    const topology = JSON.parse(await file.text()) as { objects: Record<string, unknown> }
+    const topojson = await addon<O3D>(fromNpm('topojson-client@3.1.0'))
+    return { type: 'FeatureCollection', features: Object.values(topology.objects).flatMap(object => { const made = topojson.feature(topology, object) as Geo; return made.features ?? [made] }) }
+  }
+  let xml = ''
+  if (ext === 'kmz') {
+    const { default: JSZip } = await import('jszip')
+    const zip = await JSZip.loadAsync(file)
+    const inside = zip.file('doc.kml') ?? zip.file(/\.kml$/i)[0]
+    if (!inside) throw new Error('This KMZ has no KML inside it.')
+    xml = await inside.async('string')
+  } else xml = await file.text()
+  const parsed = new DOMParser().parseFromString(xml, 'text/xml')
+  if (parsed.querySelector('parsererror')) throw new Error('This file is not well-formed XML.')
+  const togeojson = await addon<O3D>(fromNpm('@tmcw/togeojson@7.1.4'))
+  return togeojson[ext === 'gpx' ? 'gpx' : ext === 'tcx' ? 'tcx' : 'kml'](parsed) as Geo
+}
+
+// The height along a route, as a small drawing.
+function Profile({ heights }: { heights: number[] }) {
+  if (heights.length < 2) return null
+  const step = Math.max(1, Math.floor(heights.length / 400)), shown = heights.filter((_, i) => i % step === 0)
+  const low = Math.min(...shown), high = Math.max(...shown), span = high - low || 1
+  const points = shown.map((h, i) => `${((i / (shown.length - 1)) * 300).toFixed(1)},${(58 - ((h - low) / span) * 54).toFixed(1)}`).join(' ')
+  return (
+    <figure className="map-profile">
+      <svg viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="Height along the route"><polygon points={`0,60 ${points} 300,60`} /><polyline points={points} /></svg>
+      <figcaption>{`Height from ${Math.round(low)} m to ${Math.round(high)} m`}</figcaption>
+    </figure>
+  )
+}
+
+type Shown = import('leaflet').GeoJSON
+const HIDDEN_KEYS = ['name', 'coordinateProperties', 'styleUrl', 'styleHash', 'styleMapHash', 'stroke', 'stroke-width', 'stroke-opacity', 'fill', 'fill-opacity', 'icon', '_gpxType']
+export function MapView({ file }: { file: File }) {
+  const host = useRef<HTMLDivElement>(null)
+  const map = useRef<import('leaflet').Map | null>(null)
+  const tiles = useRef<import('leaflet').TileLayer | null>(null)
+  const layers = useRef(new Map<Place, Shown>())
+  const [state, setState] = useState('Opening the map…')
+  const [places, setPlaces] = useState<Place[]>([])
+  const [chosen, setChosen] = useState<Place | null>(null)
+  const [base, setBase] = useState<keyof typeof TILES>('streets')
+  useEffect(() => {
+    let gone = false
+    const shown = layers.current
+    void (async () => {
+      try {
+        const [L, geo] = await Promise.all([import('leaflet'), readMap(file), import('leaflet/dist/leaflet.css')])
+        if (gone || !host.current) return
+        const features = (geo.type === 'FeatureCollection' ? geo.features ?? [] : geo.type === 'Feature' ? [geo] : [{ type: 'Feature', geometry: geo, properties: {} }])
+          .filter(feature => feature.geometry)
+        if (!features.length) { setState('No places, routes or areas were found in this file.'); return }
+        const found = features.map(placeOf)
+        const made = L.map(host.current, { zoomControl: true, preferCanvas: true })
+        map.current = made
+        tiles.current = L.tileLayer(TILES.streets.url, TILES.streets).addTo(made)
+        const accent = '#2f6fed'
+        const all = L.featureGroup().addTo(made)
+        for (const place of found) {
+          const layer = L.geoJSON(place.feature as never, {
+            style: { color: accent, weight: 4, opacity: 0.85, fillOpacity: 0.15 },
+            pointToLayer: (_, at) => L.circleMarker(at, { radius: 6, color: accent, weight: 2, fillOpacity: 0.6 }),
+          })
+          layer.bindTooltip(place.name).on('click', () => setChosen(place)).addTo(all)
+          shown.set(place, layer)
+        }
+        made.fitBounds(all.getBounds().pad(0.1), { maxZoom: found.every(place => place.kind.startsWith('Place')) ? 13 : 16 })
+        setPlaces(found)
+        setChosen(found.length === 1 ? found[0] : null)
+        setState('')
+        remember(file.name, found.map(place => [place.name, place.feature.properties?.description ?? place.feature.properties?.desc ?? ''].join('\n')))
+      } catch (error) { if (!gone) setState(error instanceof SyntaxError ? 'This file is not well-formed GeoJSON.' : addonProblem(error)) }
+    })()
+    return () => { gone = true; map.current?.remove(); map.current = null; shown.clear() }
+  }, [file])
+  useEffect(() => {
+    void import('leaflet').then(L => {
+      if (!map.current) return
+      tiles.current?.remove()
+      tiles.current = L.tileLayer(TILES[base].url, TILES[base]).addTo(map.current)
+    })
+  }, [base])
+  const go = (place: Place) => {
+    setChosen(place)
+    const bounds = layers.current.get(place)?.getBounds()
+    if (bounds?.isValid()) map.current?.fitBounds(bounds.pad(0.15), { maxZoom: place.kind.startsWith('Place') ? 13 : 16 })
+  }
+  const details = chosen ? Object.entries(chosen.feature.properties ?? {})
+    .filter(([key, value]) => !HIDDEN_KEYS.includes(key) && value !== null && value !== '' && typeof value !== 'object').slice(0, 12) : []
+  const total = places.reduce((sum, place) => sum + place.metres, 0)
+  return (
+    <Frame state={state} bar={<>
+      <span className="viewer-pos">{places.length ? `${places.length} ${places.length === 1 ? 'shape' : 'shapes'}${total ? ` · ${distance(total)}` : ''}` : ''}</span>
+      {places.length > 0 && <span className="map-bases">{(Object.keys(TILES) as (keyof typeof TILES)[]).map(name =>
+        <button key={name} className={base === name ? 'on' : ''} aria-pressed={base === name} onClick={() => setBase(name)}>{name === 'streets' ? 'Streets' : 'Terrain'}</button>)}</span>}
+      {chosen && <Tool icon={StickyNote} label="Put in notes" onClick={() => sendQuote({ text: `${chosen.name}${about(chosen) ? ` (${about(chosen)})` : ''}`, source: baseName(file.name), book: file.name })} />}
+    </>}>
+      <div className="map-view">
+        <div ref={host} className="map-host" />
+        {places.length > 0 && <aside className="map-side">
+          {chosen && <section className="map-chosen">
+            <h4>{chosen.name}</h4>
+            {about(chosen) && <p className="menu-note">{about(chosen)}</p>}
+            <Profile heights={chosen.heights} />
+            {details.length > 0 && <dl>{details.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{String(value).replace(/<[^>]*>/g, ' ').slice(0, 300)}</dd></div>)}</dl>}
+          </section>}
+          {places.length > 1 && <ol className="map-list">{places.slice(0, 500).map((place, i) =>
+            <li key={i}><button className={place === chosen ? 'on' : ''} onClick={() => go(place)}><span>{place.name}</span><small>{[place.kind, about(place)].filter(Boolean).join(' · ')}</small></button></li>)}</ol>}
+        </aside>}
+      </div>
+    </Frame>
+  )
+}

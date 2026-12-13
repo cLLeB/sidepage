@@ -27,11 +27,12 @@ export const extensionOf = (name: string) => name.split('.').pop()?.toLowerCase(
 // The name a book is known by: no folders before it (a Windows path is parted by backslashes), no ending after.
 export const baseName = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '')
 
-export async function pickFile(): Promise<File | null> {
+// Only some kinds of file can be asked for (an Anki deck, say); otherwise every kind Sidepage opens.
+export async function pickFile(only?: { name: string; extensions: string[] }): Promise<File | null> {
   if (isTauri) {
     const { open } = await import('@tauri-apps/plugin-dialog')
     // A phone's picker sorts by kind of file, not by ending, and would grey books out: there every file is offered.
-    const path = await open({ multiple: false, filters: isMobile ? undefined : [{ name: 'Books and documents', extensions: BOOK_EXTENSIONS }] })
+    const path = await open({ multiple: false, filters: isMobile ? undefined : [only ?? { name: 'Books and documents', extensions: BOOK_EXTENSIONS }] })
     if (!path) return null
     const { readFile } = await import('@tauri-apps/plugin-fs')
     const bytes = await readFile(path)
@@ -44,7 +45,7 @@ export async function pickFile(): Promise<File | null> {
     const input = document.createElement('input')
     input.type = 'file'
     // Phones filter by kind of file, not by ending, and would grey books out; there every file is offered.
-    if (!isMobile) input.accept = BOOK_EXTENSIONS.map(e => `.${e}`).join(',')
+    if (!isMobile) input.accept = (only?.extensions ?? BOOK_EXTENSIONS).map(e => `.${e}`).join(',')
     input.onchange = () => resolve(input.files?.[0] ?? null)
     input.oncancel = () => resolve(null)
     input.click()

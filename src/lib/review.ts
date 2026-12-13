@@ -4,13 +4,15 @@ import { createEmptyCard, fsrs, Rating, type Card, type Grade } from 'ts-fsrs'
 import { baseName, loadNote, saveNote, shelf } from './platform'
 import { pictureCardsOf, type Box } from '../notes/PictureCards'
 import { termsOf } from './insight'
+import { ankiCards } from './ankiImport'
 
 // Flashcards, made from what the reader has already written rather than typed in again:
 //   • every highlight in a book: the passage on the front, the reader's comment on the back
 //   • every "Q: …" line in the written notes, with the "A: …" line after it as the answer
 // When each card comes up again is decided by FSRS (ts-fsrs), from how well it was remembered.
 //   • every box drawn over a picture: the picture with that box covered, then uncovered
-export type Flashcard = { id: string; book: string; front: string; back: string; place?: string; picture?: { notebook: string; file: string; boxes: Box[]; ask: number } }
+//   • every card of the Anki decks brought in (ankiImport.ts), drawn as Anki draws it
+export type Flashcard = { id: string; book: string; front: string; back: string; place?: string; picture?: { notebook: string; file: string; boxes: Box[]; ask: number }; html?: { front: string; back: string } }
 export { Rating }
 
 type Highlight = { cfi: string; text: string; note?: string }
@@ -76,6 +78,8 @@ export async function allCards(): Promise<Flashcard[]> {
       }))
     }
   }
+  // Each Anki deck counts as a book of its own, named after the deck.
+  for (const card of await ankiCards()) cards.push({ id: card.id, book: `${card.deck}.apkg`, front: card.front, back: card.back, html: { front: card.frontHtml, back: card.backHtml } })
   return cards
 }
 

@@ -41,6 +41,17 @@ When nothing is due but you want to go through all your cards anyway (the night 
 
 Each book becomes its own deck; hidden word cards become Anki cloze cards; picture cards keep their pictures. Saving again later updates the cards already in Anki instead of adding them twice.
 
+## Bring in a deck from Anki
+
+Decks made in Anki, or shared by others (on AnkiWeb, say), can be gone through in Sidepage with the rest of your cards.
+
+1. In Anki, choose **File → Export**, pick **Anki Deck Package (.apkg)**, and keep **Include media** ticked. A whole collection (`.colpkg`) works too.
+2. In **Review flashcards**, click **Bring in an Anki deck** and choose the file.
+
+Each card looks as it does in Anki: its note type's own front and back, cloze deletions, pictures and sounds (the first sound plays when the card comes up). Each Anki deck counts as a book of its own in **Mock exam**. Bringing the same deck in again updates its cards and keeps when each is due. Suspended cards are left out.
+
+Your progress in Anki is not brought over: the cards start fresh in Sidepage. The decks brought in are listed under the button when no card is due; **×** takes one out. **Save the cards for Anki** leaves these cards out, since they are in Anki already.
+
 ## No cards?
 
 The panel says **No cards yet** until you have made some in one of the ways above. Make a few, then click **Check again**.

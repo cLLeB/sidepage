@@ -38,6 +38,8 @@ export async function ankiDeck(): Promise<{ bytes: Uint8Array; count: number }> 
     let count = 0
     const pictures = new Map<string, Blob | null>()
     for (const card of await allCards()) {
+      // Cards brought in from Anki are in Anki already.
+      if (card.html) continue
       const book = baseName(card.book)
       const options = { noteId: `sidepage-${card.id}`, deck: `Sidepage::${book.replace(/::/g, ':')}`, tags: [book.replace(/\s+/g, '_')] }
       if (card.picture) {

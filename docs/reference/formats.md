@@ -18,6 +18,7 @@ Every kind of file Sidepage opens, and what you can do with each.
 | 3D and CAD models | `.stl`, `.obj`, `.gltf`, `.glb`, `.3mf`, `.ply`, `.off`, `.3ds`, `.fbx`, `.dae`, `.step`, `.stp`, `.iges`, `.igs`, `.brep`, `.3dm`, `.ifc`, `.wrl`, `.amf`, `.fcstd` | Turn, zoom and move the model. **Picture into notes** puts the current view in your notes |
 | KiCad | `.kicad_sch`, `.kicad_pcb` | Schematics and boards, with layers, nets and parts |
 | Gerber and drill | `.gbr`, `.gtl`, `.gbl`, `.gto`, `.gbo`, `.gts`, `.gbs`, `.gko`, `.drl`, and the other layer endings | The layer as drawn |
+| Maps | `.gpx`, `.kml`, `.kmz`, `.tcx`, `.geojson`, `.topojson` | Routes, places and areas on a street or terrain map. A route shows its length, climb, time and a drawing of its height. **Put in notes** adds the chosen one to your notes. The map needs the internet; the list works without it |
 | LaTeX | `.tex`, `.latex` | Shown typeset, with the maths. A document using packages the reader does not know is shown as written |
 | Jupyter notebooks | `.ipynb` | Text, code and results (tables, pictures, plots) |
 | Sheet music | `.musicxml`, `.mxl` | The score, larger or smaller |
