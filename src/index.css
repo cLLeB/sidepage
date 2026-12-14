@@ -2436,3 +2436,37 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .spill > .tool, .spill > .menu-anchor > .tool, .spill > label { width: 100%; justify-content: flex-start; gap: 12px; padding: 10px 12px; }
 .spill .tool-label { display: inline !important; }
 .spill > select, .spill > label { margin: 4px 8px; }
+
+/* ── The file first (lib/quietBars.ts): a viewer's bar floats over the file as a pill and steps aside while it is read ── */
+html[data-bars='quiet'] .viewer.quiet-bars { position: relative; }
+html[data-bars='quiet'] .viewer.quiet-bars > .viewer-bar {
+  position: absolute; z-index: 8; left: 50%; top: 8px; translate: -50% 0; width: max-content; max-width: calc(100% - 16px); box-sizing: border-box;
+  min-height: 0; padding: 4px 6px; gap: 2px; border: 0; border-radius: 16px; container-type: normal;
+  background: color-mix(in srgb, var(--panel) 90%, transparent); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 65%, transparent), 0 8px 28px rgb(0 0 0 / 0.14);
+  transition: opacity 220ms ease, translate 260ms cubic-bezier(.2,.8,.2,1);
+}
+html[data-bars='quiet'] .viewer.quiet-bars[data-awake='false'] > .viewer-bar { opacity: 0; translate: -50% -10px; pointer-events: none; }
+/* The pill is icons only: each tool's name is its tooltip, and is read out. */
+html[data-bars='quiet'] .viewer.quiet-bars > .viewer-bar .tool-label { display: none; }
+html[data-bars='quiet'] .viewer.quiet-bars > .viewer-bar .grow, html[data-bars='quiet'] .viewer.quiet-bars > .viewer-bar .spacer { flex: 0 0 8px; }
+/* The edge where the pill waits: the pointer coming to it brings the bar back. */
+.bar-edge { display: none; }
+html[data-bars='quiet'] .viewer.quiet-bars > .bar-edge { display: block; position: absolute; z-index: 7; left: 20%; right: 20%; top: 0; height: 22px; }
+html[data-bars='quiet'] .viewer.quiet-bars[data-awake='true'] > .bar-edge { pointer-events: none; }
+/* The file takes the whole height; its own top gives the pill room when it is there. */
+html[data-bars='quiet'] .viewer.quiet-bars > .viewer-body { flex: 1; }
+
+/* A tablet: the same pill, with room for a finger. */
+html[data-bars='quiet'][data-form='tablet'] .viewer.quiet-bars > .viewer-bar { top: 10px; padding: 5px 8px; border-radius: 18px; }
+
+/* A phone: the pill at the foot, above the tabs, under the thumb; a short line marks it while it is away. */
+html[data-bars='quiet'][data-form='phone'] .viewer.quiet-bars > .viewer-bar { top: auto; bottom: calc(80px + env(safe-area-inset-bottom)); translate: -50% 0; max-width: calc(100% - 20px); border-radius: 20px; padding: 5px 6px; }
+html[data-bars='quiet'][data-form='phone'] .viewer.quiet-bars[data-awake='false'] > .viewer-bar { translate: -50% 12px; }
+html[data-bars='quiet'][data-form='phone'] .viewer.quiet-bars > .bar-edge { top: auto; bottom: calc(80px + env(safe-area-inset-bottom)); left: 50%; right: auto; translate: -50% 0; width: 44px; height: 5px; border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 28%, transparent); transition: opacity 200ms; pointer-events: none; }
+html[data-bars='quiet'][data-form='phone'] .viewer.quiet-bars[data-awake='true'] > .bar-edge { opacity: 0; }
+/* On a phone the second surface floats above the tabs too, as a card. */
+html[data-form='phone'] .aside-sheet { left: 8px; right: 8px; bottom: calc(74px + env(safe-area-inset-bottom)); border-radius: 20px; height: 50%; padding-bottom: 0; }
+html[data-form='phone'] .aside-sheet.tall { height: calc(88% - 74px); }
+@media (prefers-reduced-motion: reduce) { html[data-bars='quiet'] .viewer.quiet-bars > .viewer-bar { transition: none; } }

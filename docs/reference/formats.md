@@ -45,6 +45,10 @@ Every kind of file Sidepage opens, and what you can do with each.
 | A book with its notes | `.sidepage` | Opens the book and puts its notes back. See [Send one book with its notes](/data/backup#send-one-book-with-its-notes) |
 | A backup | `.zip` made by **Back up all notes** | Restores your notes. See [Restore a backup](/data/backup#restore-a-backup) |
 
+## The bar of tools
+
+Each file's tools float over it as a small bar and step aside while you read, so the file has the whole space. On a computer, move the pointer over the file to bring them back; on a tablet or a phone, tap the file. On a phone the bar waits at the foot of the screen, above the tabs. To keep the bars in place, open **Go to anything** (Ctrl+K) and choose **Bars: always show**.
+
 ## Things every file can do
 
 At the top of each file's tab, **⋯** holds what any file can have done to it: **Print** (also Ctrl+P), **Save a copy**, **Share**, **This file alone, full screen**, and its **Checksum**. In the desktop app, **Save** in an editor (text, Markdown, code, LaTeX) and **Save into…** for a spreadsheet write your changes back into the file you opened, and **Show in its folder** finds it. Elsewhere (the web app, a phone, a file from an archive or an email) changes are saved as a copy.

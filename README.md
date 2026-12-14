@@ -253,6 +253,11 @@ What holds it all together.
 - Recordings converted and cut on the device by FFmpeg: MP3, M4A, WAV or Ogg; MP4, a smaller MP4, WebM or an
   animated GIF; the sound alone of a video; only the stretch from A to B. DjVu books with a page to go to, zoom, a page
   or its words into notes, and the whole book saved as a PDF.
+- The file first: a file's bar of tools no longer takes a strip above it but floats over it as a small pill, icons
+  only, and steps aside while you read. On a computer it sits at the top and comes back when the pointer moves; on a
+  tablet a tap on the file shows or hides it; on a phone it waits at the foot, under the thumb and above the tabs,
+  marked by a short line. It stays while you use it (a menu open, a field in it, an edit under way). **Bars: always
+  show** in Go to anything keeps the bars as they were.
 - On a phone, each bar of tools keeps what is used most and gathers the rest under one More, which rises as a sheet;
   a bar that still scrolls sideways fades where more tools wait.
 - Questions in SQL over any table, answered on the device in milliseconds: a CSV, a spreadsheet's sheet, Parquet or

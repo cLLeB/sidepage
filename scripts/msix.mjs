@@ -20,9 +20,12 @@ const version = `${conf.version}.0`
 
 // The kinds of file Sidepage opens, grouped as in the installer (Document, Book, Picture, Bundle).
 const groups = new Map()
+// Windows keeps some file types for itself, and a Store package may not offer to open them (fonts, programs,
+// shortcuts, scripts). They stay in the installer's Open with; the Store package leaves them out.
+const RESERVED = new Set(['ttf', 'otf', 'ttc', 'fon', 'exe', 'dll', 'lnk', 'url', 'msi', 'msp', 'bat', 'cmd', 'com', 'ps1', 'vbs', 'vbe', 'js', 'jse', 'wsf', 'wsh', 'reg', 'scr', 'pif', 'cpl', 'inf', 'sys', 'hta', 'chm', 'hlp', 'cer', 'crt', 'appx', 'msix', 'application', 'gadget'])
 for (const type of conf.bundle.fileAssociations) {
   const group = groups.get(type.name) ?? { description: type.description, ext: [] }
-  group.ext.push(...type.ext)
+  group.ext.push(...type.ext.filter(ext => !RESERVED.has(ext.toLowerCase())))
   groups.set(type.name, group)
 }
 const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')

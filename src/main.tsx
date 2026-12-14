@@ -3,6 +3,7 @@ import './index.css'
 import './lib/theme'
 import './lib/language'
 import './lib/barEdges'
+import './lib/quietBars'
 import App from './App.tsx'
 import { isTauri } from './lib/platform'
 

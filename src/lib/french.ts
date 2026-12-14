@@ -385,6 +385,10 @@ export const FRENCH: Record<string, string> = {
   'The sound alone (MP3)': 'Le son seul (MP3)',
   'Smaller MP4 (720p)': 'MP4 plus léger (720p)',
   'Animated GIF': 'GIF animé',
+  'Bars: step aside while I read': 'Barres : s’effacer pendant la lecture',
+  'Bars: always show': 'Barres : toujours visibles',
+  'Each file’s bar floats over it and fades when not in use': 'La barre de chaque fichier flotte au-dessus et s’efface quand on ne s’en sert pas',
+  'Each file’s bar stays above it': 'La barre de chaque fichier reste au-dessus',
   // ── More kinds of file (viewers/MoreViews.tsx), SQL, the searchable copy ──
   'Offline Wikipedia': 'Wikipédia hors ligne',
   'Wikipedia, Wiktionary, Gutenberg and the rest of the Kiwix library as one .zim file: search and read with no internet': 'Wikipédia, Wiktionnaire, Gutenberg et le reste de la bibliothèque Kiwix en un fichier .zim : chercher et lire sans internet',

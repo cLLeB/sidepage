@@ -1184,6 +1184,9 @@ export default function App() {
     ...(Object.keys(LAYOUTS) as Layout[]).map(key => ({ group: 'Settings', name: `Layout: ${LAYOUTS[key]}`, icon: LAYOUT_ICONS[key], run: () => setLayout(key) })),
     ...THEME_CHOICES.map(choice => ({ group: 'Settings', name: `Theme: ${THEME_NAMES[choice]}`, icon: THEME_ICONS[choice], run: () => setTheme(choice) })),
     ...PAPERS.map(kind => ({ group: 'Settings', name: `Paper: ${kind}`, icon: NotebookPen, run: () => setPaper(kind) })),
+    // The file first: bars that float and step aside, or bars that stay (lib/quietBars.ts).
+    { group: 'Settings', name: 'Bars: step aside while I read', about: 'Each file’s bar floats over it and fades when not in use', icon: Maximize2, run: () => void import('./lib/quietBars').then(({ setBarsAlways }) => setBarsAlways(false)) },
+    { group: 'Settings', name: 'Bars: always show', about: 'Each file’s bar stays above it', icon: PanelTop, run: () => void import('./lib/quietBars').then(({ setBarsAlways }) => setBarsAlways(true)) },
     { group: 'Keep', name: 'Save a reading list of every book (APA)', icon: FileDown, run: () => void bibliography('APA').then(text => saveFileAs('Reading list.md', new TextEncoder().encode('# Reading list\n\n' + text.split('\n\n').map(line => `- ${line}`).join('\n') + '\n'))) },
     ...books.map(book => ({ group: 'Your books', name: baseName(book.name), icon: BookOpenText, run: () => openFromShelf(book.name) })),
   ]
