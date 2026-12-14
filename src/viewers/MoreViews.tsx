@@ -8,6 +8,7 @@ import { baseName, extensionOf, openOutside, saveFileAs, sendClip, sendQuote, te
 import { openLink, isWebLink } from '../lib/links'
 import { pageFilter, useTheme } from '../lib/theme'
 import { Zim, type ZimEntry } from '../lib/zim'
+import { sizeOnDisk } from '../lib/disk'
 
 // More kinds of file, each shown the way its own app shows it: offline libraries (ZIM), archives, email, fonts,
 // pictures from phones and design tools, data files, and, for anything else, what the file is and what is in it.
@@ -39,7 +40,7 @@ export function ZimView({ file }: { file: File }) {
   const urls = useRef(new Map<string, string>())
   const [state, setState] = useState('Opening the library…')
   const [title, setTitle] = useState('')
-  const [facts, setFacts] = useState<{ title: string; description: string; language: string; date: string; creator: string; count: number }>()
+  const [facts, setFacts] = useState<{ title: string; description: string; language: string; date: string; creator: string; count: number; size: number }>()
   const [history, setHistory] = useState<{ list: string[]; at: number }>({ list: [], at: -1 })
   const [html, setHtml] = useState('')
   const [heads, setHeads] = useState<{ id: string; text: string; depth: number }[]>([])
@@ -61,7 +62,7 @@ export function ZimView({ file }: { file: File }) {
       if (gone) return
       zim.current = opened
       const [name, description, language, date, creator] = await Promise.all(['Title', 'Description', 'Language', 'Date', 'Creator'].map(key => opened.meta(key)))
-      setFacts({ title: name || baseName(file.name), description, language, date, creator, count: opened.entryCount })
+      setFacts({ title: name || baseName(file.name), description, language, date, creator, count: opened.entryCount, size: sizeOnDisk(file) })
       const front = await opened.front()
       if (!front) { setState('This library has no front page. Search for a page by its title.'); setFinding(true); return }
       go(pathOf(front))
@@ -225,7 +226,7 @@ export function ZimView({ file }: { file: File }) {
         <Aside id="zim" title={facts.title} open={open} onClose={() => setOpen(false)}>
           <div className="zim-about">
             {facts.description && <p>{facts.description}</p>}
-            <small className="aside-note">{[facts.count.toLocaleString() + ' entries', facts.language, facts.date, facts.creator, sizeOf(file.size)].filter(Boolean).join(' · ')}</small>
+            <small className="aside-note">{[facts.count.toLocaleString() + ' entries', facts.language, facts.date, facts.creator, sizeOf(facts.size)].filter(Boolean).join(' · ')}</small>
           </div>
           {marks.length > 0 && <>
             <h5 className="aside-sub">Bookmarks</h5>

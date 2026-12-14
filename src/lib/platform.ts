@@ -34,12 +34,14 @@ export async function pickFile(only?: { name: string; extensions: string[] }): P
     // A phone's picker sorts by kind of file, not by ending, and would grey books out: there every file is offered.
     const path = await open({ multiple: false, filters: isMobile ? undefined : only ? [only] : [{ name: 'Every kind of file', extensions: ['*'] }, { name: 'Books and documents', extensions: BOOK_EXTENSIONS }] })
     if (!path) return null
-    const { readFile } = await import('@tauri-apps/plugin-fs')
-    const bytes = await readFile(path)
     // On Android the "path" is an internal reference with no name in it. The app's Android side knows the real
     // name (see src-tauri/android/MainActivity.kt); failing that, openFile recognises the file by its contents.
     const android = (window as unknown as { SidepageAndroid?: { nameOf(reference: string): string } }).SidepageAndroid
-    return new File([bytes], android?.nameOf(path) || path.split(/[\\/]/).pop() || 'book')
+    const name = android?.nameOf(path) || path.split(/[\\/]/).pop() || 'book'
+    // On a computer the file is read where it lies (a very large one a stretch at a time), and can be saved back.
+    if (!isMobile) { const { fileAt } = await import('./disk'); return fileAt(path, name) }
+    const { readFile } = await import('@tauri-apps/plugin-fs')
+    return new File([await readFile(path)], name)
   }
   return new Promise(resolve => {
     const input = document.createElement('input')
@@ -66,7 +68,7 @@ async function takeOpened(): Promise<File[]> {
   const paths: string[] = android()?.takeOpened ? JSON.parse(android()!.takeOpened!() || '[]') : await invoke<string[]>('take_opened')
   const files: File[] = []
   for (const path of paths) {
-    try { files.push(new File([await invoke<ArrayBuffer>('read_path', { path })], path.replace(/^.*[\\/]/, ''))) } catch { /* gone since */ }
+    try { files.push(android() ? new File([await invoke<ArrayBuffer>('read_path', { path })], path.replace(/^.*[\\/]/, '')) : await (await import('./disk')).fileAt(path)) } catch { /* gone since */ }
   }
   return files
 }
@@ -379,7 +381,7 @@ export type Shelved = { name: string; opened: number; size: number }
 export async function shelve(file: File) {
   const { get, set } = await import('idb-keyval')
   // A very large file (an offline Wikipedia, a disc image) is listed but not copied into the app's storage.
-  const copy = file.size < 1.5 * 1024 ** 3
+  const copy = file.size > 0 && file.size < 1.5 * 1024 ** 3
   const shelf = ((await get<Shelved[]>('shelf')) ?? []).filter(book => book.name !== file.name)
   shelf.unshift({ name: file.name, opened: Date.now(), size: file.size })
   try {
@@ -398,7 +400,10 @@ export async function shelf(): Promise<Shelved[]> {
 export async function fromShelf(name: string): Promise<File | null> {
   const { get } = await import('idb-keyval')
   const stored = await get<Blob>(`book:${name}`)
-  return stored ? new File([stored], name) : null
+  // A file left on the disk (too large to copy, or streamed) is read again from where it is.
+  const disk = await import('./disk')
+  if (!stored?.size) { const found = await disk.fromDisk(name); if (found) return found }
+  return stored ? disk.markFromDisk(new File([stored], name)) : null
 }
 
 export async function unshelve(name: string) {

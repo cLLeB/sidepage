@@ -29,6 +29,43 @@ fn read_path(path: String) -> Result<tauri::ipc::Response, String> {
   std::fs::read(path).map(tauri::ipc::Response::new).map_err(|e| e.to_string())
 }
 
+// A file read a stretch at a time, where it lies: a 100 GB offline Wikipedia opens at once and nothing is copied.
+#[tauri::command]
+fn file_size(path: String) -> Result<u64, String> {
+  std::fs::metadata(path).map(|m| m.len()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn read_range(path: String, offset: u64, length: u64) -> Result<tauri::ipc::Response, String> {
+  use std::io::{Read, Seek, SeekFrom};
+  let mut file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+  file.seek(SeekFrom::Start(offset)).map_err(|e| e.to_string())?;
+  let mut bytes = Vec::with_capacity(length.min(64 * 1024 * 1024) as usize);
+  file.take(length).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+  Ok(tauri::ipc::Response::new(bytes))
+}
+
+// A file the reader opened and changed (a text, a spreadsheet), saved back where it came from. It is written beside
+// itself first and then put in place, so a failure halfway never leaves half a file.
+#[tauri::command]
+fn write_path(request: tauri::ipc::Request) -> Result<(), String> {
+  let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("nothing to write".into()) };
+  let path = request.headers().get("path").and_then(|v| v.to_str().ok()).map(percent_decode).ok_or("no path given")?;
+  let target = std::path::Path::new(&path);
+  if !target.is_file() { return Err("The file is not where it was opened from any more.".into()); }
+  let fresh = target.with_extension(format!("{}.sidepage-saving", target.extension().and_then(|e| e.to_str()).unwrap_or("")));
+  std::fs::write(&fresh, bytes).map_err(|e| e.to_string())?;
+  std::fs::rename(&fresh, target).map_err(|e| { let _ = std::fs::remove_file(&fresh); e.to_string() })
+}
+
+// A recording opened from the computer, played as it is read (seeking included) through the asset protocol, which
+// is let at this one file and no other.
+#[cfg(desktop)]
+#[tauri::command]
+fn allow_stream(app: tauri::AppHandle, path: String) -> Result<(), String> {
+  app.asset_protocol_scope().allow_file(&path).map_err(|e| e.to_string())
+}
+
 // Sharing a book: a copy is put under its own name in Sidepage's cache, where the phone's share sheet (Android)
 // or the clipboard (a computer) can hand it to WhatsApp, an email or anything else. Its path is given back.
 #[tauri::command]
@@ -129,11 +166,11 @@ fn list_folder(path: String, kinds: Vec<String>) -> Result<Vec<Entry>, String> {
 // The AI commands exist on computers only: a phone cannot start other programs.
 #[cfg(desktop)]
 fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
-  tauri::generate_handler![take_opened, read_path, list_folder, share_file, copy_file, ai::ai_tools, ai::ai_start, ai::ai_stop, web::web_open, web::web_place, web::web_go, web::web_close, web::web_close_all, web::web_text, web::web_fetch_file]
+  tauri::generate_handler![take_opened, read_path, file_size, read_range, write_path, allow_stream, list_folder, share_file, copy_file, ai::ai_tools, ai::ai_start, ai::ai_stop, web::web_open, web::web_place, web::web_go, web::web_close, web::web_close_all, web::web_text, web::web_fetch_file]
 }
 #[cfg(mobile)]
 fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
-  tauri::generate_handler![take_opened, read_path, list_folder, share_file]
+  tauri::generate_handler![take_opened, read_path, file_size, read_range, write_path, list_folder, share_file]
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

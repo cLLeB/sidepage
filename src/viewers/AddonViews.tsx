@@ -427,16 +427,28 @@ export function MediaView({ file }: { file: File }) {
   const [busy, setBusy] = useState('')
   const placeKey = `sidepage:media-at:${file.name}`
   useEffect(() => {
-    const made = URL.createObjectURL(file)
-    setUrl(made)
-    return () => URL.revokeObjectURL(made)
+    // A recording on the computer is streamed from where it lies (a film of many gigabytes plays at once).
+    let made = '', gone = false
+    void import('../lib/disk').then(async ({ streamOf }) => {
+      const streamed = await streamOf(file).catch(() => null)
+      if (gone) return
+      if (streamed) setUrl(streamed)
+      else { made = URL.createObjectURL(file); setUrl(made) }
+    })
+    return () => { gone = true; if (made) URL.revokeObjectURL(made) }
   }, [file])
   // Title, cover and chapters of an audiobook or podcast.
   useEffect(() => {
     if (video) return
     let gone = false, made = ''
     void addon<O3D>(fromNpm('music-metadata@13.4.0')).then(async mm => {
-      const found = await mm.parseBlob(file, { includeChapters: true, duration: false })
+      // A recording left on the disk is read once for its title, cover and chapters (an audiobook keeps them at
+      // either end), unless it is too large for that.
+      const disk = await import('../lib/disk')
+      const whole = disk.sizeOnDisk(file)
+      const tagged = disk.onDisk(file) ? (whole < 700 * 1048576 ? new Blob([await disk.sourceOf(file).read(0, whole) as BlobPart]) : null) : file
+      if (!tagged) return
+      const found = await mm.parseBlob(tagged, { includeChapters: true, duration: false })
       if (gone) return
       if (found.common?.title) setTitle([found.common.title, found.common.artist].filter(Boolean).join(', '))
       const picture = found.common?.picture?.[0]
@@ -561,7 +573,7 @@ export function MediaView({ file }: { file: File }) {
       <Tool quiet icon={StickyNote} label="Note at this moment" hint="Start a note stamped with this moment" onClick={noteHere} />
       {video && <Tool quiet icon={Captions} label="Subtitles" hint="Add subtitles from a .srt or .vtt file" onClick={() => void addSubtitles()} />}
       <Tool quiet icon={FileText} label="Write out the words" hint="Write out what is said, on this device, into your notes" onClick={() => void writeOut()} />
-      {!video && file.size < 60 * 1048576 && <Tool quiet icon={AudioWaveform} label="Waveform" hint="See the sound, and mark a stretch of it to keep" on={wave} onClick={() => setWave(!wave)} />}
+      {!video && (file.size || Infinity) < 60 * 1048576 && <Tool quiet icon={AudioWaveform} label="Waveform" hint="See the sound, and mark a stretch of it to keep" on={wave} onClick={() => setWave(!wave)} />}
       <Menu icon={Repeat} label="Repeat, sleep and more" quiet on={loop || ab.a !== undefined || !!sleep}>
         <div className="picture-menu">
           <button className="stay" onClick={() => setLoop(!loop)}><Repeat size={16} />{loop ? 'Stop going round' : 'Go round again at the end'}</button>

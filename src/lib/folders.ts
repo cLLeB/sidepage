@@ -78,7 +78,7 @@ async function pickMany(): Promise<File[]> {
     const android = (window as unknown as { SidepageAndroid?: { nameOf(reference: string): string } }).SidepageAndroid
     const files: File[] = []
     for (const path of paths) {
-      try { files.push(new File([await readFile(path)], android?.nameOf(path) || path.split(/[\\/]/).pop() || 'book')) } catch { /* unreadable */ }
+      try { files.push(isMobile ? new File([await readFile(path)], android?.nameOf(path) || path.split(/[\\/]/).pop() || 'book') : await (await import('./disk')).fileAt(path)) } catch { /* unreadable */ }
     }
     return files
   }
@@ -177,8 +177,9 @@ async function readEntry(folder: Folder, id: string): Promise<File> {
   if (folder.kind === 'path') {
     const { invoke } = await import('@tauri-apps/api/core')
     const separator = folder.path!.includes('\\') ? '\\' : '/'
-    const bytes = await invoke<ArrayBuffer>('read_path', { path: `${folder.path}${separator}${id.split('/').join(separator)}` })
-    return new File([bytes], name)
+    const path = `${folder.path}${separator}${id.split('/').join(separator)}`
+    if (!isMobile) return (await import('./disk')).fileAt(path, name)
+    return new File([await invoke<ArrayBuffer>('read_path', { path })], name)
   }
   if (folder.kind === 'tree') {
     const copy = androidFolders()?.read(folder.path!, id)

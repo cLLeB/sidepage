@@ -669,6 +669,9 @@ export default function App() {
 
   // A .sidepage file is unpacked into its book and notes first; every opened book goes on the shelf.
   const openFile = useCallback(async (given: File) => {
+    // Only a file that came from the disk just now may be saved back there; one of the same name from anywhere else
+    // (an archive, an email, the web) is not.
+    void import('./lib/disk').then(({ cameFromDisk, forgetPath }) => { if (!cameFromDisk(given)) forgetPath(given.name) })
     // A book is known by its file name alone. Earlier versions on Windows kept the whole path as the name; such a
     // book is opened under its own name and its old entry in the library is taken away.
     const pathed = /[\\/]/.test(given.name) ? given.name : ''

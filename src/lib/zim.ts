@@ -1,4 +1,5 @@
 import { addon, fromNpm } from './addons'
+import { sourceOf, type Source } from './disk'
 
 // ZIM files: whole websites kept offline (Wikipedia, Wiktionary, Stack Exchange, Gutenberg, TED, medical and
 // survival libraries), as made by openZIM (openzim.org) and read by Kiwix. The format is open and documented
@@ -20,7 +21,7 @@ export type ZimEntry = {
 const decoder = new TextDecoder()
 
 export class Zim {
-  private file: File
+  private file: Source
   private mimes: string[] = []
   private head!: DataView
   private clusters = new Map<number, Promise<Uint8Array[]>>()
@@ -33,16 +34,17 @@ export class Zim {
   private clusterPtrPos = 0
   private checksumPos = 0
 
-  private constructor(file: File) { this.file = file }
+  private constructor(file: Source) { this.file = file }
 
+  // A file in the browser, or one on the computer read a stretch at a time where it lies (lib/disk.ts).
   static async open(file: File) {
-    const zim = new Zim(file)
+    const zim = new Zim(sourceOf(file))
     await zim.readHeader()
     return zim
   }
 
   private async bytes(at: number, length: number) {
-    return new Uint8Array(await this.file.slice(at, at + length).arrayBuffer())
+    return this.file.read(at, length)
   }
   private async u64(at: number) {
     const view = new DataView((await this.bytes(at, 8)).buffer)
@@ -211,7 +213,7 @@ export class Zim {
       data = decompress(raw.subarray(1))
     } else if (kind === 4) {
       const { XzReadableStream } = await addon<{ XzReadableStream: new (input: ReadableStream<Uint8Array>) => ReadableStream<Uint8Array> }>(fromNpm('xz-decompress@0.2.3'))
-      data = new Uint8Array(await new Response(new XzReadableStream(new Blob([raw.subarray(1)]).stream())).arrayBuffer())
+      data = new Uint8Array(await new Response(new XzReadableStream(new Blob([raw.subarray(1) as BlobPart]).stream())).arrayBuffer())
     } else throw new Error('This ZIM file is packed in a way Sidepage cannot unpack yet.')
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
     const size = wide ? 8 : 4

@@ -12,7 +12,13 @@ export function Editor({ name, text, onDone, mono = true }: { name: string; text
   const [replace, setReplace] = useState('')
   const area = useRef<HTMLTextAreaElement>(null)
   useEffect(() => { area.current?.focus() }, [])
-  const save = async () => { await saveFileAs(name, new TextEncoder().encode(value)); setSaved(true) }
+  // Saved back into the file it was opened from, on a computer; elsewhere (or for a file from an archive) as a copy.
+  const save = async () => {
+    const bytes = new TextEncoder().encode(value)
+    const { saveBack } = await import('../lib/disk')
+    if (!(await saveBack(name, bytes).catch(() => false))) await saveFileAs(name, bytes)
+    setSaved(true)
+  }
   const findNext = () => {
     const el = area.current
     if (!el || !find) return
