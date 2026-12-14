@@ -47,6 +47,15 @@ export default defineConfig({
         { text: 'Typefaces for easier reading', link: '/reading/reading-aids' },
         { text: 'Speed reading', link: '/reading/speed-reading' },
         { text: 'Read a web page', link: '/reading/web-pages' },
+        { text: 'Edit and save files', link: '/reading/edit-files' },
+      ] },
+      { text: 'Every kind of file', collapsed: false, items: [
+        { text: 'Offline Wikipedia', link: '/reading/offline-libraries' },
+        { text: 'Archives and email', link: '/reading/archives-and-email' },
+        { text: 'Pictures', link: '/reading/pictures' },
+        { text: 'Recordings, MIDI and podcasts', link: '/reading/recordings' },
+        { text: 'Spreadsheets, data and databases', link: '/reading/tables-and-data' },
+        { text: 'Every other kind of file', link: '/reading/more-kinds' },
       ] },
       { text: 'Notes', collapsed: false, items: [
         { text: 'Write notes', link: '/notes/written-notes' },
@@ -82,6 +91,7 @@ export default defineConfig({
         { text: 'Back up, restore and move', link: '/data/backup' },
         { text: 'Link your phone and computer', link: '/data/link-devices' },
         { text: 'Make Sidepage your PDF app', link: '/data/default-app' },
+        { text: 'Convert, pack and lock files', link: '/data/convert-and-lock' },
       ] },
       { text: 'Settings', items: [
         { text: 'Language, theme and paper', link: '/settings/look' },

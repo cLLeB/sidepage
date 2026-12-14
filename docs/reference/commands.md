@@ -45,6 +45,8 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Command | Also in |
 | --- | --- |
 | Focus: hide the toolbars | Top bar, ⤢, <kbd>Ctrl</kbd> <kbd>.</kbd> |
+| Bars: step aside while I read | Each file's bar floats over it and fades when not in use (the usual way) |
+| Bars: always show | Each file's bar stays above it |
 
 ## Keep
 
@@ -57,3 +59,30 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Save a bibliography of every book (BibTeX) | |
 | Save a reading list of every book (APA) | |
 | Put reading plans and reviews in your calendar (.ics) | |
+
+## Files of every kind
+
+| Command | Does |
+| --- | --- |
+| Offline Wikipedia | Open a .zim library |
+| Look inside an archive | Open a zip, 7z, RAR or tar like a folder |
+| Read an email file | Open .eml, .msg or .mbox |
+| See a font | Open a font as a font book |
+| Photos from phones, cameras and Photoshop | Open HEIC, RAW, PSD, TIFF and more |
+| Diagrams and drawings | Open draw.io, Excalidraw, Mermaid, Graphviz and DXF |
+| Look inside a database | Open an SQLite database |
+| Contacts and calendars | Open .vcf and .ics |
+| Play a MIDI file | Open a .mid |
+| Subtitles as a transcript | Open .srt, .vtt, .ass |
+| Ask a table with SQL | Questions over a spreadsheet, CSV or Parquet file |
+| Present the slides | The deck full screen (<kbd>F5</kbd>) |
+| Print | The file in front (<kbd>Ctrl</kbd> <kbd>P</kbd>) |
+| Podcasts | Find, follow and listen |
+| Fill in a form, Sign, Add text to the page, Add a picture to the page | PDF |
+| Measure, Black out, Arrange pages, Add pages from another PDF, Split into pages | PDF |
+| Join PDFs into one | Several PDFs into one |
+| Lock a PDF with a password, Take a PDF's password off, Make a PDF smaller | PDF |
+| Save a searchable copy | A scanned PDF any reader can search |
+| Pack files into a zip | Several files into one zip |
+| Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |
+| Bring in notes from Obsidian or Notion | A vault's Markdown or a Notion export, each page a notebook |

@@ -21,7 +21,7 @@ hero:
 features:
   - icon: 📖
     title: Reading
-    details: Open PDFs, e-books, Word, slides, comics and pictures. Highlight, search, read aloud, read two books side by side.
+    details: Open any file. PDFs, e-books, Word, slides, pictures, email, archives, offline Wikipedia, recordings, spreadsheets and more, each with what you would do with it.
     link: /reading/open-files
     linkText: Reading guides
   - icon: ✍️
@@ -62,6 +62,13 @@ features:
 | Find a button I cannot see | [A tour of the screen](/get-started/tour) |
 | Open a whole folder of lectures | [Folders](/reading/folders) |
 | Make Sidepage open my PDFs | [Make Sidepage your PDF app](/data/default-app) |
+| Read Wikipedia with no internet | [Offline Wikipedia](/reading/offline-libraries) |
+| Look inside a zip, or read a saved email | [Archives and email](/reading/archives-and-email) |
+| Fill in, sign, lock or shrink a PDF | [More tools for PDFs](/reading/pdf-tools) |
+| Edit a text file and save it | [Edit and save files](/reading/edit-files) |
+| Convert a document, pack files into a zip, or lock a file | [Converting, packing and locking](/data/convert-and-lock) |
+| Crop a photo, or convert iPhone photos to JPEG | [Pictures](/reading/pictures) |
+| Ask a spreadsheet questions | [Spreadsheets, data and databases](/reading/tables-and-data) |
 | Have my book read to me | [Read aloud and voices](/reading/read-aloud) |
 | Read two documents next to each other, full screen | [Two books side by side](/reading/side-by-side) |
 | Put a passage or a picture from the book in my notes | [Quotes and clips](/notes/quotes-and-clips) |

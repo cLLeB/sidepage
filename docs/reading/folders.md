@@ -10,7 +10,7 @@ Open a folder of lectures, papers or slides once. Sidepage keeps it: open any fi
 2. Click **Open a folder**.
 3. Choose the folder and confirm.
 
-The **Files** panel opens on the left of the book, with the folder's files as a tree. Subfolders are included, and only files Sidepage can read are shown.
+The **Files** panel opens on the left of the book, with the folder's files as a tree. Subfolders are included, and every file is shown, except hidden files and the system's own clutter (Windows' and macOS's notes, an Office document's lock file, a download not finished).
 
 **On an Android phone or tablet:**
 

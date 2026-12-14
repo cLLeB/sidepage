@@ -37,6 +37,18 @@ Allow your browser (or Files app) to install apps: when Android asks, tap **Sett
 
 See [Make Sidepage your PDF app](/data/default-app).
 
+### A new kind of file shows "fetched the first time"
+
+The viewers for many kinds of file (archives, email, fonts, diagrams, data, offline libraries) and the converters are downloaded the first time you use them, then kept for use offline. Connect to the internet once, then open the file again.
+
+### A big offline library or film is slow to open
+
+In the desktop app it opens at once, read where it lies. In a web browser, a very large file can be slow; use the desktop app for files of many gigabytes.
+
+### My edits were saved as a copy, not into the file
+
+Only the desktop app can save back into the file you opened. On the web, on a phone, and for a file from an archive or an email, **Save** saves a copy. See [Edit and save files](/reading/edit-files).
+
 ### A scanned PDF cannot be searched, read aloud or studied
 
 It is pictures of pages. Click **Scanned: make it searchable** in the book's bar. See [Scanned pages and pictures](/reading/scanned-pages).
@@ -88,7 +100,8 @@ Most tools are one tap away: the bar that comes up beside selected words, **⋯ 
 
 ### The bars disappeared
 
-You are in Focus. Press <kbd>Esc</kbd>, or click **⤡** in the top right corner.
+- **A file's bar** steps aside while you read: move the pointer over the file, or tap it. To keep the bars in place, press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Bars: always show**. See [The file's bar](/get-started/tour#the-file-s-bar).
+- **Every bar is gone**: you are in Focus. Press <kbd>Esc</kbd>, or click **⤡** in the top right corner.
 
 ### Everything is dark, or tinted orange
 

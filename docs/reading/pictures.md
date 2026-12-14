@@ -1,0 +1,39 @@
+# Pictures
+
+Sidepage opens the usual pictures (JPEG, PNG, GIF, WebP, BMP, SVG, AVIF) and those from phones, cameras and design tools:
+
+- **iPhone photos** (HEIC, HEIF)
+- **Camera RAW** (DNG, CR2, CR3, NEF, ARW, ORF, RW2, RAF, PEF, SRW): the camera's own full-size preview is shown
+- **Photoshop** (PSD): the whole picture, and each layer under **Layers**
+- **TIFF**, **JPEG XL**, **Targa**, icons and Netpbm
+
+## Adjust and save
+
+Click **Adjust and save** (the sliders) in the picture's bar:
+
+- **Crop**: drag a box over the part to keep (the grid helps line it up), then click **Crop**.
+- **Mirror** and **Flip**.
+- **Light**, **Contrast** and **Colour**.
+- **Back to the original** undoes them all.
+- **Save as PNG**, **Save as JPEG** or **Save as WebP** saves a copy with your changes. The picture itself is never changed.
+- **Copy the picture** puts it on the clipboard, to paste anywhere.
+
+**Turn** (the arrow) turns the picture a quarter at a time. Your changes also go with the picture when you put it in your notes.
+
+## More you can do
+
+| Tool | What it does |
+| --- | --- |
+| **Put in my notes** | The picture, as you see it, into your notes |
+| **Read text** | The words in the picture into your notes |
+| **Remove background** | Takes the background away, on your device, and lets you keep the result as a PNG |
+| **Picture cards** | Cover the labels on a diagram; each becomes a flashcard |
+
+## Convert many pictures at once
+
+To turn a batch of pictures into JPEG or PNG (for example iPhone photos that another app cannot open), see [Convert pictures](/data/convert-and-lock#convert-many-pictures).
+
+## Related
+
+- [Scanned pages and pictures](/reading/scanned-pages)
+- [Quotes and clips from the book](/notes/quotes-and-clips)

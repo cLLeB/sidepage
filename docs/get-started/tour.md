@@ -52,6 +52,26 @@ On a phone, **Notes** and **Ask AI** are under **Write** and **More**, **Ask**, 
 Open the **Atlas**, or press <kbd>Ctrl</kbd> <kbd>K</kbd> (or tap **Go to…**, the ⌘ icon on a phone) and type a word such as "timer", "cite" or "backup". Every tool in Sidepage can be found either way. See [Every command](/reference/commands).
 :::
 
+## The file's bar
+
+Each file has a small bar of tools. So that the file has the whole space, the bar floats over it and steps aside while you read:
+
+- **On a computer**, it sits at the top of the file and fades once the pointer rests. Move the pointer over the file to bring it back.
+- **On a tablet**, it sits at the top; tap the file to show or hide it.
+- **On a phone**, it waits at the foot of the screen, just above the tabs, where a short line marks it. Tap the file to bring it back. Tools you use now and then are under **More** in the bar.
+
+It stays while you use it: while one of its menus is open, while you type in it, or while the pointer is on it. While you edit a file, the editor's own bar (**Find**, **Save**, **Done**) takes its place.
+
+To keep the bars in place instead, press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Bars: always show** (**Bars: step aside while I read** brings the floating bar back).
+
+### The ⋯ at the top of each tab
+
+Every file has **⋯** at the top of its tab: print, save a copy, share, full screen, convert, lock with a password and its checksum. See [Converting, packing and locking files](/data/convert-and-lock).
+
+### The side panel
+
+Some files have more to show beside them: an archive's files, a library's contents, a font's details, a spreadsheet's SQL box. This panel stays away until you ask for it, and takes the shape of the device: a column beside the file on a computer (drag its edge to make it wider), a drawer over the file's edge on a tablet or in a narrow panel, and a sheet rising from the bottom on a phone (drag its grip up to make it taller, or down to put it away).
+
 ## The book's bar
 
 Above the book (a PDF here):

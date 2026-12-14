@@ -1,6 +1,6 @@
 # Open books and files
 
-Sidepage opens almost any kind of book or document: PDF, EPUB and other e-books, Word, PowerPoint, OpenDocument, comics, DjVu, text, Markdown, web pages and pictures. The full list is in [File formats](/reference/formats).
+Sidepage opens any file. Books and documents (PDF, EPUB and other e-books, Word, PowerPoint, OpenDocument, comics, DjVu, text, Markdown, web pages) open with your notes beside them; so do pictures, recordings, spreadsheets, email, archives, offline libraries, fonts, diagrams, maps, 3D models, databases and many more. A file Sidepage has no viewer for still opens, showing what it is and what is in it. The full list is in [File formats](/reference/formats).
 
 ## Open a file
 
@@ -26,6 +26,10 @@ On Windows, Mac and Linux, Sidepage is offered for all the files it can read:
 If Sidepage is already open, the file opens in the same window, as a new tab.
 
 **On Android:** in your **Files** app (or in a message, an email or a browser download), tap the file, then choose **Sidepage**. Or tap **Share** and pick **Sidepage**.
+
+## Very large files
+
+In the desktop app, an offline library or a film of many gigabytes opens at once: Sidepage reads it where it is on your disk, a little at a time, and never copies it. See [Offline Wikipedia](/reading/offline-libraries) and [Recordings](/reading/recordings).
 
 ## Open a book you opened before
 

@@ -1,0 +1,63 @@
+# Recordings, MIDI and podcasts
+
+## Audio and video
+
+Sidepage plays audio (MP3, M4A, M4B, AAC, Ogg, Opus, FLAC, WAV) and video (MP4, WebM, MOV, MKV and more), with an audiobook's cover and chapters.
+
+| Control | What it does |
+| --- | --- |
+| **Back 15 s**, **On 15 s** | Skip back or ahead |
+| **1×** | Speed, up to 3× |
+| **Note at this moment** | Starts a note stamped with the time |
+| **Subtitles** (video) | Adds subtitles from a .srt or .vtt file |
+| **Write out the words** | Writes what is said into your notes, on your device |
+| **Waveform** (audio) | See the sound, and mark a stretch of it (below) |
+
+Sidepage remembers where you stopped.
+
+### Repeat, sleep and more
+
+Under **Repeat, sleep and more**:
+
+- **Go round again at the end** plays the recording over and over.
+- **A** and **B** mark a stretch; it then plays over and over, for learning a passage or a song.
+- **Sleep** stops playing after the time you choose.
+- For a video: **Float over other windows** (picture in picture), **This frame into notes**, and **Save this frame as a picture**.
+
+### Mark a stretch on the waveform
+
+Click **Waveform**, then drag across it. You can then **Play it**, **Keep as a sound file** (a WAV) or put its times **Into notes**.
+
+### Convert and cut
+
+**Convert and cut** makes another file from the recording, on your device:
+
+- Sound: **MP3**, **M4A**, **WAV** or **Ogg**.
+- Video: **MP4**, a **smaller MP4** (720p), **WebM**, an **animated GIF**, or **the sound alone** as an MP3.
+
+With **A** and **B** set, only that stretch is kept. The converter (about 30 MB) is downloaded the first time.
+
+### In the desktop app
+
+A recording opened from your computer plays straight from the disk, so even a film of many gigabytes starts at once.
+
+## MIDI
+
+A **.mid** file is played with a piano. Its notes are drawn as a **Piano roll**, a **Score** or **Falling notes**.
+
+## Sheet music
+
+A MusicXML score (**.musicxml**, **.mxl**) is shown engraved. **Play** plays it, with a cursor following the notes; set the speed in **bpm** beside it.
+
+## Podcasts
+
+1. Click **Find** in the tools, then **Podcasts**.
+2. Type a show's name in **Find a podcast by name**, then click **Find**.
+3. Click **Follow** beside the show.
+
+New episodes appear with your other feeds. Click **Listen** to play an episode in Sidepage, with chapters, speed and notes. Podcasts are found in Apple's public podcast directory; no account is needed.
+
+## Related
+
+- [Record sound and write it out](/notes/sound)
+- [Converting, packing and locking files](/data/convert-and-lock)

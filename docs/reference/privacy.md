@@ -16,9 +16,15 @@ A few features need the internet. They contact the services below **only when yo
 | **Natural voices** (first time only) | Hugging Face and jsDelivr | Nothing about you: the voice is downloaded |
 | **Write it out** and **By meaning** (first time only) | Hugging Face | Nothing about you: the model is downloaded |
 | **Read the text** in scans (first time only) | jsDelivr | Nothing about you: the reading engine is downloaded |
+| **Podcasts**, finding a show | Apple's podcast directory (itunes.apple.com) | The name you searched |
+| **Listen** to an episode, **Feeds** | The podcast's or the site's own address | A request for that feed or episode |
+| **Pictures from the web** in an email, once you choose to show them | The sites the email names | Requests for those pictures |
+| **Maps** | OpenStreetMap or OpenTopoMap | Requests for the map tiles of the place shown |
+| **draw.io** diagrams | diagrams.net (viewer.diagrams.net) | Nothing about you: the viewer is downloaded |
+| **Convert to…**, **Convert and cut**, **SQL**, PDF passwords and size, pictures from phones and Photoshop, email, fonts, diagrams, DXF, MIDI, offline libraries (first time only) | jsDelivr, unpkg | Nothing about you: the part of Sidepage that does it is downloaded, then kept |
 | **Updates** | GitHub (github.com) | A check for a newer version |
 
-Recordings you **Write out**, words you **Read** from scans, and searches **By meaning** are processed on your device: the recording, the page and your books are never sent anywhere.
+Recordings you **Write out**, words you **Read** from scans, searches **By meaning**, conversions, SQL questions, PDF passwords and every file you open are processed on your device: the file, the recording, the page and your books are never sent anywhere.
 
 ## Do not send confidential text
 

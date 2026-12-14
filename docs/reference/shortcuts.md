@@ -27,6 +27,18 @@ On a Mac, use <kbd>⌘</kbd> wherever this page says <kbd>Ctrl</kbd>.
 | <kbd>Space</kbd> | Next page (e-books and slides) |
 | <kbd>Enter</kbd> in the search box | Next match |
 
+## Files
+
+| Keys | Does |
+| --- | --- |
+| <kbd>Ctrl</kbd> <kbd>P</kbd> | Print the file in front |
+| <kbd>F5</kbd> | Present the slides from the first; <kbd>Shift</kbd> <kbd>F5</kbd> from this one |
+| <kbd>→</kbd> <kbd>Space</kbd> / <kbd>←</kbd> | Next and previous slide while presenting; <kbd>Esc</kbd> to stop |
+| <kbd>Ctrl</kbd> <kbd>S</kbd> | Save, while editing a file |
+| <kbd>Ctrl</kbd> <kbd>F</kbd> | Find and replace, while editing a file |
+| <kbd>Ctrl</kbd> <kbd>Enter</kbd> | Run the question in an SQL box |
+| <kbd>Ctrl</kbd> and the wheel | Zoom a diagram |
+
 ## Writing notes
 
 | Keys | Does |

@@ -1,0 +1,54 @@
+# Converting, packing and locking files
+
+## The file's ⋯ menu
+
+Every file has a **⋯** at the top of its tab, with what any file can have done to it:
+
+| Item | What it does |
+| --- | --- |
+| **Print** | Prints the file as its own app would (also <kbd>Ctrl</kbd> <kbd>P</kbd>) |
+| **Save a copy** | Saves the file somewhere else |
+| **Share** | Sends it to another app, an email or a chat |
+| **This file alone, full screen** | Only the file, on the whole screen |
+| **Convert to…** | Another kind of document (below) |
+| **Lock with a password** | A locked copy (below) |
+| **Checksum (SHA-256)** | A fingerprint of the file, to check it is the one you meant. Click it to copy |
+| **Show in its folder** | In the desktop app, opens the folder the file is in |
+
+## Convert a document into another kind
+
+For Word, OpenDocument, EPUB, Markdown, HTML, LaTeX, RTF, Typst, Jupyter and more, **⋯**, **Convert to…** makes a copy as:
+
+**Word**, **OpenDocument**, **E-book (EPUB)**, **Markdown**, **Web page**, **PowerPoint**, **LaTeX**, **Typst**, **Rich text** or **Plain text**.
+
+The work is done on your device by Pandoc, which is downloaded once (about 60 MB) and kept, so later conversions work offline.
+
+For recordings, see [Convert and cut](/reading/recordings#convert-and-cut). For PDFs, see [More tools for PDFs](/reading/pdf-tools).
+
+## Lock a file with a password
+
+1. Open the file's **⋯** menu and click **Lock with a password**.
+2. Type a password and click **Save locked copy**.
+
+A copy ending in **.age** is saved. It opens in Sidepage, or in any [age](https://age-encryption.org) program, with the password. **Keep the password safe: a lost password cannot be recovered.** The file you locked is left as it was.
+
+To lock a PDF so that any PDF reader asks for the password, use **Lock a PDF with a password** instead (see [More tools for PDFs](/reading/pdf-tools#passwords-and-smaller-pdfs)).
+
+## Pack files into a zip
+
+1. Click **Keep** in the tools, then **Pack files into a zip**.
+2. Pick the files (hold <kbd>Ctrl</kbd> or <kbd>Shift</kbd> to pick several).
+
+They are saved together as one zip. Two files with the same name both go in.
+
+## Convert many pictures
+
+1. Click **Keep**, then **Convert pictures to JPEG** (or **to PNG**).
+2. Pick the pictures.
+
+iPhone photos (HEIC), camera RAW, Photoshop, TIFF, PNG and the rest are converted on your device. One picture comes back as itself; several come back in a zip. A file that is not a picture is left out and named in the message. JPEG has no see-through parts, so they become white; PNG keeps them.
+
+## Related
+
+- [Edit and save files](/reading/edit-files)
+- [Back up, restore and move](/data/backup)

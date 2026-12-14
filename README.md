@@ -1,7 +1,8 @@
 # Sidepage
 
-Read on one side, think on the other. Sidepage opens a book, a document or a slide deck and puts your
-notes, drawings and mind maps right beside it.
+Read on one side, think on the other. Sidepage opens any file (a book, a document, a slide deck, a picture, an
+email, an archive, an offline Wikipedia, a recording, a spreadsheet and many more), shows it the way its own app
+does with the things you would do to it there, and puts your notes, drawings and mind maps right beside it.
 
 **[Documentation: how to do anything in Sidepage, step by step](https://clleb.github.io/sidepage/docs/)** · [Download](https://github.com/cLLeB/sidepage/releases/latest) · [Open the web app](https://clleb.github.io/sidepage/)
 
@@ -200,78 +201,77 @@ What holds it all together.
 
 ## What it does
 
-- Opens PDF, EPUB, MOBI, AZW/AZW3, FB2, DJVU, CBZ, CBR, CB7, CBT, DOCX, DOC, RTF, ODT, PPTX, PPT, TXT, Markdown, HTML
-  and pictures, and beyond books: spreadsheets (SheetJS), 3D and CAD models (Online 3D Viewer), KiCad schematics and
-  boards (KiCanvas), Gerber files (tracespace), LaTeX (LaTeX.js), sheet music (OpenSheetMusicDisplay), molecules and
-  proteins (3Dmol.js), Jupyter notebooks, source code (highlight.js), audiobooks and videos (music-metadata for their
-  chapters), and map files: GPX, KML/KMZ, TCX, GeoJSON and TopoJSON on a street or terrain map with each route's
-  length, climb, time and height (togeojson, topojson-client, Leaflet, OpenStreetMap, OpenTopoMap). A file with no
-  ending in its name, as phones hand them over, is recognised by its contents.
-- Any file at all opens. Offline libraries (ZIM: all of Wikipedia, Wiktionary, Gutenberg and the rest of the Kiwix
-  library) read straight from the file, searched by title, with their own look; archives (zip, 7z, RAR, tar, ISO and
-  more) opened like a folder, password and all, any file inside opening in Sidepage (libarchive.js); email as a mail
-  app shows it, inline pictures, attachments and whole mailboxes, with pictures from the web held back until asked
-  (postal-mime, msgreader); fonts as a font book shows them (opentype.js); iPhone, camera RAW, Photoshop (with its
-  layers), TIFF, JPEG XL and Targa pictures (libheif-js, ag-psd, UTIF.js, jSquash, tga-js); Parquet and JSON lines as
-  tables. Anything else shows what it is and what is in it, as text or bytes, with its SHA-256 checksum.
-- Diagrams and drawings as their own apps show them: draw.io (with its pages and layers), Excalidraw (and carried on in
-  Sidepage's canvas), Mermaid and Graphviz files, saved as PNG or SVG; CAD drawings (DXF) with their layers (dxf-viewer);
-  MIDI played with a piano and drawn as a piano roll, a score or falling notes (html-midi-player); SQLite databases to
-  browse, sort, filter, query and change (sql.js); contact cards as an address book, calendars as an agenda and a month,
-  subtitles as a transcript to search, shift in time and save, and reference lists in any citation style.
-- What each kind of file is for, there in Sidepage: slides presented on the whole screen (F5); text, Markdown and code
-  edited and saved, with find and replace; pictures mirrored, flipped, lightened, saved as PNG, JPEG or WebP and copied;
-  audio and video repeated, looped from A to B, stopped by a sleep timer, floated over other windows, a frame taken into
-  notes; documents zoomed, their headings listed, found in, counted and saved as Markdown; spreadsheets saved as Excel,
-  OpenDocument or CSV; tables sorted and filtered; 3D models with their edges; archives extracted whole and peeked into;
-  email replied to and forwarded in the device's mail app, attachments saved, the message seen as it was sent. And for
-  every file, at the top of its tab: print (Ctrl+P), save a copy, share, full screen and its checksum.
-- PDFs as a PDF program handles them, from EmbedPDF's own tools, now in Sidepage's menus: fill in a form, sign, add
-  text or a picture, black out (redaction), measure a drawing, arrange pages (move, turn, copy, delete, add blank ones),
-  add the pages of another PDF; and, with pdf-lib, join several PDFs into one and split one into a PDF for each page.
-- Any document converted into another, on the device, by Pandoc's own WebAssembly build: Word, OpenDocument, EPUB,
-  Markdown, HTML, LaTeX, Typst, RTF and more in, and Word, OpenDocument, EPUB, Markdown, web page, PowerPoint, LaTeX,
-  Typst, RTF or plain text out (the file's ⋯ menu, **Convert to…**). Pandoc (about 60 MB) is fetched once and kept.
-- Sheet music played, a cursor following the notes at the score's tempo or yours; molecules spun and saved as pictures.
-- Podcasts: found by name in Apple's open directory, followed as feeds, and listened to in Sidepage with chapters,
-  speed, notes at a moment, the sleep timer and A to B repeat.
-- A recording's waveform (wavesurfer.js): drag across it to mark a stretch, then hear it, keep it as a sound file, or
-  note it with its times.
-- Notes brought in from Obsidian (a vault's Markdown files) and Notion (its export zip): each page a notebook, their
-  [[links]] kept as links between notes, nothing already written overwritten.
-- Any file locked with a password, as an .age file that any age program opens (typage); .age files open in Sidepage
-  with their password, nothing unlocked kept.
-- Jupyter notebooks run as in Jupyter, on the device: one cell or all of them, in one Python shared by every cell
-  (Pyodide), R or JavaScript; saved as a script or Markdown. LaTeX edited and typeset again; maps with where you are,
-  distances measured by tapping, and routes saved as GPX or GeoJSON; Gerber boards zoomed and saved as SVG; comics as
-  two pages side by side or right to left; offline libraries with bookmarks.
-- Pictures cropped as a photo app crops them, a box with a rule-of-thirds grid; spreadsheet cells typed into and
-  saved as Excel, OpenDocument or CSV.
-- On a computer, files are read where they lie: an offline library of any size a stretch at a time, films and
-  recordings streamed (the app may stream only the files you opened), and text, code, LaTeX and spreadsheets saved
-  back into the file they were opened from, never over a file of the same name from an archive or an email. The ⋯ menu
-  shows such a file in its folder.
-- Recordings converted and cut on the device by FFmpeg: MP3, M4A, WAV or Ogg; MP4, a smaller MP4, WebM or an
-  animated GIF; the sound alone of a video; only the stretch from A to B. DjVu books with a page to go to, zoom, a page
-  or its words into notes, and the whole book saved as a PDF.
-- The file first: a file's bar of tools no longer takes a strip above it but floats over it as a small pill, icons
-  only, and steps aside while you read. On a computer it sits at the top and comes back when the pointer moves; on a
-  tablet a tap on the file shows or hides it; on a phone it waits at the foot, under the thumb and above the tabs,
-  marked by a short line. It stays while you use it (a menu open, a field in it, an edit under way). **Bars: always
-  show** in Go to anything keeps the bars as they were.
-- On a phone, each bar of tools keeps what is used most and gathers the rest under one More, which rises as a sheet;
-  a bar that still scrolls sideways fades where more tools wait.
-- PDFs locked with a password (AES-256) or unlocked, and made smaller without taking anything out (QPDF); many files
-  packed into one zip; many pictures (iPhone HEIC, camera RAW, Photoshop, TIFF and more) converted to JPEG or PNG at
-  once; Markdown edited beside its live preview (in its place on a phone); and folders list every file, but for the
-  system's own clutter.
-- Questions in SQL over any table, answered on the device in milliseconds: a CSV, a spreadsheet's sheet, Parquet or
-  JSON lines (DuckDB-Wasm). The answer goes into your notes or out as a CSV.
-- A searchable copy of a scanned PDF: each page's words, read on the device (Tesseract.js), laid invisibly under the page
-  in the very place they are printed (pdf-lib), so any PDF reader can search and select them.
-- A second surface for every viewer (the files in an archive, a library's contents, a font's details, the SQL box) that
-  stays away until asked for and takes the device's shape: a column beside the file on a computer with room, a drawer
-  over the file's edge on a tablet or in a narrow panel, a sheet from the bottom on a phone.
+### Every kind of file
+
+Any file opens, shown the way its own app shows it:
+
+- **Books and documents:** PDF, EPUB, MOBI, AZW/AZW3, FB2, DjVu, comics (CBZ, CBR, CB7, CBT), Word (DOCX, DOC), RTF,
+  ODT, PowerPoint (PPTX, PPT), text, Markdown and web pages. A file with no ending in its name, as phones hand them
+  over, is recognised by its contents.
+- **Offline libraries:** ZIM files (all of Wikipedia, Wiktionary, Gutenberg and the rest of the Kiwix library), read
+  straight from the file, searched by title, with bookmarks and their own look.
+- **Archives:** zip, 7z, RAR, tar, ISO and more, opened like a folder, password and all, any file inside opening in
+  Sidepage (libarchive.js).
+- **Email:** .eml, Outlook .msg and .mbox as a mail app shows them, inline pictures and attachments, pictures from the
+  web held back until asked (postal-mime, msgreader).
+- **Pictures:** the usual kinds, and iPhone HEIC, camera RAW, Photoshop (with its layers), TIFF, JPEG XL and Targa
+  (libheif-js, ag-psd, UTIF.js, jSquash, tga-js).
+- **Recordings and music:** audio and video with chapters (music-metadata); MIDI played and drawn as a piano roll, a
+  score or falling notes (html-midi-player); sheet music engraved and played with a cursor following
+  (OpenSheetMusicDisplay).
+- **Data:** spreadsheets (SheetJS), Parquet and JSON lines, and SQLite databases (sql.js).
+- **Drawings and models:** draw.io, Excalidraw, Mermaid and Graphviz diagrams; CAD drawings (DXF) with their layers
+  (dxf-viewer); 3D and CAD models (Online 3D Viewer); KiCad (KiCanvas) and Gerber (tracespace); molecules (3Dmol.js);
+  maps (GPX, KML/KMZ, TCX, GeoJSON, TopoJSON on Leaflet).
+- **And more:** fonts as a font book (opentype.js), contacts as an address book, calendars as an agenda and a month,
+  subtitles as a transcript, reference lists in any citation style (citation-js), Jupyter notebooks, LaTeX
+  (LaTeX.js), source code (highlight.js), and files locked with a password (.age, typage). Anything else shows what it
+  is and what is in it, as text or bytes, with its SHA-256 checksum.
+
+### What you can do with each
+
+- **Slides** presented on the whole screen (F5). **Text, Markdown, code and LaTeX** edited with find and replace,
+  Markdown beside its live preview. **Jupyter notebooks** run as in Jupyter, every cell sharing one Python (Pyodide).
+- **Pictures** cropped, mirrored, flipped, lightened, saved as PNG, JPEG or WebP and copied.
+- **Recordings** looped from A to B, stopped by a sleep timer, floated over other windows, a frame or a stretch of the
+  waveform kept (wavesurfer.js), and converted or cut to MP3, M4A, WAV, Ogg, MP4, WebM or a GIF by FFmpeg
+  (ffmpeg.wasm). **Podcasts** found by name, followed and listened to in Sidepage.
+- **Spreadsheets** edited cell by cell and saved as Excel, OpenDocument or CSV; **any table** asked questions in SQL,
+  answered on the device in milliseconds (DuckDB-Wasm), sorted and filtered.
+- **Documents** zoomed, outlined, searched, counted and saved as Markdown. **Archives** extracted whole and peeked
+  into. **Email** replied to and forwarded in the device's mail app, attachments saved. **Maps** measured and saved as
+  GPX or GeoJSON. **DjVu** books saved as PDF. **Comics** two pages side by side or right to left. **3D models** with
+  their edges.
+- **Every file**, from the ⋯ at the top of its tab: print (Ctrl+P), save a copy, share, full screen, convert, lock
+  with a password, and its checksum.
+
+### PDFs
+
+Highlight, draw, clip, read aloud and study; and, as a PDF program does: fill in a form, sign, add text or a
+picture, black out (redaction), measure, arrange pages and add another PDF's pages (EmbedPDF); join several PDFs and
+split one into pages (pdf-lib); lock with a password, unlock, and make smaller without taking anything out (QPDF);
+and a searchable copy of a scanned PDF, its words read on the device and laid invisibly under each page (Tesseract.js,
+pdf-lib).
+
+### Converting, packing and locking
+
+Any document converted into another on the device by Pandoc's own WebAssembly build (Word, OpenDocument, EPUB,
+Markdown, HTML, LaTeX, Typst, RTF, PowerPoint, plain text). Many files packed into one zip; many pictures converted to
+JPEG or PNG at once; any file locked with a password as an .age file; notes brought in from Obsidian and Notion.
+
+### On every device
+
+- **The file first:** a file's bar floats over it as a small pill and steps aside while you read: at the top on a
+  computer, shown and hidden with a tap on a tablet, at the foot above the tabs on a phone, where tools used now and
+  then wait under More. **Bars: always show** keeps them in place.
+- **A second surface** for each viewer (an archive's files, a library's contents, a font's details, the SQL box): a
+  column beside the file on a computer, a drawer over its edge on a tablet, a sheet from the bottom on a phone.
+- **On a computer,** files are read where they lie: an offline library of any size a stretch at a time, films
+  streamed from the disk, and Save writes changes back into the file you opened (never over a file of the same name
+  from an archive or an email). Folders list every file but the system's clutter.
+
+### And everything else
+
 - Every tool one tap away, without crowding the page: each is filed under one of six words (Read, Write, Study, Find,
   Ask, Keep), on a rail down a computer's edge, a dock that tucks itself away on a tablet, or tabs under the thumb on a
   phone. A tool's drawer puts the tools for the file in front first; the Atlas shows all of them at once, new ones marked;
@@ -517,7 +517,10 @@ every sample format opens (it reads the samples from the dev server, so keep `np
 
 ## Not there yet
 
-CHM. Old `.doc` and `.ppt` files open as static pages: unusual layouts, charts and effects may be simplified.
+CHM help files, Apple Pages and Keynote documents, and camera RAW beyond the camera's own preview open only
+as what they are (the catch-all viewer). Old `.doc` and `.ppt` files open as static pages: unusual layouts, charts
+and effects may be simplified. Saving changes back into the file you opened works in the desktop app; on the web and
+on phones, changes are saved as a copy.
 
 ## Licence
 

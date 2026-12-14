@@ -41,3 +41,36 @@ For a paper book, a handout or a board:
 3. Click **Every word of the page**, or **Only what I highlighted** to keep just the passages you ran a highlighter over (yellow, green, pink, orange or blue), each as a quote.
 
 The words are read on your device. Take the photo straight on and in good light.
+
+## Fill in, sign and change a PDF
+
+These are under **Write** and **Keep** in the tools, and in the viewer's own bar (the mode menu, **View** ⌄):
+
+| Tool | Where | What it does |
+| --- | --- | --- |
+| **Fill in a form** | **Write** | Type into the PDF's own fields and tick its boxes, then save it filled in |
+| **Sign** | **Write** | Draw, type or upload your signature, then place it on the page |
+| **Add text to the page** | **Write** | Type anywhere on a page |
+| **Add a picture to the page** | **Write** | A photo, a logo or a stamp, placed and sized |
+| **Black out** | **Keep** | Cover words or areas for good before you share the PDF (redaction) |
+| **Measure** | **Read** | Distances, perimeters and areas on a drawing, to its scale |
+| **Arrange pages** | **Keep** | Move, turn, copy, take out or delete pages, and add blank ones |
+| **Add pages from another PDF** | **Keep** | Puts another PDF's pages into this one |
+| **Split into pages** | **Keep** | One PDF for every page, saved together in a zip |
+| **Join PDFs into one** | **Keep** | Pick several PDFs: their pages one after another, in one PDF |
+
+Save the changed PDF with **Save a copy with my marks** (**⋯ Tools**).
+
+## Passwords and smaller PDFs
+
+Under **Keep**:
+
+- **Lock a PDF with a password**: type a password; a copy is saved that asks for it before it opens, in any PDF reader (AES-256). Keep it safe: it cannot be recovered.
+- **Take a PDF's password off**: type the password it has now; a copy is saved that opens without one.
+- **Make a PDF smaller**: a copy packed more tightly, with nothing taken out. A PDF already packed tightly says so rather than saving a copy no smaller.
+
+These are done on your device by QPDF, downloaded the first time (about 1.3 MB).
+
+## A searchable copy of a scanned PDF
+
+**Keep**, **Save a searchable copy** reads the words of each scanned page on your device and lays them, invisible, under the page in the very place they are printed. The copy can then be searched, selected and copied in any PDF reader. Pages that already have text are left as they are.
