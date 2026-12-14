@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AArrowDown, AArrowUp, ArrowLeft, Bookmark, ArrowRight, Code2, Dices, Download, Forward, Reply, ReplyAll, RotateCw, Copy, Eye, File as FileIcon, FileArchive, FileText, Folder, FolderOpen, Hash, House, Image as ImageIcon, Layers, ListTree, Lock, Mail, Paperclip, Search, SquareArrowOutUpRight, StickyNote, Type } from 'lucide-react'
 import { Tool } from '../ui'
-import { Aside, WithAside, useAsideOpen, useSurface } from './Aside'
+import { Aside, Spill, WithAside, useAsideOpen, useSurface } from './Aside'
 import { addon, addonProblem, fromNpm } from '../lib/addons'
 import { SqlPane } from './SqlPane'
 import { baseName, extensionOf, openOutside, saveFileAs, sendClip, sendQuote, tellPlace } from '../lib/platform'
@@ -206,9 +206,11 @@ export function ZimView({ file }: { file: File }) {
       <Tool quiet icon={ArrowRight} label="Forward" disabled={history.at >= history.list.length - 1} onClick={() => setHistory(h => ({ ...h, at: Math.min(h.list.length - 1, h.at + 1) }))} />
       <Tool quiet icon={House} label="Front page" onClick={() => void zim.current?.front().then(found => { if (found) go(pathOf(found)) })} />
       {!phone && finder}
-      <Tool quiet icon={Dices} label="A page at random" onClick={wander} />
-      <Tool quiet icon={AArrowDown} label="Smaller words" onClick={() => size(-1)} />
-      <Tool quiet icon={AArrowUp} label="Larger words" onClick={() => size(1)} />
+      <Spill>
+        <Tool quiet icon={Dices} label="A page at random" onClick={wander} />
+        <Tool quiet icon={AArrowDown} label="Smaller words" onClick={() => size(-1)} />
+        <Tool quiet icon={AArrowUp} label="Larger words" onClick={() => size(1)} />
+      </Spill>
       <Tool quiet icon={Bookmark} label={marked ? 'Remove bookmark' : 'Bookmark this page'} on={marked} onClick={toggleMark} />
       <Tool quiet icon={StickyNote} label="Put in notes" hint="Put the words you picked (or this page's title) into your notes" onClick={toNotes} />
       <Tool quiet icon={ListTree} label="Contents" on={open} onClick={() => setOpen(!open)} />
@@ -718,8 +720,10 @@ export function PictureView({ file }: { file: File }) {
       <span className="file-facts"><ImageIcon size={15} /><b>{baseName(file.name)}</b><span>{facts[0]?.[1]}</span></span>
       <span className="grow" />
       <Tool quiet icon={Eye} label={fit ? 'Actual size' : 'Fit to the window'} onClick={() => setFit(!fit)} />
-      <Tool quiet icon={RotateCw} label="Turn" hint="Turn the picture a quarter" onClick={() => setTurn((turn + 90) % 360)} />
-      <Tool quiet icon={Copy} label="Copy" hint="Copy the picture, to paste anywhere" onClick={() => void copyPicture()} />
+      <Spill>
+        <Tool quiet icon={RotateCw} label="Turn" hint="Turn the picture a quarter" onClick={() => setTurn((turn + 90) % 360)} />
+        <Tool quiet icon={Copy} label="Copy" hint="Copy the picture, to paste anywhere" onClick={() => void copyPicture()} />
+      </Spill>
       <Tool quiet icon={StickyNote} label="Picture into notes" onClick={() => void toNotes()} />
       <Tool quiet icon={Download} label="Save as PNG" onClick={() => void savePng()} />
       <Tool quiet icon={layers.length ? Layers : ListTree} label={layers.length ? 'Layers' : 'Details'} on={open} onClick={() => setOpen(!open)} />

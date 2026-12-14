@@ -7,7 +7,7 @@ Every kind of file Sidepage opens, and what you can do with each.
 | PDF | `.pdf` | Everything: highlights, drawing on the page, clips, picture cards, page map, two pages, page turning, read aloud, search. Scanned PDFs can be made searchable, in Sidepage or as a copy for any reader (**Keep → Save a searchable copy**) |
 | E-books | `.epub`, `.mobi`, `.azw`, `.azw3`, `.kf8`, `.fb2`, `.fbz` | Text size and typeface, highlights, search, read aloud, page turning. Kindle books with DRM (bought from Amazon) cannot be opened |
 | Comics | `.cbz`, `.cbr`, `.cb7`, `.cbt` | Page by page, or (in **Tools**) two pages side by side and right to left for manga |
-| DjVu | `.djvu`, `.djv` | Scanned books; a **Dark pages** switch for reading at night |
+| DjVu | `.djvu`, `.djv` | Scanned books; a **Dark pages** switch for reading at night. Type a page number to go there; zoom; in **Tools**, this page or its words into notes, and **Save the book as a PDF** |
 | Word | `.docx`, `.doc` | Highlights, quotes, look up, translate. The look of complex layouts may differ a little from Word |
 | OpenDocument and RTF | `.odt`, `.rtf` | As Word |
 | Slides | `.pptx`, `.ppt`, `.pps` | Slide by slide, with page turning |
@@ -23,8 +23,8 @@ Every kind of file Sidepage opens, and what you can do with each.
 | Jupyter notebooks | `.ipynb` | Text, code and results (tables, pictures, plots). **Run all**, or ▶ on one cell, runs Python (or R, JavaScript) on your device, every cell sharing what the others made. **Save as** a script or Markdown |
 | Sheet music | `.musicxml`, `.mxl` | The score, larger or smaller |
 | Molecules and proteins | `.pdb`, `.cif`, `.mol`, `.mol2`, `.sdf`, `.xyz`, `.pqr`, `.gro`, `.cube` | Ribbons, sticks or spheres; turn and zoom. **Picture into notes** |
-| Audiobooks, lectures, podcasts | `.mp3`, `.m4a`, `.m4b`, `.aac`, `.ogg`, `.opus`, `.flac`, `.wav` | Cover and chapters, speed up to 3×, 15 s back and on. Sidepage remembers where you stopped. **Note at this moment** starts a note stamped with the time; **Write out the words** writes what is said into your notes, on your device |
-| Videos | `.mp4`, `.m4v`, `.webm`, `.mov`, `.mkv`, `.ogv` | As audio, plus **Subtitles** from a `.srt` or `.vtt` file |
+| Audiobooks, lectures, podcasts | `.mp3`, `.m4a`, `.m4b`, `.aac`, `.ogg`, `.opus`, `.flac`, `.wav` | Cover and chapters, speed up to 3×, 15 s back and on. Sidepage remembers where you stopped. **Note at this moment** starts a note stamped with the time; **Write out the words** writes what is said into your notes, on your device. **Convert and cut** makes an MP3, M4A, WAV or Ogg, or only the stretch from A to B |
+| Videos | `.mp4`, `.m4v`, `.webm`, `.mov`, `.mkv`, `.ogv` | As audio, plus **Subtitles** from a `.srt` or `.vtt` file. **Convert and cut**: MP4, a smaller MP4, WebM, an animated GIF, or the sound alone |
 | Source code | `.py`, `.c`, `.h`, `.cpp`, `.ino`, `.java`, `.js`, `.ts`, `.rs`, `.go`, `.m`, `.r`, `.v`, `.vhd`, `.sh`, `.json`, `.yaml`, `.toml` and about 50 more | Shown with its syntax in colour; search and Ask AI read it |
 | Offline libraries | `.zim` | Wikipedia, Wiktionary, Gutenberg, Stack Exchange and the rest of the [Kiwix library](https://library.kiwix.org), read with no internet. Search by title, a page at random, links stay inside the library, **Contents** lists the page's headings. Even a 100 GB file opens at once: nothing is copied |
 | Archives | `.zip`, `.7z`, `.rar`, `.tar`, `.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, `.iso`, `.cab`, `.jar`, `.apk`, `.deb`, `.rpm` and more | Opened like a folder: go into folders, find a file by name, open any file inside in Sidepage or save a copy. Archives locked with a password ask for it |

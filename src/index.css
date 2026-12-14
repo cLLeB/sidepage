@@ -2424,3 +2424,15 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .crop-layer { overflow: hidden; }
 .crop-actions { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; display: flex; gap: 6px; }
 .sheet-host.editing { outline: none; } .sheet-host.editing td { cursor: text; } .sheet-host.editing td:focus-within, .sheet-host.editing td:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.page-jump input { width: 52px; padding: 3px 5px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; text-align: right; }
+
+/* A bar of tools that scrolls sideways fades where more tools wait (lib/barEdges.ts). */
+:is(.viewer-bar, .note-bar, .page-bar)[data-more-right='true'] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+:is(.viewer-bar, .note-bar, .page-bar)[data-more-left='true'] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+:is(.viewer-bar, .note-bar, .page-bar)[data-more-left='true'][data-more-right='true'] { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+:is(.viewer-bar, .note-bar, .page-bar):has(.menu) { -webkit-mask-image: none; mask-image: none; }
+/* Tools gathered under More on a phone (viewers/Aside.tsx, Spill) are listed with their names. */
+.spill { display: grid; gap: 2px; min-width: 220px; }
+.spill > .tool, .spill > .menu-anchor > .tool, .spill > label { width: 100%; justify-content: flex-start; gap: 12px; padding: 10px 12px; }
+.spill .tool-label { display: inline !important; }
+.spill > select, .spill > label { margin: 4px 8px; }

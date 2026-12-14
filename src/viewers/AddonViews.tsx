@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, WrapText, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
+import { ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, WrapText, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Menu, Tool } from '../ui'
-import { Aside, WithAside, useAsideOpen } from './Aside'
+import { Aside, Spill, WithAside, useAsideOpen } from './Aside'
 import { SqlPane } from './SqlPane'
 import { Editor } from './Editor'
+import { SOUND_JOBS, VIDEO_JOBS, type Job } from '../lib/media'
 import MarkdownBody from './MarkdownBody'
 import { addon, addonProblem, addonScript, fromNpm } from '../lib/addons'
 import { keepWords } from '../lib/library'
@@ -538,6 +539,17 @@ export function MediaView({ file }: { file: File }) {
   const frameToNotes = () => { const c = frame(); if (c) sendClip({ image: c.toDataURL('image/jpeg', 0.9), source: `${title} · ${clock(player.current?.currentTime ?? 0)}`, book: file.name, place: '' }) }
   const saveFrame = () => { const c = frame(); if (c) c.toBlob(b => { if (b) void b.arrayBuffer().then(bytes => saveFileAs(`${title} ${clock(player.current?.currentTime ?? 0).replace(/:/g, '.')}.png`, new Uint8Array(bytes))) }, 'image/png') }
   const now = () => player.current?.currentTime ?? 0
+  const convertTo = async (job: Job) => {
+    try {
+      const disk = await import('../lib/disk')
+      const size = disk.sizeOnDisk(file)
+      if (size > 1.5 * 1024 ** 3) { setBusy('This recording is too large to convert here.'); return }
+      const source = disk.onDisk(file) ? new Blob([await disk.sourceOf(file).read(0, size) as BlobPart]) : file
+      const { convert } = await import('../lib/media')
+      await convert(source, file.name, job, ab.a !== undefined && ab.b !== undefined ? { from: ab.a, to: ab.b } : {}, setBusy)
+      setBusy('Saved.'); setTimeout(() => setBusy(''), 3000)
+    } catch (error) { setBusy(addonProblem(error)) }
+  }
   // The sound as a waveform (wavesurfer.js, BSD-3-Clause), following the player: drag across it to mark a stretch,
   // then keep that stretch as a sound file of its own or note it with its times. Kept to files a device can hold
   // whole, as the waveform is drawn from the whole sound.
@@ -581,9 +593,18 @@ export function MediaView({ file }: { file: File }) {
         {[0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3].map(s => <option key={s} value={s}>{s}×</option>)}
       </select>
       <Tool quiet icon={StickyNote} label="Note at this moment" hint="Start a note stamped with this moment" onClick={noteHere} />
-      {video && <Tool quiet icon={Captions} label="Subtitles" hint="Add subtitles from a .srt or .vtt file" onClick={() => void addSubtitles()} />}
-      <Tool quiet icon={FileText} label="Write out the words" hint="Write out what is said, on this device, into your notes" onClick={() => void writeOut()} />
-      {!video && (file.size || Infinity) < 60 * 1048576 && <Tool quiet icon={AudioWaveform} label="Waveform" hint="See the sound, and mark a stretch of it to keep" on={wave} onClick={() => setWave(!wave)} />}
+      <Spill>
+        {video && <Tool quiet icon={Captions} label="Subtitles" hint="Add subtitles from a .srt or .vtt file" onClick={() => void addSubtitles()} />}
+        <Tool quiet icon={FileText} label="Write out the words" hint="Write out what is said, on this device, into your notes" onClick={() => void writeOut()} />
+        {!video && (file.size || Infinity) < 60 * 1048576 && <Tool quiet icon={AudioWaveform} label="Waveform" hint="See the sound, and mark a stretch of it to keep" on={wave} onClick={() => setWave(!wave)} />}
+      </Spill>
+      <Menu icon={ArrowRightLeft} label="Convert and cut" hint="Another format, the sound alone, smaller, a GIF, or only the stretch from A to B" quiet>
+        <div className="picture-menu">
+          <p className="menu-note">{ab.a !== undefined && ab.b !== undefined ? `Only ${clock(ab.a)} to ${clock(ab.b)} (A to B)` : 'The whole recording. Set A and B (in Repeat) to cut a stretch.'}</p>
+          {(video ? VIDEO_JOBS : SOUND_JOBS).map(job => <button key={job.id} onClick={() => void convertTo(job)}><Download size={16} />{job.name}</button>)}
+          <p className="menu-note">Made on this device by FFmpeg, fetched once (about 30 MB).</p>
+        </div>
+      </Menu>
       <Menu icon={Repeat} label="Repeat, sleep and more" quiet on={loop || ab.a !== undefined || !!sleep}>
         <div className="picture-menu">
           <button className="stay" onClick={() => setLoop(!loop)}><Repeat size={16} />{loop ? 'Stop going round' : 'Go round again at the end'}</button>

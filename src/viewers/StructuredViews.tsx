@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDays, Copy, Download, Eye, EyeOff, Layers, ListTree, Mail, Maximize, Minus, Music, PenLine, Phone, Play, Plus, Quote, Square, StickyNote, Table2, TimerReset, Users } from 'lucide-react'
 import { Tool } from '../ui'
-import { Aside, WithAside, useAsideOpen } from './Aside'
+import { Aside, Spill, WithAside, useAsideOpen } from './Aside'
 import { Frame, sizeOf } from './MoreViews'
 import { SortableTable } from './SqlPane'
 import { addon, addonProblem, addonScript, fromNpm } from '../lib/addons'
@@ -490,10 +490,12 @@ export function SubtitleView({ file }: { file: File }) {
     <Frame state={cues.length ? '' : 'Reading the subtitles…'} bar={<>
       <span className="file-facts"><Quote size={15} /><b>{baseName(file.name)}</b><span>{cues.length} lines{cues.length ? ` · ${short(cues[cues.length - 1].end)}` : ''}</span></span>
       <span className="grow" />
+      <Spill>
       <label className="sub-shift" title="Move every line earlier or later, for a video they run ahead of or behind"><TimerReset size={15} /><input type="number" step={0.1} value={shift} onChange={e => setShift(+e.target.value)} aria-label="Shift in seconds" /> s</label>
       <Tool quiet icon={StickyNote} label="Into notes" hint="The words, without times, into your notes" onClick={() => sendQuote({ text: shown.map(c => c.text.replace(/\n/g, ' ')).join(' '), source: baseName(file.name) })} />
       <span className="menu-anchor"><select className="sub-save" value="" aria-label="Save as" onChange={e => { if (e.target.value) save(e.target.value as 'srt'); e.target.value = '' }}>
         <option value="">Save as…</option><option value="srt">SubRip (.srt)</option><option value="vtt">WebVTT (.vtt)</option><option value="txt">Plain text</option></select></span>
+      </Spill>
     </>}>
       <div className="subs">
         <input className="aside-search subs-search" placeholder="Search what is said" value={query} onChange={e => setQuery(e.target.value)} />

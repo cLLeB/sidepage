@@ -59,6 +59,7 @@ Every kind of file Sidepage reads, each by the project that knows it best.
 | Files locked with a password (.age) | [typage](https://github.com/FiloSottile/typage), the [age](https://age-encryption.org) format's own TypeScript version | BSD-3-Clause |
 | Waveforms of recordings | [wavesurfer.js](https://github.com/katspaugh/wavesurfer.js) | BSD-3-Clause |
 | Finding podcasts | [Apple's podcast directory search](https://performance-partners.apple.com/search-api) (online service, no account) | |
+| Converting and cutting recordings | [FFmpeg](https://ffmpeg.org) through [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) | MIT, its core GPL-2.0-or-later |
 | Page turning | [StPageFlip](https://github.com/Nodlik/StPageFlip) | MIT |
 
 ### Reading aids and voices
@@ -249,6 +250,11 @@ What holds it all together.
   recordings streamed (the app may stream only the files you opened), and text, code, LaTeX and spreadsheets saved
   back into the file they were opened from, never over a file of the same name from an archive or an email. The ⋯ menu
   shows such a file in its folder.
+- Recordings converted and cut on the device by FFmpeg: MP3, M4A, WAV or Ogg; MP4, a smaller MP4, WebM or an
+  animated GIF; the sound alone of a video; only the stretch from A to B. DjVu books with a page to go to, zoom, a page
+  or its words into notes, and the whole book saved as a PDF.
+- On a phone, each bar of tools keeps what is used most and gathers the rest under one More, which rises as a sheet;
+  a bar that still scrolls sideways fades where more tools wait.
 - Questions in SQL over any table, answered on the device in milliseconds: a CSV, a spreadsheet's sheet, Parquet or
   JSON lines (DuckDB-Wasm). The answer goes into your notes or out as a CSV.
 - A searchable copy of a scanned PDF: each page's words, read on the device (Tesseract.js), laid invisibly under the page

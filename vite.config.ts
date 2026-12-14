@@ -68,5 +68,7 @@ export default defineConfig({
       '@milkdown/crepe', '@milkdown/kit/utils', '@milkdown/kit/core', '@milkdown/kit/prose/state', '@milkdown/kit/component/image-block',
       'idb-keyval', 'dockview-react', 'rtf.js', 'odf-kit/odt/to-html', 'dompurify', 'libarchive.js', '@file-viewer/doc', '@extend-ai/react-pptx', 'react-error-boundary', 'force-graph', 'ts-fsrs', 'lucide-react',
     ],
+    // ffmpeg.wasm starts its own worker, which a pre-bundle would break.
+    exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
   },
 })

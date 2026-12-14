@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
 import FlipBook from './FlipBook'
-import { BookOpen, Moon } from 'lucide-react'
-import { Tool } from '../ui'
-import { prefersFlip, rememberFlip } from '../lib/platform'
+import { BookOpen, Download, Ellipsis, FileText, ImagePlus, Moon, ZoomIn, ZoomOut } from 'lucide-react'
+import { Menu, Tool } from '../ui'
+import { baseName, prefersFlip, rememberFlip, saveFileAs, sendClip, sendQuote } from '../lib/platform'
 import { useTheme } from '../lib/theme'
 
 type Size = { width: number; height: number }
@@ -124,14 +124,55 @@ export default function DjvuView({ file }: { file: File }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flipping, sizes])
 
+  // What a DjVu reader offers besides reading: go to a page, larger or smaller, the page as a picture or its words in
+  // the notes, and the whole book made into a PDF that any device opens.
+  const [zoom, setZoom] = useState(1)
+  const [busy, setBusy] = useState('')
+  const pageCanvas = async (n: number) => toCanvas(await worker.current!.doc.getPage(n).getImageData().run())
+  const goToPage = (n: number) => { const to = Math.max(1, Math.min(sizes?.length ?? 1, n)); setPage(to); list.current?.querySelector(`[data-page="${to}"]`)?.scrollIntoView({ block: 'start' }) }
+  const pageToNotes = async () => sendClip({ image: (await pageCanvas(page)).toDataURL('image/jpeg', 0.88), source: `${baseName(file.name)}, p. ${page}`, book: file.name, place: `page=${page}` })
+  const pageWords = async () => {
+    setBusy('Reading the words on this page…')
+    try { const { readText } = await import('../lib/ocr'); const text = await readText(await pageCanvas(page)); sendQuote({ text, source: `${baseName(file.name)}, p. ${page}`, book: file.name, place: `page=${page}` }); setBusy('') }
+    catch { setBusy('The text reader could not be fetched. It needs the internet the first time.') }
+  }
+  const asPdf = async () => {
+    if (!sizes) return
+    const { PDFDocument } = await import('pdf-lib')
+    const out = await PDFDocument.create()
+    for (let n = 1; n <= sizes.length; n++) {
+      setBusy(`Making the PDF… page ${n} of ${sizes.length}`)
+      const canvas = await pageCanvas(n)
+      const jpeg = await out.embedJpg(await (await new Promise<Blob>(resolve => canvas.toBlob(b => resolve(b!), 'image/jpeg', 0.85))).arrayBuffer())
+      // Pages keep their printed size: DjVu pages are scanned at about 300 dots an inch.
+      const w = canvas.width * 72 / 300, h = canvas.height * 72 / 300
+      out.addPage([w, h]).drawImage(jpeg, { x: 0, y: 0, width: w, height: h })
+    }
+    await saveFileAs(`${baseName(file.name)}.pdf`, await out.save())
+    setBusy('')
+  }
+  useEffect(() => { if (list.current) (list.current.style as unknown as { zoom: string }).zoom = String(zoom) }, [zoom, sizes, flipping])
+
   if (error) return <div className="viewer-message">Could not open this DjVu file: {error}</div>
   if (!sizes) return <div className="viewer-message">Opening…</div>
 
   return (
     <div className={inverted ? 'viewer invert-scans' : 'viewer'}>
       <div className="viewer-bar">
-        <span className="viewer-pos">{page} / {sizes.length}</span>
+        <label className="viewer-pos page-jump"><input type="number" min={1} max={sizes.length} value={page} aria-label="Page" onChange={e => goToPage(+e.target.value)} /> / {sizes.length}</label>
+        {busy && <span className="viewer-pos">{busy}</span>}
         <span className="spacer" />
+        {!flipping && <>
+          <Tool quiet icon={ZoomOut} label="Zoom out" onClick={() => setZoom(z => Math.max(0.4, +(z - 0.15).toFixed(2)))} />
+          <Tool quiet icon={ZoomIn} label="Zoom in" onClick={() => setZoom(z => Math.min(4, +(z + 0.15).toFixed(2)))} />
+        </>}
+        <Menu quiet icon={Ellipsis} label="Tools" hint="This page into notes, its words, the book as a PDF">
+          <div className="picture-menu">
+            <button onClick={() => void pageToNotes()}><ImagePlus size={16} />This page into notes</button>
+            <button onClick={() => void pageWords()}><FileText size={16} />The words of this page into notes</button>
+            <button onClick={() => void asPdf()}><Download size={16} />Save the book as a PDF</button>
+          </div>
+        </Menu>
         {theme === 'dark' && <Tool icon={Moon} label="Dark pages" hint="Show scanned pages light-on-dark. Photographs in them are inverted too." on={inverted} onClick={toggleInverted} />}
         <Tool icon={BookOpen} label="Flip" hint="Turn pages like paper" on={flipping} onClick={() => { rememberFlip(!flipping); setFlipping(!flipping) }} />
       </div>

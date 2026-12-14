@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { Ellipsis, X } from 'lucide-react'
+import { Menu } from '../ui'
 
 // A viewer's second surface (the files in an archive, a query over a table, the parts of an email, an article's
 // contents) kept off the page until asked for, and shaped for the device in hand:
@@ -112,4 +113,12 @@ export function WithAside({ children }: { children: ReactNode }) {
     return () => watch.disconnect()
   }, [])
   return <Room.Provider value={room}><div ref={box} className="with-aside">{children}</div></Room.Provider>
+}
+
+// Tools used now and then: in the bar where there is room, gathered under one "More" on a phone, where the bar is
+// kept to what is used most and the rest rise in a sheet under the thumb.
+export function Spill({ children }: { children: ReactNode }) {
+  const surface = useSurface()
+  if (surface !== 'sheet') return <>{children}</>
+  return <Menu quiet icon={Ellipsis} label="More" hint="More for this file"><div className="spill">{children}</div></Menu>
 }
