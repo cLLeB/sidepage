@@ -72,5 +72,6 @@ export const KIND_NAMES: [readonly string[], string][] = [
   [KINDS.calendar, 'a calendar'],
   [KINDS.subtitles, 'subtitles'],
   [KINDS.references, 'a reference list'],
+  [KINDS.locked, 'a locked file'],
 ]
 export const kindName = (ext: string) => KIND_NAMES.find(([endings]) => endings.includes(ext))?.[1]

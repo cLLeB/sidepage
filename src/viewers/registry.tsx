@@ -19,7 +19,7 @@ const ModelView = addonView('ModelView'), SheetView = addonView('SheetView'), Te
 // Kinds added later, shown the way each one's own app shows it (viewers/MoreViews.tsx).
 const moreView = <K extends string>(name: K) => lazy(() => import('./MoreViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
 export const ZimView = moreView('ZimView'), FileView = moreView('FileView'), ArchiveView = moreView('ArchiveView'), EmailView = moreView('EmailView'),
-  FontView = moreView('FontView'), PictureView = moreView('PictureView'), DataView = moreView('DataView')
+  FontView = moreView('FontView'), PictureView = moreView('PictureView'), DataView = moreView('DataView'), LockedView = moreView('LockedView')
 
 export function viewerFor(name: string) {
   const ext = extensionOf(name)
@@ -48,6 +48,7 @@ export function viewerFor(name: string) {
   if (KINDS.font.includes(ext)) return FontView
   if (KINDS.picture.includes(ext)) return PictureView
   if (KINDS.data.includes(ext)) return DataView
+  if (KINDS.locked.includes(ext)) return LockedView
   if (KINDS.diagram.includes(ext)) return DiagramView
   if (KINDS.dxf.includes(ext)) return DxfView
   if (KINDS.midi.includes(ext)) return MidiView

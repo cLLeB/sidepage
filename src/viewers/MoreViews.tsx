@@ -803,3 +803,28 @@ export function FileView({ file }: { file: File }) {
     </Frame>
   )
 }
+
+// ── Files locked with a password (age, .age): the password asked for, then the file opened as itself ──
+export function LockedView({ file }: { file: File }) {
+  const [password, setPassword] = useState('')
+  const [state, setState] = useState('')
+  const open = async () => {
+    setState('Unlocking…')
+    try {
+      const { unlockFile } = await import('../lib/locked')
+      openInSidepage(await unlockFile(file, password))
+      setState('Unlocked: it opens in a tab of its own. Nothing unlocked is kept.')
+    } catch (error) { setState(/passphrase|decrypt|identity|MAC|header/i.test(String(error)) ? 'That password does not open it.' : addonProblem(error)) }
+  }
+  return (
+    <Frame state="">
+      <form className="unlock" onSubmit={e => { e.preventDefault(); if (password) void open() }}>
+        <Lock size={28} strokeWidth={1.5} />
+        <p><b>{file.name.replace(/\.age$/i, '')}</b> is locked with a password.</p>
+        <input type="password" autoFocus value={password} onChange={e => setPassword(e.target.value)} placeholder="Password" aria-label="Password" />
+        <button type="submit" disabled={!password}>Unlock</button>
+        {state && <p className="aside-note">{state}</p>}
+      </form>
+    </Frame>
+  )
+}

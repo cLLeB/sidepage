@@ -3,10 +3,10 @@ import { isMobile, isTauri, saveFileAs, baseName } from './platform'
 // PDF jobs that need no PDF open: several joined into one, and one split into a PDF for each page (pdf-lib, MIT).
 
 // Several files picked at once.
-export async function pickFiles(extensions: string[]): Promise<File[]> {
+export async function pickFiles(extensions: string[], name = 'Files'): Promise<File[]> {
   if (isTauri) {
     const { open } = await import('@tauri-apps/plugin-dialog')
-    const paths = await open({ multiple: true, filters: isMobile ? undefined : [{ name: 'PDF', extensions }] })
+    const paths = await open({ multiple: true, filters: isMobile ? undefined : [{ name, extensions }] })
     if (!paths) return []
     const { readFile } = await import('@tauri-apps/plugin-fs')
     return Promise.all((Array.isArray(paths) ? paths : [paths]).map(async path => new File([await readFile(path)], path.split(/[\\/]/).pop() || 'file.pdf')))

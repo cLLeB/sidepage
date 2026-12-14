@@ -33,6 +33,7 @@ export const KINDS = {
   calendar: ['ics', 'ical', 'ifb'],
   subtitles: ['srt', 'vtt', 'ass', 'ssa', 'sbv'],
   references: ['bib', 'bibtex', 'ris'],
+  locked: ['age'],
   gerber: ['gbr', 'ger', 'gtl', 'gbl', 'gto', 'gbo', 'gts', 'gbs', 'gtp', 'gbp', 'gko', 'gm1', 'gml', 'drl', 'xln'],
 }
 export const ADDON_EXTENSIONS = Object.values(KINDS).flat()

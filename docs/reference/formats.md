@@ -40,6 +40,7 @@ Every kind of file Sidepage opens, and what you can do with each.
 | Calendars | `.ics` | An agenda and a month. Each event: **Add to my calendar**, into notes, copy |
 | Subtitles | `.srt`, `.vtt`, `.ass`, `.ssa`, `.sbv` | A transcript with its times: search it, shift every line earlier or later, save as SRT, VTT or plain text |
 | Reference lists | `.bib`, `.ris` | Every reference in APA, MLA, Chicago, IEEE, Harvard, Vancouver or Nature; open, copy or put each in your notes |
+| Locked files | `.age` | Asks for the password, then opens the file inside as itself. Any file can be locked from its ⋯ menu (**Lock with a password**); the password cannot be recovered |
 | Anything else | any | What the file is, its size and SHA-256 checksum, and what is inside: as text in a plain typeface, or as bytes |
 | A book with its notes | `.sidepage` | Opens the book and puts its notes back. See [Send one book with its notes](/data/backup#send-one-book-with-its-notes) |
 | A backup | `.zip` made by **Back up all notes** | Restores your notes. See [Restore a backup](/data/backup#restore-a-backup) |

@@ -627,6 +627,15 @@
       },
       {
         "ext": [
+          "age"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/x-age-encryption"
+      },
+      {
+        "ext": [
           "sidepage"
         ],
         "name": "Sidepage.Bundle",

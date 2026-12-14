@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Camera, Captions, Play, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, WrapText, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
+import { AudioWaveform, Box, Camera, Captions, Play, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, WrapText, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Menu, Tool } from '../ui'
 import { Aside, WithAside, useAsideOpen } from './Aside'
@@ -487,6 +487,41 @@ export function MediaView({ file }: { file: File }) {
   const frameToNotes = () => { const c = frame(); if (c) sendClip({ image: c.toDataURL('image/jpeg', 0.9), source: `${title} · ${clock(player.current?.currentTime ?? 0)}`, book: file.name, place: '' }) }
   const saveFrame = () => { const c = frame(); if (c) c.toBlob(b => { if (b) void b.arrayBuffer().then(bytes => saveFileAs(`${title} ${clock(player.current?.currentTime ?? 0).replace(/:/g, '.')}.png`, new Uint8Array(bytes))) }, 'image/png') }
   const now = () => player.current?.currentTime ?? 0
+  // The sound as a waveform (wavesurfer.js, BSD-3-Clause), following the player: drag across it to mark a stretch,
+  // then keep that stretch as a sound file of its own or note it with its times. Kept to files a device can hold
+  // whole, as the waveform is drawn from the whole sound.
+  const [wave, setWave] = useState(false)
+  const [stretch, setStretch] = useState<{ start: number; end: number } | null>(null)
+  const waveHost = useRef<HTMLDivElement>(null)
+  const surfer = useRef<O3D | null>(null)
+  useEffect(() => {
+    if (!wave || !waveHost.current || !player.current) return
+    let gone = false
+    void Promise.all([addon<O3D>(fromNpm('wavesurfer.js@8.1.2', 'dist/wavesurfer.esm.js')), addon<O3D>(fromNpm('wavesurfer.js@8.1.2', 'dist/plugins/regions.esm.js'))]).then(([W, R]) => {
+      if (gone || !waveHost.current) return
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#4e5058'
+      const regions = R.default.create()
+      const made = W.default.create({ container: waveHost.current, media: player.current, height: 72, waveColor: isDark() ? '#5c6068' : '#c4c8d0', progressColor: accent, cursorColor: accent, barWidth: 2, barGap: 1, barRadius: 2, plugins: [regions] })
+      regions.enableDragSelection({ color: 'rgba(120, 140, 255, 0.22)' })
+      regions.on('region-created', (region: O3D) => { for (const other of regions.getRegions()) if (other !== region) other.remove(); setStretch({ start: region.start, end: region.end }) })
+      regions.on('region-updated', (region: O3D) => setStretch({ start: region.start, end: region.end }))
+      surfer.current = made
+    }).catch(error => setBusy(addonProblem(error)))
+    return () => { gone = true; surfer.current?.destroy(); surfer.current = null; setStretch(null) }
+  }, [wave, url]) // eslint-disable-line react-hooks/exhaustive-deps
+  const saveStretch = () => {
+    const sound = surfer.current?.getDecodedData() as AudioBuffer | undefined
+    if (!sound || !stretch) return
+    const from = Math.floor(stretch.start * sound.sampleRate), to = Math.floor(stretch.end * sound.sampleRate)
+    const channels = Math.min(2, sound.numberOfChannels), frames = to - from
+    const wav = new DataView(new ArrayBuffer(44 + frames * channels * 2))
+    const text = (at: number, s: string) => [...s].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)))
+    text(0, 'RIFF'); wav.setUint32(4, 36 + frames * channels * 2, true); text(8, 'WAVEfmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, channels, true)
+    wav.setUint32(24, sound.sampleRate, true); wav.setUint32(28, sound.sampleRate * channels * 2, true); wav.setUint16(32, channels * 2, true); wav.setUint16(34, 16, true); text(36, 'data'); wav.setUint32(40, frames * channels * 2, true)
+    const data = [...Array(channels)].map((_, c) => sound.getChannelData(c))
+    for (let i = 0, at = 44; i < frames; i++) for (let c = 0; c < channels; c++, at += 2) wav.setInt16(at, Math.max(-1, Math.min(1, data[c][from + i])) * 0x7fff, true)
+    void saveFileAs(`${title} ${clock(stretch.start).replace(/:/g, '.')}–${clock(stretch.end).replace(/:/g, '.')}.wav`, new Uint8Array(wav.buffer))
+  }
   return (
     <Frame state={busy} bar={<>
       <Tool quiet icon={Rewind} label="Back 15 s" onClick={() => by(-15)} />
@@ -497,6 +532,7 @@ export function MediaView({ file }: { file: File }) {
       <Tool quiet icon={StickyNote} label="Note at this moment" hint="Start a note stamped with this moment" onClick={noteHere} />
       {video && <Tool quiet icon={Captions} label="Subtitles" hint="Add subtitles from a .srt or .vtt file" onClick={() => void addSubtitles()} />}
       <Tool quiet icon={FileText} label="Write out the words" hint="Write out what is said, on this device, into your notes" onClick={() => void writeOut()} />
+      {!video && file.size < 60 * 1048576 && <Tool quiet icon={AudioWaveform} label="Waveform" hint="See the sound, and mark a stretch of it to keep" on={wave} onClick={() => setWave(!wave)} />}
       <Menu icon={Repeat} label="Repeat, sleep and more" quiet on={loop || ab.a !== undefined || !!sleep}>
         <div className="picture-menu">
           <button className="stay" onClick={() => setLoop(!loop)}><Repeat size={16} />{loop ? 'Stop going round' : 'Go round again at the end'}</button>
@@ -523,6 +559,14 @@ export function MediaView({ file }: { file: File }) {
         {url && <Player ref={player} src={url} controls preload="metadata" playsInline>
           {subs && <track kind="subtitles" src={subs} default label="Subtitles" />}
         </Player>}
+        {wave && <div className="media-wave"><div ref={waveHost} />
+          {stretch ? <div className="device-ai-row">
+            <span className="viewer-pos">{clock(stretch.start)} – {clock(stretch.end)}</span>
+            <button className="soft" onClick={() => { if (player.current) { player.current.currentTime = stretch.start; void player.current.play() } }}>Play it</button>
+            <button className="soft" onClick={saveStretch}>Keep as a sound file</button>
+            <button className="primary" onClick={() => sendQuote({ text: `${clock(stretch.start)} – ${clock(stretch.end)}`, source: title, book: file.name, place: `t=${Math.floor(stretch.start)}` })}>Into notes</button>
+          </div> : <p className="menu-note">Drag across the waveform to mark a stretch.</p>}
+        </div>}
         {chapters.length > 0 && <ol className="media-chapters">
           {chapters.map((c, i) => <li key={i}><button onClick={() => { if (player.current) { player.current.currentTime = c.from; void player.current.play() } }}><span>{c.title}</span><span>{clock(c.from)}</span></button></li>)}
         </ol>}

@@ -56,6 +56,9 @@ Every kind of file Sidepage reads, each by the project that knows it best.
 | SQLite databases | [sql.js](https://github.com/sql-js/sql.js) | MIT |
 | Reference lists (BibTeX, RIS) | [citation-js](https://github.com/citation-js/citation-js) with the [CSL styles](https://github.com/citation-style-language/styles) | MIT, CC-BY-SA-3.0 |
 | Converting documents (Word, OpenDocument, EPUB, Markdown, HTML, LaTeX, Typst, RTF, PowerPoint) | [Pandoc](https://github.com/jgm/pandoc), its own WebAssembly build through [pandoc-wasm](https://github.com/pandoc/pandoc-wasm) | GPL-2.0-or-later |
+| Files locked with a password (.age) | [typage](https://github.com/FiloSottile/typage), the [age](https://age-encryption.org) format's own TypeScript version | BSD-3-Clause |
+| Waveforms of recordings | [wavesurfer.js](https://github.com/katspaugh/wavesurfer.js) | BSD-3-Clause |
+| Finding podcasts | [Apple's podcast directory search](https://performance-partners.apple.com/search-api) (online service, no account) | |
 | Page turning | [StPageFlip](https://github.com/Nodlik/StPageFlip) | MIT |
 
 ### Reading aids and voices
@@ -228,6 +231,14 @@ What holds it all together.
   Markdown, HTML, LaTeX, Typst, RTF and more in, and Word, OpenDocument, EPUB, Markdown, web page, PowerPoint, LaTeX,
   Typst, RTF or plain text out (the file's ⋯ menu, **Convert to…**). Pandoc (about 60 MB) is fetched once and kept.
 - Sheet music played, a cursor following the notes at the score's tempo or yours; molecules spun and saved as pictures.
+- Podcasts: found by name in Apple's open directory, followed as feeds, and listened to in Sidepage with chapters,
+  speed, notes at a moment, the sleep timer and A to B repeat.
+- A recording's waveform (wavesurfer.js): drag across it to mark a stretch, then hear it, keep it as a sound file, or
+  note it with its times.
+- Notes brought in from Obsidian (a vault's Markdown files) and Notion (its export zip): each page a notebook, their
+  [[links]] kept as links between notes, nothing already written overwritten.
+- Any file locked with a password, as an .age file that any age program opens (typage); .age files open in Sidepage
+  with their password, nothing unlocked kept.
 - Questions in SQL over any table, answered on the device in milliseconds: a CSV, a spreadsheet's sheet, Parquet or
   JSON lines (DuckDB-Wasm). The answer goes into your notes or out as a CSV.
 - A searchable copy of a scanned PDF: each page's words, read on the device (Tesseract.js), laid invisibly under the page
@@ -275,7 +286,7 @@ What holds it all together.
   [Codex](https://github.com/openai/codex) for ChatGPT, [Gemini CLI](https://github.com/google-gemini/gemini-cli) for a Google account).
   The book's text is put beside its notes and the AI may only read and search it; answers cite the pages, formulas are drawn
   by KaTeX, and an answer goes into the notes in one tap. No API key.
-- Sidepage is offered for the main kinds of file it reads (67 in all) in Windows' Open with and Default apps, in the macOS
+- Sidepage is offered for the main kinds of file it reads (68 in all) in Windows' Open with and Default apps, in the macOS
   document types, in the Linux desktop entry and in Android's Open with and Share, without taking any away from the app
   already chosen; a file opened while Sidepage is open goes to that window
   ([single instance plugin](https://github.com/tauri-apps/plugins-workspace), MIT/Apache-2.0).

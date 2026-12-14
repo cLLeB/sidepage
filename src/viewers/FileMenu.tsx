@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRightLeft, Download, Expand, Hash, Info, MoreHorizontal, Printer, Share2 } from 'lucide-react'
+import { ArrowRightLeft, Download, Expand, Hash, Info, Lock, MoreHorizontal, Printer, Share2 } from 'lucide-react'
 import { WRITES, canConvert, convertFile } from '../lib/convert'
 import { Menu } from '../ui'
 import { PICTURE_EXTENSIONS, extensionOf, saveFileAs } from '../lib/platform'
@@ -62,6 +62,11 @@ export function FileMenu({ file }: { file: File }) {
     void convertFile(file, to, setConverting).then(() => setConverting('Saved.'), error => setConverting(String((error as Error)?.message ?? error)))
   }
   const own = extensionOf(file.name)
+  // A copy locked with a password (age), to keep or send safely.
+  const [locking, setLocking] = useState(false)
+  const [password, setPassword] = useState('')
+  const [lockState, setLockState] = useState('')
+  const lock = () => { setLockState('Locking…'); void import('../lib/locked').then(({ lockFile }) => lockFile(file, password)).then(() => { setLockState('Saved a locked copy (.age).'); setPassword('') }, error => setLockState(String((error as Error)?.message ?? error))) }
   const alone = () => { const host = viewerHost(file.name); void host?.requestFullscreen?.() }
   return (
     <Menu icon={MoreHorizontal} label="This file" hint="Print, save a copy, share, full screen, and what this file is" quiet>
@@ -77,6 +82,12 @@ export function FileMenu({ file }: { file: File }) {
             {WRITES.filter(w => w.ext !== own && !(w.ext === 'md' && (own === 'md' || own === 'markdown'))).map(w => <option key={w.to} value={w.to}>{w.name}</option>)}
           </select></label>}
         {converting && <p className="file-menu-note">{converting}</p>}
+        {own !== 'age' && <button className="stay" onClick={() => setLocking(!locking)}><Lock size={16} />Lock with a password</button>}
+        {locking && <form className="file-menu-lock" onSubmit={e => { e.preventDefault(); if (password.length >= 4) lock() }}>
+          <input className="stay" type="password" placeholder="A password to remember" value={password} onChange={e => setPassword(e.target.value)} autoFocus />
+          <button className="stay" disabled={password.length < 4}>Save locked copy</button>
+          <small>{lockState || 'Anyone with the password, and any age program, can open it. Lost, it cannot be recovered.'}</small>
+        </form>}
         <button className="stay" onClick={() => void checksum()}><Hash size={16} />{hash ? 'SHA-256' : 'Checksum (SHA-256)'}</button>
         {hash && <code className="file-menu-hash" onClick={() => void navigator.clipboard?.writeText(hash)} title="Copy">{hash}</code>}
         <p className="file-menu-note"><Info size={13} />Opened in Sidepage; the file itself is never changed.</p>

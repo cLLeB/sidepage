@@ -37,6 +37,9 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | SQLite databases | [sql.js](https://github.com/sql-js/sql.js) | MIT |
 | Reference lists (BibTeX, RIS) | [citation-js](https://github.com/citation-js/citation-js) with the [CSL styles](https://github.com/citation-style-language/styles) | MIT, CC-BY-SA-3.0 |
 | Converting documents (Word, OpenDocument, EPUB, Markdown, HTML, LaTeX, Typst, RTF, PowerPoint) | [Pandoc](https://github.com/jgm/pandoc), its own WebAssembly build through [pandoc-wasm](https://github.com/pandoc/pandoc-wasm) | GPL-2.0-or-later |
+| Files locked with a password (.age) | [typage](https://github.com/FiloSottile/typage), the [age](https://age-encryption.org) format's own TypeScript version | BSD-3-Clause |
+| Waveforms of recordings | [wavesurfer.js](https://github.com/katspaugh/wavesurfer.js) | BSD-3-Clause |
+| Finding podcasts | [Apple's podcast directory search](https://performance-partners.apple.com/search-api) (online service, no account) | |
 | Audiobook chapters and covers | [music-metadata](https://github.com/Borewit/music-metadata) | MIT |
 | AI on this device | [transformers.js](https://github.com/huggingface/transformers.js) with models from [Hugging Face](https://huggingface.co): DistilBART (summaries), OPUS-MT (translation), BERT NER (names), DistilBERT SQuAD (answers), TrOCR (handwriting), ViT-GPT2 (picture descriptions) | Apache-2.0, MIT, CC-BY-4.0 |
 | Free e-books | [Project Gutenberg](https://www.gutenberg.org) through [Gutendex](https://github.com/garethbjohnson/gutendex) | MIT |

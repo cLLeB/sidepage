@@ -236,8 +236,8 @@ function References() {
 }
 
 // ── Feeds: any site's RSS, Atom or JSON feed (blogs, journals, news), read by Rowan Manning's feed-parser ──
-type FeedItem = { title: string; url: string; published: string; source: string; summary: string }
-type Parsed = { title?: string; items: { title?: string; url?: string; published?: Date | null; description?: string; content?: string }[] }
+type FeedItem = { title: string; url: string; published: string; source: string; summary: string; audio?: string }
+type Parsed = { title?: string; items: { title?: string; url?: string; published?: Date | null; description?: string; content?: string; media?: { url?: string; mimeType?: string; type?: string }[] }[] }
 function Feeds() {
   const [feeds, setFeeds] = usePref<string[]>('feeds', [])
   const [adding, setAdding] = useState('')
@@ -253,8 +253,9 @@ function Feeds() {
       await Promise.all(list.map(async url => {
         try {
           const feed = parseFeed(await (await fetchSome(url)).text())
-          for (const item of feed.items.slice(0, 30)) if (item.url) all.push({
-            title: item.title ?? item.url, url: item.url, source: feed.title ?? new URL(url).hostname,
+          for (const item of feed.items.slice(0, 30)) if (item.url || item.media?.length) all.push({
+            audio: item.media?.find(m => /^(audio|video)/.test(m.mimeType ?? '') || m.type === 'audio' || /\.(mp3|m4a|aac|ogg|opus|mp4)(\?|$)/i.test(m.url ?? ''))?.url,
+            title: item.title ?? item.url ?? '', url: item.url ?? item.media?.[0]?.url ?? '', source: feed.title ?? new URL(url).hostname,
             published: item.published ? new Date(item.published).toISOString() : '',
             summary: (item.description ?? item.content ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240),
           })
@@ -265,18 +266,45 @@ function Feeds() {
     } catch (error) { setBusy(addonProblem(error)) }
   }
   useEffect(() => { void load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Podcasts: found in Apple's open podcast directory (no account), followed as feeds, played in Sidepage.
+  const [podcastQuery, setPodcastQuery] = useState('')
+  const [shows, setShows] = useState<{ name: string; by: string; feed: string; art: string }[]>([])
+  const findShows = async () => {
+    setBusy('Looking for podcasts…')
+    try {
+      const data = await (await fetchSome(`https://itunes.apple.com/search?media=podcast&limit=12&term=${encodeURIComponent(podcastQuery)}`)).json() as { results: { collectionName: string; artistName: string; feedUrl?: string; artworkUrl100: string }[] }
+      setShows(data.results.filter(r => r.feedUrl).map(r => ({ name: r.collectionName, by: r.artistName, feed: r.feedUrl!, art: r.artworkUrl100 })))
+      setBusy(data.results.length ? '' : 'No podcast by that name.')
+    } catch { setBusy('The podcast directory could not be reached.') }
+  }
+  const follow = (feed: string) => { const next = [...new Set([...feeds, feed])]; setFeeds(next); setShows([]); setPodcastQuery(''); void load(next) }
+  const listen = async (item: FeedItem) => {
+    setBusy(`Fetching “${item.title}”…`)
+    try {
+      const blob = await (await fetchSome(item.audio!)).blob()
+      const ext = item.audio!.split('?')[0].match(/\.(mp3|m4a|aac|ogg|opus|mp4)$/i)?.[1] ?? 'mp3'
+      openFileNow(new File([blob], `${item.title.replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 90)}.${ext}`, { type: blob.type }))
+      setBusy('')
+    } catch { setBusy('This episode could not be fetched.') }
+  }
   const add = () => {
     const url = /^https?:\/\//.test(adding.trim()) ? adding.trim() : `https://${adding.trim()}`
     const next = [...new Set([...feeds, url])]
     setFeeds(next); setAdding(''); void load(next)
   }
   return <>
-    <p className="guide-wait">Follow blogs, journals and news: paste a feed's address (RSS, Atom or JSON Feed). New posts come first; tap one to read it.</p>
+    <p className="guide-wait">Follow blogs, journals, news and podcasts: paste a feed's address (RSS, Atom or JSON Feed), or find a podcast by name. New posts come first; tap one to read it, or listen to an episode here.</p>
     <form className="device-ai-row" onSubmit={e => { e.preventDefault(); if (adding.trim()) add() }}>
       <input value={adding} onChange={e => setAdding(e.target.value)} placeholder="https://example.org/feed.xml" aria-label="Feed address" inputMode="url" />
       <button className="primary" disabled={!adding.trim()}>Follow</button>
       {feeds.length > 0 && <button type="button" className="soft" onClick={() => void load()}>Refresh</button>}
     </form>
+    <form className="device-ai-row" onSubmit={e => { e.preventDefault(); if (podcastQuery.trim()) void findShows() }}>
+      <input value={podcastQuery} onChange={e => setPodcastQuery(e.target.value)} placeholder="Find a podcast by name" aria-label="Find a podcast" />
+      <button className="soft" disabled={!podcastQuery.trim()}>Find</button>
+    </form>
+    {shows.length > 0 && <ul className="podcast-shows">{shows.map(show => <li key={show.feed}><img src={show.art} alt="" /><span><b>{show.name}</b><small>{show.by}</small></span>
+      <button className="soft" onClick={() => follow(show.feed)}>{feeds.includes(show.feed) ? 'Following' : 'Follow'}</button></li>)}</ul>}
     {feeds.length > 0 && <div className="feeds-chips">{feeds.map(url => <span key={url} className="chip">{new URL(url).hostname}<button aria-label={`Stop following ${url}`} onClick={() => { const next = feeds.filter(f => f !== url); setFeeds(next); void load(next) }}>×</button></span>)}</div>}
     {busy && <p className="guide-wait">{busy}</p>}
     <ul className="sources-list">
@@ -285,7 +313,8 @@ function Feeds() {
         <span>{item.source}{item.published ? `, ${new Date(item.published).toLocaleDateString()}` : ''}</span>
         {item.summary && <small>{item.summary}…</small>}
         <div className="device-ai-row">
-          <button className="soft" onClick={() => openLink(item.url)}>Read it</button>
+          {item.audio && <button className="primary" onClick={() => void listen(item)}>Listen</button>}
+          {item.url && !/\.(mp3|m4a|aac|ogg|opus)(\?|$)/i.test(item.url) && <button className="soft" onClick={() => openLink(item.url)}>Read it</button>}
           <button className="soft" onClick={() => sendQuote({ text: `[${item.title}](${item.url})`, source: item.source, table: true })}>Into my notes</button>
         </div>
       </div></li>)}
