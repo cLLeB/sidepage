@@ -32,9 +32,21 @@ Every kind of file Sidepage opens, and what you can do with each.
 | Fonts | `.ttf`, `.otf`, `.woff`, `.woff2`, `.ttc` | As a font book: a sample line to type in, every size, every letter, and who made it |
 | More pictures | `.heic`, `.heif`, `.psd`, `.tif`, `.tiff`, `.jxl`, `.tga`, `.ico`, `.ppm`, `.pgm`, `.pbm`, and camera RAW (`.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.orf`, `.rw2`, `.raf`, `.pef`, `.srw`) | Photoshop files show each layer. Camera RAW files show the camera's own full-size preview. **Save as PNG**, **Picture into notes** |
 | Data | `.parquet`, `.jsonl`, `.ndjson` | A table to ask questions of in SQL (DuckDB), on your device. Spreadsheets and CSV files have **Ask with SQL** too |
+| Diagrams | `.drawio`, `.dio`, `.excalidraw`, `.mmd`, `.mermaid`, `.dot`, `.gv` | draw.io with its pages and layers; Excalidraw, which **Edit in Canvas** carries on in your canvas; Mermaid and Graphviz drawn from their text (**Source** shows it). Zoom, **Save as PNG** or **SVG**, **Picture into notes** |
+| CAD drawings | `.dxf` | Pan and zoom, **Fit**, **Layers** to show or hide each, **Picture into notes** |
+| MIDI | `.mid`, `.midi`, `.kar` | Played with a piano; the notes as a piano roll, a score or falling notes |
+| Databases | `.sqlite`, `.sqlite3`, `.db`, `.db3` | **Tables** to browse; sort by a column, filter the rows, ask in SQL. Changes made with SQL are saved as a copy (**Save changes**) |
+| Contacts | `.vcf` | An address book: search, call, email, copy, into notes, or save one contact on its own |
+| Calendars | `.ics` | An agenda and a month. Each event: **Add to my calendar**, into notes, copy |
+| Subtitles | `.srt`, `.vtt`, `.ass`, `.ssa`, `.sbv` | A transcript with its times: search it, shift every line earlier or later, save as SRT, VTT or plain text |
+| Reference lists | `.bib`, `.ris` | Every reference in APA, MLA, Chicago, IEEE, Harvard, Vancouver or Nature; open, copy or put each in your notes |
 | Anything else | any | What the file is, its size and SHA-256 checksum, and what is inside: as text in a plain typeface, or as bytes |
 | A book with its notes | `.sidepage` | Opens the book and puts its notes back. See [Send one book with its notes](/data/backup#send-one-book-with-its-notes) |
 | A backup | `.zip` made by **Back up all notes** | Restores your notes. See [Restore a backup](/data/backup#restore-a-backup) |
+
+## Things every file can do
+
+At the top of each file's tab, **⋯** holds what any file can have done to it: **Print** (also Ctrl+P), **Save a copy**, **Share**, **This file alone, full screen**, and its **Checksum**. Sidepage never changes the file itself: edits are saved as a copy.
 
 ## Viewers fetched when first needed
 

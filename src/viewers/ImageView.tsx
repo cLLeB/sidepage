@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
-import { Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, ZoomIn, ZoomOut } from 'lucide-react'
+import { Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download } from 'lucide-react'
 import { PictureCardMaker, addPictureCards } from '../notes/PictureCards'
 import { readText } from '../lib/ocr'
-import { Tool } from '../ui'
+import { Menu, Tool } from '../ui'
 import { baseName, saveFileAs, sendClip, sendQuote } from '../lib/platform'
 
 // A single picture (JPG, PNG, GIF, WebP, …), shown to fit the panel. Tap it to see it at full size and scroll.
@@ -56,28 +56,71 @@ export default function ImageView({ file }: { file: File }) {
     const bytes = new Uint8Array(await (await fetch(cutOut)).arrayBuffer())
     await saveFileAs(`${baseName(file.name)} (no background).png`, bytes)
   }
-  // The picture as it is shown (turned or not), sent to the notes like a clip from a page.
-  const intoNotes = async () => {
+  // A photo app's everyday changes: mirrored, flipped, lighter or darker, more or less contrast and colour. They are
+  // drawn over the picture as it is shown, and put into it when it is saved, copied or sent to the notes.
+  const [flip, setFlip] = useState({ x: false, y: false })
+  const [tone, setTone] = useState({ light: 100, contrast: 100, colour: 100 })
+  const [size, setSize] = useState('')
+  const filter = tone.light === 100 && tone.contrast === 100 && tone.colour === 100 ? '' : `brightness(${tone.light}%) contrast(${tone.contrast}%) saturate(${tone.colour}%)`
+  const shownAs = [turn && `rotate(${turn}deg)`, flip.x && 'scaleX(-1)', flip.y && 'scaleY(-1)'].filter(Boolean).join(' ') || undefined
+  useEffect(() => { void createImageBitmap(file).then(p => setSize(`${p.width} × ${p.height}`)).catch(() => {}) }, [file])
+  // The picture as it is shown (turned, flipped, toned), as a canvas.
+  const drawn = async (most = Infinity, background = '') => {
     const picture = await createImageBitmap(file)
     const sideways = turn % 180 !== 0
-    const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height))
+    const scale = Math.min(1, most / Math.max(picture.width, picture.height))
     const sheet = document.createElement('canvas')
     sheet.width = (sideways ? picture.height : picture.width) * scale
     sheet.height = (sideways ? picture.width : picture.height) * scale
     const ctx = sheet.getContext('2d')!
-    ctx.fillStyle = '#fff'
-    ctx.fillRect(0, 0, sheet.width, sheet.height)
+    if (background) { ctx.fillStyle = background; ctx.fillRect(0, 0, sheet.width, sheet.height) }
     ctx.translate(sheet.width / 2, sheet.height / 2)
     ctx.rotate((turn * Math.PI) / 180)
+    ctx.scale(flip.x ? -1 : 1, flip.y ? -1 : 1)
+    if (filter) ctx.filter = filter
     ctx.drawImage(picture, (-picture.width * scale) / 2, (-picture.height * scale) / 2, picture.width * scale, picture.height * scale)
+    return sheet
+  }
+  // Sent to the notes like a clip from a page.
+  const intoNotes = async () => {
+    const sheet = await drawn(1600, '#fff')
     sendClip({ image: sheet.toDataURL('image/jpeg', 0.9), source: baseName(file.name), book: file.name, place: 'page=1' })
   }
+  const saveAs = async (type: 'png' | 'jpeg' | 'webp') => {
+    const sheet = await drawn(Infinity, type === 'jpeg' ? '#fff' : '')
+    const blob = await new Promise<Blob>(resolve => sheet.toBlob(b => resolve(b!), `image/${type}`, 0.92))
+    await saveFileAs(`${baseName(file.name)}.${type === 'jpeg' ? 'jpg' : type}`, new Uint8Array(await blob.arrayBuffer()))
+  }
+  const copyPicture = async () => {
+    const sheet = await drawn()
+    const blob = await new Promise<Blob>(resolve => sheet.toBlob(b => resolve(b!), 'image/png'))
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); setBusy('Copied: paste it anywhere'); } catch { setBusy('This device would not take a picture to paste') }
+    setTimeout(() => setBusy(''), 3000)
+  }
+  const changed = !!filter || flip.x || flip.y || turn !== 0
 
   return (
     <div className="viewer">
       <div className="viewer-bar">
         <Tool icon={full ? ZoomOut : ZoomIn} label={full ? 'Fit to the panel' : 'Full size'} onClick={() => setFull(!full)} />
         <Tool icon={RotateCw} label="Turn" hint="Turn the picture a quarter" onClick={() => setTurn((turn + 90) % 360)} />
+        <Menu icon={SlidersHorizontal} label="Adjust and save" hint="Mirror, flip, light, contrast and colour; save as PNG, JPEG or WebP; copy" on={changed}>
+          <div className="picture-menu">
+            <div className="picture-menu-row">
+              <button className={flip.x ? 'stay on' : 'stay'} onClick={() => setFlip({ ...flip, x: !flip.x })}><FlipHorizontal2 size={16} />Mirror</button>
+              <button className={flip.y ? 'stay on' : 'stay'} onClick={() => setFlip({ ...flip, y: !flip.y })}><FlipVertical2 size={16} />Flip</button>
+            </div>
+            {(['light', 'contrast', 'colour'] as const).map(key => <label key={key} className="picture-slider"><span>{key === 'light' ? 'Light' : key === 'contrast' ? 'Contrast' : 'Colour'}</span>
+              <input type="range" min={0} max={200} value={tone[key]} onChange={e => setTone({ ...tone, [key]: +e.target.value })} /><small>{tone[key] - 100 > 0 ? '+' : ''}{tone[key] - 100}</small></label>)}
+            {changed && <button className="stay picture-reset" onClick={() => { setTone({ light: 100, contrast: 100, colour: 100 }); setFlip({ x: false, y: false }); setTurn(0) }}>Back to the original</button>}
+            <hr />
+            <button onClick={() => void saveAs('png')}><Download size={16} />Save as PNG</button>
+            <button onClick={() => void saveAs('jpeg')}><Download size={16} />Save as JPEG</button>
+            <button onClick={() => void saveAs('webp')}><Download size={16} />Save as WebP</button>
+            <button onClick={() => void copyPicture()}><Copy size={16} />Copy the picture</button>
+            <p className="menu-note">{size}{size ? ' · ' : ''}{(file.size / 1024 < 1024 ? `${Math.round(file.size / 1024)} KB` : `${(file.size / 1048576).toFixed(1)} MB`)}</p>
+          </div>
+        </Menu>
         {busy && <span className="viewer-pos">{busy}</span>}
         <span className="spacer" />
         <Tool icon={SquareDashed} label="Picture cards" hint="Cover the labels on this picture: each one becomes a flashcard" on={carding} onClick={() => setCarding(true)} />
@@ -105,7 +148,7 @@ export default function ImageView({ file }: { file: File }) {
             <button className="soft" onClick={() => void saveCutOut()}>Keep as a PNG</button>
             <button className="primary" onClick={() => sendClip({ image: cutOut, source: baseName(file.name), book: file.name, place: 'page=1' })}>Put in my notes</button>
           </div>
-        </div> : url && <img src={url} alt={file.name} style={{ transform: turn ? `rotate(${turn}deg)` : undefined }} onClick={() => setFull(!full)} />}
+        </div> : url && <img src={url} alt={file.name} style={{ transform: shownAs, filter: filter || undefined }} onClick={() => setFull(!full)} />}
       </div>
     </div>
   )

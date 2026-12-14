@@ -3,7 +3,8 @@ import { onPinch, textPinch } from '../lib/pinch'
 import { FONTS, setTextStyle, textStyleNow, useTextStyle } from '../lib/reading'
 import { addReadingFonts } from '../lib/fonts'
 import { fixate, unfixate } from '../lib/fixation'
-import { TextQuote } from 'lucide-react'
+import { PenLine, TextQuote } from 'lucide-react'
+import { Editor } from './Editor'
 import { HighlightsMenu, TextMenu } from './ReaderMenus'
 import { useTextHighlights } from './TextHighlights'
 import { Tool } from '../ui'
@@ -72,6 +73,7 @@ export default function TextView({ file }: { file: File }) {
     return () => clearTimeout(timer)
   }, [isMarkdown, text])
 
+  const [editing, setEditing] = useState(false)
   const quote = () => {
     const selected = window.getSelection()?.toString().trim()
     if (selected) sendQuote({ text: selected, source: baseName(file.name) })
@@ -84,8 +86,10 @@ export default function TextView({ file }: { file: File }) {
         {!isHtml && <TextMenu />}
         {!isHtml && <HighlightsMenu marks={marks.marks} notebook={baseName(file.name)} onHighlight={colour => void marks.highlight(colour)} onGo={marks.go} onChange={marks.change} onRemove={marks.remove} />}
         {!isHtml && <Tool icon={TextQuote} label="Quote" hint="Copy the selected text into your notes" onClick={quote} />}
+        {text !== null && <Tool icon={PenLine} label="Edit" hint="Change the text, and save it" on={editing} onClick={() => setEditing(!editing)} />}
       </div>
-      {isHtml
+      {editing && text !== null && <Editor name={file.name} text={text} mono={!isMarkdown} onDone={next => { setText(next); setEditing(false) }} />}
+      {editing ? null : isHtml
         ? <iframe className="viewer-body html-frame" sandbox="allow-same-origin" srcDoc={text ?? ''} title={file.name} onLoad={e => framed(e.currentTarget)} />
         : isMarkdown
           ? <div ref={host} className="viewer-body text-host markdown-host">{text !== null && <MarkdownBody text={text} onLink={openLink} />}</div>

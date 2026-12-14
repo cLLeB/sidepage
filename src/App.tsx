@@ -22,7 +22,7 @@ import { VERBS, isFresh, type Feature, type Verb } from './lib/features'
 import { askInsert } from './lib/noteInsert'
 import 'dockview-react/dist/styles/dockview.css'
 import {
-  loadNote,
+  loadNote, saveNote,
   baseName, finishSaving, moveNotebook, saveWaiting, canPickNotesFolder, chooseNotesFolder, extensionOf, fromShelf, isShown, notesFolder, onClip, onFindInNotes, onGoToPlace, onOpenBookByName, onQuote, sendClip, sendQuote,
   onNotesFolderChange, openOutside, onOpenedFiles, onOpenFileNow, pickFile, placeNow, tellPlace, restoreNotesFolder, saveFileAs, shelf, shelve, unshelve, type Shelved,
   onAskAiRequest,
@@ -42,6 +42,7 @@ const PANELS_READING: DockviewTheme = { ...PANELS, name: 'sidepage-reading', gap
 const isTauriApp = '__TAURI_INTERNALS__' in window
 
 import { viewerFor, viewerOrAny } from './viewers/registry'
+import { FileMenu, printFile } from './viewers/FileMenu'
 import { KINDS } from './lib/kinds'
 const WrittenNote = lazy(() => import('./notes/WrittenNote'))
 const CanvasNote = lazy(() => import('./notes/CanvasNote'))
@@ -163,8 +164,10 @@ function SideActions({ group, containerApi }: IDockviewHeaderActionsProps) {
   const books = group.panels.filter(panel => panel.id.startsWith('doc:'))
   const filled = group.api.isMaximized()
   const wide = window.innerWidth >= 700
+  const shown = group.activePanel?.id.startsWith('doc:') ? (group.activePanel.params as { file?: File } | undefined)?.file : undefined
   return (
     <div className="side-actions">
+      {shown && <FileMenu file={shown} />}
       {wide && books.length > 0 && !filled && (
         <button
           title={books.length > 1 ? 'Put this book in its own column, beside the others' : 'Open another book beside this one'}
@@ -1003,6 +1006,32 @@ export default function App() {
 
   const goHome = () => { for (const panel of [...(api.current?.panels ?? [])]) panel.api.close() }
   useEffect(() => onOpenFileNow(file => void openFile(file)), [openFile])
+  // Ctrl+P prints the file in front, as its own app would, not the whole window.
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'p' || e.shiftKey || e.altKey) return
+      const book = placeNow()?.book
+      const file = book ? (api.current?.getPanel(`doc:${book}`)?.params as { file?: File } | undefined)?.file : undefined
+      if (!file) return
+      e.preventDefault()
+      void printFile(file)
+    }
+    window.addEventListener('keydown', press)
+    return () => window.removeEventListener('keydown', press)
+  }, [])
+  // An Excalidraw file carried on in the canvas beside it: its drawing becomes that file's canvas, unless one is already drawn.
+  useEffect(() => {
+    const take = async (e: Event) => {
+      const { name, data } = (e as CustomEvent<{ name: string; data: string }>).detail
+      const kept = await loadNote(name, 'canvas.excalidraw')
+      const drawn = (() => { try { return !!kept && !!JSON.parse(kept).elements?.length } catch { return !!kept } })()
+      if (drawn) setNotice('This file already has a canvas beside it: it is opened as it was.')
+      else await saveNote(name, 'canvas.excalidraw', data)
+      openNote('canvas', name)
+    }
+    window.addEventListener('sidepage:canvas-import', take)
+    return () => window.removeEventListener('sidepage:canvas-import', take)
+  }, [openNote])
   useEffect(() => {
     let stop = () => {}
     void onOpenedFiles(file => void openFile(file)).then(off => { stop = off })
@@ -1042,6 +1071,12 @@ export default function App() {
     { id: 'email', verb: 'read', name: 'Read an email file', does: 'Saved emails (.eml, Outlook .msg) and whole mailboxes (.mbox), attachments and all', icon: Mail, fresh: true, run: pickAndOpen('Emails', KINDS.email) },
     { id: 'font', verb: 'read', name: 'See a font', does: 'A font file shown as a font book shows it: every size, every letter, who made it', icon: Type, fresh: true, run: pickAndOpen('Fonts', KINDS.font) },
     { id: 'pictures-more', verb: 'read', name: 'Photos from phones, cameras and Photoshop', does: 'HEIC, camera RAW, Photoshop (with its layers), TIFF, JPEG XL, Targa', icon: ImageIcon, fresh: true, run: pickAndOpen('Pictures', KINDS.picture) },
+    { id: 'diagrams', verb: 'read', name: 'Diagrams and drawings', does: 'draw.io, Excalidraw, Mermaid and Graphviz diagrams, and CAD drawings (DXF) with their layers', icon: Waypoints, fresh: true, run: pickAndOpen('Diagrams and drawings', [...KINDS.diagram, ...KINDS.dxf]) },
+    { id: 'database', verb: 'read', name: 'Look inside a database', does: 'An SQLite database: its tables to browse, sort and filter, and SQL to ask it', icon: Database, fresh: true, run: pickAndOpen('Databases', KINDS.sqlite) },
+    { id: 'contacts-calendar', verb: 'read', name: 'Contacts and calendars', does: 'Contact cards (.vcf) as an address book, and calendars (.ics) as an agenda and a month', icon: CalendarPlus, fresh: true, run: pickAndOpen('Contacts and calendars', [...KINDS.contacts, ...KINDS.calendar]) },
+    { id: 'midi', verb: 'read', name: 'Play a MIDI file', does: 'Played with a piano, its notes drawn as a piano roll, a score or falling notes', icon: Music, fresh: true, run: pickAndOpen('MIDI', KINDS.midi) },
+    { id: 'subtitles', verb: 'read', name: 'Subtitles as a transcript', does: 'SRT, VTT and ASS subtitles to read and search, shift in time and save again', icon: Quote, fresh: true, run: pickAndOpen('Subtitles', KINDS.subtitles) },
+    { id: 'present', verb: 'read', name: 'Present the slides', does: 'The deck on the whole screen, one slide at a time (F5)', icon: BookOpen, kinds: ['pptx', 'ppt', 'pps'], fresh: true, run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F5' })) },
     { id: 'ruler', verb: 'read', name: ruler ? 'Put the reading ruler away' : 'Reading ruler', does: 'A band across the screen that shades the rest of the page', icon: Ruler, run: () => setRuler(!ruler) },
     { id: 'voice', verb: 'read', name: 'Voice commands', does: 'Turn pages by saying “next page” or “previous page”, recognised on this device (Vosk)', icon: Mic, run: () => setListening(on => !on) },
     { id: 'scan', verb: 'read', name: 'Scan pages', does: 'Photos of paper pages, or the camera, into one straightened PDF', icon: Camera, run: () => setScanning(true) },
@@ -1099,6 +1134,7 @@ export default function App() {
     { id: 'language-tools', verb: 'ask', name: 'Language tools', does: 'Which language a page is in, its grammar in colour, pinyin and stroke order for Chinese, furigana for Japanese', icon: SpellCheck2, run: openLanguageTools },
     { id: 'practice', verb: 'ask', name: 'Language practice', does: 'Learn the language a book is written in: new words, translation, dictation, saying it back', icon: Languages, kinds: BOOK, needsBook: true, run: openPractice },
     // Keep
+    { id: 'print', verb: 'keep', name: 'Print', does: 'The file in front, printed as its own app prints it (Ctrl+P)', icon: FileText, keys: 'Ctrl+P', needsBook: true, fresh: true, run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true })) },
     { id: 'share', verb: 'keep', name: 'Share', does: 'Send this book to WhatsApp, an email or another app', icon: Send, needsBook: true, run: () => void shareBook() },
     { id: 'one-file', verb: 'keep', name: 'Save as one file', does: 'Save the book and all its notes together as one .sidepage file', icon: Package, needsBook: true, run: () => void saveWhole() },
     { id: 'export', verb: 'keep', name: 'Export notes', does: 'Save this book\'s notes, highlights and bookmarks as one Markdown file', icon: FileDown, needsBook: true, run: () => void exportNotes() },

@@ -519,6 +519,114 @@
       },
       {
         "ext": [
+          "vcf"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "text/vcard"
+      },
+      {
+        "ext": [
+          "ics"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "text/calendar"
+      },
+      {
+        "ext": [
+          "srt"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/x-subrip"
+      },
+      {
+        "ext": [
+          "vtt"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "text/vtt"
+      },
+      {
+        "ext": [
+          "mid"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "audio/midi"
+      },
+      {
+        "ext": [
+          "midi"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "audio/midi"
+      },
+      {
+        "ext": [
+          "dxf"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "image/vnd.dxf"
+      },
+      {
+        "ext": [
+          "drawio"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/vnd.jgraph.mxfile"
+      },
+      {
+        "ext": [
+          "excalidraw"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/vnd.excalidraw+json"
+      },
+      {
+        "ext": [
+          "sqlite"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/vnd.sqlite3"
+      },
+      {
+        "ext": [
+          "bib"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/x-bibtex"
+      },
+      {
+        "ext": [
+          "ris"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/x-research-info-systems"
+      },
+      {
+        "ext": [
           "sidepage"
         ],
         "name": "Sidepage.Bundle",

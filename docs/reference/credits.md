@@ -29,6 +29,13 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Targa | [tga-js](https://github.com/vthibault/tga.js) | MIT |
 | JPEG XL | [jSquash](https://github.com/jamsinclair/jSquash) | Apache-2.0 |
 | Questions in SQL over tables (CSV, spreadsheets, Parquet, JSON lines) | [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) | MIT |
+| draw.io diagrams | [diagrams.net viewer](https://github.com/jgraph/drawio) | Apache-2.0 |
+| Excalidraw drawings | [Excalidraw](https://github.com/excalidraw/excalidraw) | MIT |
+| Mermaid and Graphviz files | [Mermaid](https://github.com/mermaid-js/mermaid), [Viz.js](https://github.com/mdaines/viz-js) | MIT, MIT |
+| CAD drawings (DXF) with their layers | [dxf-viewer](https://github.com/vagran/dxf-viewer) on [three.js](https://github.com/mrdoob/three.js) | MPL-2.0, MIT |
+| MIDI, played and drawn | [html-midi-player](https://github.com/cifkao/html-midi-player) on [Magenta.js](https://github.com/magenta/magenta-js) | BSD-2-Clause, Apache-2.0 |
+| SQLite databases | [sql.js](https://github.com/sql-js/sql.js) | MIT |
+| Reference lists (BibTeX, RIS) | [citation-js](https://github.com/citation-js/citation-js) with the [CSL styles](https://github.com/citation-style-language/styles) | MIT, CC-BY-SA-3.0 |
 | Audiobook chapters and covers | [music-metadata](https://github.com/Borewit/music-metadata) | MIT |
 | AI on this device | [transformers.js](https://github.com/huggingface/transformers.js) with models from [Hugging Face](https://huggingface.co): DistilBART (summaries), OPUS-MT (translation), BERT NER (names), DistilBERT SQuAD (answers), TrOCR (handwriting), ViT-GPT2 (picture descriptions) | Apache-2.0, MIT, CC-BY-4.0 |
 | Free e-books | [Project Gutenberg](https://www.gutenberg.org) through [Gutendex](https://github.com/garethbjohnson/gutendex) | MIT |

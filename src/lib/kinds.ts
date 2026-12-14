@@ -24,6 +24,15 @@ export const KINDS = {
   picture: ['heic', 'heif', 'psd', 'tif', 'tiff', 'ico', 'cur', 'tga', 'jxl', 'dng', 'cr2', 'cr3', 'nef', 'nrw', 'arw', 'orf', 'rw2', 'raf', 'pef', 'srw', 'ppm', 'pgm', 'pbm', 'pnm'],
   // Data to query with SQL.
   data: ['parquet', 'jsonl', 'ndjson'],
+  // Diagrams written as text or drawn in draw.io and Excalidraw.
+  diagram: ['drawio', 'dio', 'excalidraw', 'mmd', 'mermaid', 'dot', 'gv'],
+  dxf: ['dxf'],
+  midi: ['mid', 'midi', 'kar'],
+  sqlite: ['sqlite', 'sqlite3', 'db', 'db3', 's3db'],
+  contacts: ['vcf', 'vcard'],
+  calendar: ['ics', 'ical', 'ifb'],
+  subtitles: ['srt', 'vtt', 'ass', 'ssa', 'sbv'],
+  references: ['bib', 'bibtex', 'ris'],
   gerber: ['gbr', 'ger', 'gtl', 'gbl', 'gto', 'gbo', 'gts', 'gbs', 'gtp', 'gbp', 'gko', 'gm1', 'gml', 'drl', 'xln'],
 }
 export const ADDON_EXTENSIONS = Object.values(KINDS).flat()

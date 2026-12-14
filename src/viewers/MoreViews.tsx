@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Dices, Download, Eye, File as FileIcon, FileArchive, FileText, Folder, FolderOpen, Hash, House, Image as ImageIcon, Layers, ListTree, Lock, Mail, Paperclip, Search, SquareArrowOutUpRight, StickyNote, Type } from 'lucide-react'
+import { AArrowDown, AArrowUp, ArrowLeft, ArrowRight, Code2, Dices, Download, Forward, Reply, ReplyAll, RotateCw, Copy, Eye, File as FileIcon, FileArchive, FileText, Folder, FolderOpen, Hash, House, Image as ImageIcon, Layers, ListTree, Lock, Mail, Paperclip, Search, SquareArrowOutUpRight, StickyNote, Type } from 'lucide-react'
 import { Tool } from '../ui'
 import { Aside, WithAside, useAsideOpen, useSurface } from './Aside'
 import { addon, addonProblem, fromNpm } from '../lib/addons'
 import { SqlPane } from './SqlPane'
-import { baseName, extensionOf, saveFileAs, sendClip, sendQuote, tellPlace } from '../lib/platform'
+import { baseName, extensionOf, openOutside, saveFileAs, sendClip, sendQuote, tellPlace } from '../lib/platform'
 import { openLink, isWebLink } from '../lib/links'
 import { pageFilter, useTheme } from '../lib/theme'
 import { Zim, type ZimEntry } from '../lib/zim'
@@ -47,6 +47,8 @@ export function ZimView({ file }: { file: File }) {
   const [hits, setHits] = useState<ZimEntry[]>([])
   const [finding, setFinding] = useState(false)
   const [open, setOpen] = useAsideOpen('zim', true)
+  const [textSize, setTextSize] = useState(() => Number(localStorage.getItem('sidepage:zim-size')) || 16)
+  const size = (by: number) => { const next = Math.max(11, Math.min(28, textSize + by)); setTextSize(next); localStorage.setItem('sidepage:zim-size', String(next)) }
   const theme = useTheme()
   const current = history.list[history.at]
   // On a phone the search has a row of its own over the page, where the thumb finds it; elsewhere it sits in the bar.
@@ -179,7 +181,7 @@ export function ZimView({ file }: { file: File }) {
   const look = theme === 'dark'
     ? `html{filter:${pageFilter('dark')};background:#fff}img,video,picture,svg image{filter:${pageFilter('dark')}}`
     : theme === 'sepia' ? 'html{background:#f8f1e3}body{background:transparent!important}' : ''
-  const doc = html && html.replace('</head>', `<style>html,body{max-width:100%;overflow-x:hidden}body{margin:0 auto;padding:18px clamp(14px,4vw,40px) 60px;max-width:880px;font-size:16px;line-height:1.6}img{max-width:100%;height:auto}table{max-width:100%;overflow:auto;display:block}${look}</style></head>`)
+  const doc = html && html.replace('</head>', `<style>html,body{max-width:100%;overflow-x:hidden}body{margin:0 auto;padding:18px clamp(14px,4vw,40px) 60px;max-width:880px;font-size:${textSize}px;line-height:1.6}img{max-width:100%;height:auto}table{max-width:100%;overflow:auto;display:block}${look}</style></head>`)
 
   const finder = (
     <label className="zim-find">
@@ -195,6 +197,8 @@ export function ZimView({ file }: { file: File }) {
       <Tool quiet icon={House} label="Front page" onClick={() => void zim.current?.front().then(found => { if (found) go(pathOf(found)) })} />
       {!phone && finder}
       <Tool quiet icon={Dices} label="A page at random" onClick={wander} />
+      <Tool quiet icon={AArrowDown} label="Smaller words" onClick={() => size(-1)} />
+      <Tool quiet icon={AArrowUp} label="Larger words" onClick={() => size(1)} />
       <Tool quiet icon={StickyNote} label="Put in notes" hint="Put the words you picked (or this page's title) into your notes" onClick={toNotes} />
       <Tool quiet icon={ListTree} label="Contents" on={open} onClick={() => setOpen(!open)} />
     </>}>
@@ -269,6 +273,34 @@ export function ArchiveView({ file }: { file: File }) {
   const total = items.reduce((sum, item) => sum + item.size, 0)
   const take = async (item: Packed, then: (inner: File) => void) => { setState(`Taking out ${item.name}…`); try { then(await item.extract()); setState('') } catch (error) { setState(addonProblem(error)) } }
   const crumbs = folder ? folder.replace(/\/$/, '').split('/') : []
+  // Everything taken out at once, as one zip any computer or phone opens (a 7z or RAR becomes a zip on the way).
+  const extractAll = async () => {
+    const { default: JSZip } = await import('jszip')
+    const zip = new JSZip()
+    for (const [i, item] of items.entries()) {
+      setState(`Taking out ${i + 1} of ${items.length}…`)
+      zip.file(item.path + item.name, await item.extract())
+    }
+    setState('Packing…')
+    await saveFileAs(`${baseName(file.name)} (extracted).zip`, await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }))
+    setState('')
+  }
+  // A look at the chosen file without opening it: a picture, or the start of a text.
+  const [peek, setPeek] = useState<{ image?: string; text?: string } | null>(null)
+  useEffect(() => {
+    setPeek(null)
+    if (!chosen || chosen.size > 20 * 1048576) return
+    const ext = extensionOf(chosen.name)
+    let gone = false, made = ''
+    const isPicture = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif', 'bmp'].includes(ext)
+    const isText = ['txt', 'md', 'csv', 'tsv', 'json', 'xml', 'html', 'css', 'js', 'ts', 'py', 'c', 'h', 'cpp', 'java', 'yml', 'yaml', 'toml', 'ini', 'log', 'sh', 'bat', 'sql', 'tex', 'srt', 'vtt'].includes(ext)
+    if (!isPicture && !isText) return
+    void chosen.extract().then(async inner => {
+      if (gone) return
+      if (isPicture) { made = URL.createObjectURL(inner); setPeek({ image: made }) } else setPeek({ text: (await inner.slice(0, 6000).text()) })
+    }).catch(() => {})
+    return () => { gone = true; if (made) URL.revokeObjectURL(made) }
+  }, [chosen])
   const row = (item: Packed) => (
     <li key={item.path + item.name}>
       <button className={chosen === item ? 'on' : ''} onClick={() => { setChosen(item); if (!open) setOpen(true) }} onDoubleClick={() => void take(item, openInSidepage)}>
@@ -280,6 +312,7 @@ export function ArchiveView({ file }: { file: File }) {
     <Frame state={locked || items.length ? '' : state} bar={<>
       <span className="file-facts"><FileArchive size={15} /><b>{baseName(file.name)}</b>{items.length > 0 && <span>{items.length.toLocaleString()} files · {sizeOf(total)} unpacked</span>}</span>
       <span className="grow" />
+      {items.length > 0 && <Tool quiet icon={Download} label="Extract all" hint="Take every file out, as one .zip" onClick={() => void extractAll()} />}
       {items.length > 0 && <Tool quiet icon={ListTree} label="Details" on={open} onClick={() => setOpen(!open)} />}
     </>}>
       {locked && <form className="unlock" onSubmit={e => { e.preventDefault(); locked.give(password) }}>
@@ -308,7 +341,9 @@ export function ArchiveView({ file }: { file: File }) {
         </div>
         <Aside id="archive" title={chosen ? chosen.name : 'Archive'} open={open} onClose={() => setOpen(false)}>
           {chosen ? <div className="facts-card">
-            <div className="any-icon small">{extensionOf(chosen.name).slice(0, 5).toUpperCase() || '?'}</div>
+            {peek?.image && <img className="archive-peek" src={peek.image} alt="" />}
+            {peek?.text !== undefined && <pre className="any-text archive-peek-text">{peek.text}</pre>}
+            {!peek && <div className="any-icon small">{extensionOf(chosen.name).slice(0, 5).toUpperCase() || '?'}</div>}
             <dl className="facts-list">
               <div><dt>Where</dt><dd>{chosen.path || '/'}</dd></div>
               <div><dt>Size</dt><dd>{sizeOf(chosen.size)}</dd></div>
@@ -326,7 +361,7 @@ export function ArchiveView({ file }: { file: File }) {
 }
 
 // ── Email: .eml and .mbox by postal-mime (postalsys/postal-mime, MIT-0), Outlook's .msg by msgreader (kenjiuno/msgreader, Apache-2.0) ──
-type Letter = { subject: string; from: string; to: string; cc: string; date: string; html: string; text: string; attachments: File[] }
+type Letter = { subject: string; from: string; to: string; cc: string; date: string; html: string; text: string; attachments: File[]; raw?: string }
 type Person = { name?: string; address?: string }
 const people = (list: Person[] | Person | undefined) =>
   (Array.isArray(list) ? list : list ? [list] : []).map(p => p.name ? `${p.name} <${p.address ?? ''}>` : p.address ?? '').filter(Boolean).join(', ')
@@ -341,7 +376,8 @@ async function readEml(raw: ArrayBuffer | string): Promise<Letter> {
     if (!a.contentId || a.disposition === 'attachment') attachments.push(inner)
   }
   const html = String(mail.html ?? '').replace(/cid:([^"'\s)]+)/g, (whole: string, id: string) => cids.get(id) ?? whole)
-  return { subject: mail.subject ?? '', from: people(mail.from), to: people(mail.to), cc: people(mail.cc), date: mail.date ? new Date(mail.date).toLocaleString() : '', html, text: mail.text ?? '', attachments }
+  const original = typeof raw === 'string' ? raw : new TextDecoder().decode(raw)
+  return { subject: mail.subject ?? '', from: people(mail.from), to: people(mail.to), cc: people(mail.cc), date: mail.date ? new Date(mail.date).toLocaleString() : '', html, text: mail.text ?? '', attachments, raw: original }
 }
 async function readMsg(raw: ArrayBuffer): Promise<Letter> {
   const m = await addon<Anything>(fromNpm('@kenjiuno/msgreader@1.29.0'))
@@ -406,6 +442,15 @@ export function EmailView({ file }: { file: File }) {
     frame.contentDocument?.addEventListener('click', e => { const a = (e.target as HTMLElement).closest('a[href]'); if (a) { e.preventDefault(); openLink(a.getAttribute('href')!) } })
   }
   const sender = letter ? letter.from.replace(/\s*<.*>/, '') || letter.from : ''
+  const [source, setSource] = useState(false)
+  // A reply or a forward, written in the device's own mail app with the message quoted.
+  const address = (list: string) => list.split(',').map(p => p.match(/<(.+)>/)?.[1] ?? p.trim()).filter(a => a.includes('@'))
+  const quoted = (l: Letter) => `\n\n\nOn ${l.date}, ${sender} wrote:\n` + l.text.trim().split('\n').map(line => `> ${line}`).join('\n')
+  const mail = (to: string[], cc: string[], subject: string, body: string) =>
+    void openOutside(`mailto:${to.map(encodeURIComponent).join(',')}?${new URLSearchParams({ ...(cc.length ? { cc: cc.join(',') } : {}), subject, body: body.slice(0, 1800) }).toString().replace(/\+/g, '%20')}`)
+  const reply = (all: boolean) => letter && mail(address(letter.from), all ? [...address(letter.to), ...address(letter.cc)] : [], /^re:/i.test(letter.subject) ? letter.subject : `Re: ${letter.subject}`, quoted(letter))
+  const forward = () => letter && mail([], [], /^fwd?:/i.test(letter.subject) ? letter.subject : `Fwd: ${letter.subject}`, `\n\n---------- Forwarded message ----------\nFrom: ${letter.from}\nDate: ${letter.date}\nSubject: ${letter.subject}\nTo: ${letter.to}\n\n${letter.text.trim()}`)
+  const saveAll = async () => { for (const a of letter?.attachments ?? []) await saveCopy(a) }
   const message = letter && (
     <div className="mail">
       <header className="mail-head">
@@ -418,9 +463,16 @@ export function EmailView({ file }: { file: File }) {
         </div>
         {letter.attachments.length > 0 && <div className="mail-files">{letter.attachments.map((a, i) =>
           <button key={i} title="Open in Sidepage" onClick={() => openInSidepage(a)}><Paperclip size={14} /><span>{a.name}</span><small>{sizeOf(a.size)}</small></button>)}</div>}
+        <div className="mail-actions">
+          <button onClick={() => reply(false)}><Reply size={15} />Reply</button>
+          {(letter.cc || letter.to.includes(',')) && <button onClick={() => reply(true)}><ReplyAll size={15} />Reply to all</button>}
+          <button onClick={forward}><Forward size={15} />Forward</button>
+          {letter.attachments.length > 1 && <button onClick={() => void saveAll()}><Download size={15} />Save {letter.attachments.length} attachments</button>}
+          {letter.raw && <button className={source ? 'on' : ''} onClick={() => setSource(!source)}><Code2 size={15} />{source ? 'The message' : 'As it was sent'}</button>}
+        </div>
         {hasRemote && !remote && <button className="mail-remote" onClick={() => setRemote(true)}><Eye size={14} /> Pictures from the web are held back. Show them</button>}
       </header>
-      <iframe key={`${shown}-${remote}`} className="mail-body" title={letter.subject} sandbox="allow-same-origin" srcDoc={page!} onLoad={e => wire(e.currentTarget)} />
+      {source && letter.raw ? <pre className="any-text mail-source">{letter.raw.slice(0, 200000)}</pre> : <iframe key={`${shown}-${remote}`} className="mail-body" title={letter.subject} sandbox="allow-same-origin" srcDoc={page!} onLoad={e => wire(e.currentTarget)} />}
     </div>
   )
   return (
@@ -495,7 +547,7 @@ export function FontView({ file }: { file: File }) {
           <div className="font-hero"><span>Aa</span><small>{title}{style ? ` · ${style}` : ''}</small></div>
           <input className="font-sample" style={{ fontSize: size }} value={sample} onChange={e => setSample(e.target.value)} aria-label="Sample text" />
           <div className="font-ladder">{[72, 48, 32, 24, 18, 14].map(px => <p key={px} style={{ fontSize: px }}><small>{px}</small><span>{sample || PANGRAMS[1]}</span></p>)}</div>
-          <div className="font-glyphs">{glyphs.map((g, i) => <span key={i} title={`U+${g.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`}>{g}</span>)}</div>
+          <div className="font-glyphs">{glyphs.map((g, i) => <span key={i} role="button" tabIndex={0} title={`U+${g.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')} · click to copy`} onClick={() => void navigator.clipboard?.writeText(g)}>{g}</span>)}</div>
         </div>
         <Aside id="font" title="Font details" open={open} onClose={() => setOpen(false)}>
           <dl className="facts-list">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}<div><dt>File</dt><dd>{file.name} · {sizeOf(file.size)}</dd></div></dl>
@@ -611,6 +663,7 @@ export function PictureView({ file }: { file: File }) {
   const [facts, setFacts] = useState<[string, string][]>([])
   const [layers, setLayers] = useState<{ name: string; url: string; hidden: boolean }[]>([])
   const [fit, setFit] = useState(true)
+  const [turn, setTurn] = useState(0)
   const [open, setOpen] = useAsideOpen('picture', false)
   useEffect(() => {
     let gone = false
@@ -631,9 +684,18 @@ export function PictureView({ file }: { file: File }) {
     const image = await new Promise<string>(resolve => { const r = new FileReader(); r.onload = () => resolve(r.result as string); r.readAsDataURL(blob) })
     sendClip({ image, source: baseName(file.name), book: file.name, place: '' })
   }
+  // The picture as shown, turned as it is.
+  const turned = async () => {
+    const bitmap = await createImageBitmap(await (await fetch(url)).blob())
+    const side = turn % 180 !== 0
+    const c = canvasOf(side ? bitmap.height : bitmap.width, side ? bitmap.width : bitmap.height)
+    const ctx = c.getContext('2d')!
+    ctx.translate(c.width / 2, c.height / 2); ctx.rotate(turn * Math.PI / 180); ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2)
+    return blobOf(c)
+  }
+  const copyPicture = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await turned() })]) } catch { /* no picture clipboard here */ } }
   const savePng = async () => {
-    const blob = await (await fetch(url)).blob()
-    const png = blob.type === 'image/png' ? blob : await blobOf(await createImageBitmap(blob).then(bitmap => { const c = canvasOf(bitmap.width, bitmap.height); c.getContext('2d')!.drawImage(bitmap, 0, 0); return c }))
+    const png = await turned()
     await saveFileAs(`${baseName(file.name)}.png`, new Uint8Array(await png.arrayBuffer()))
   }
   return (
@@ -641,12 +703,14 @@ export function PictureView({ file }: { file: File }) {
       <span className="file-facts"><ImageIcon size={15} /><b>{baseName(file.name)}</b><span>{facts[0]?.[1]}</span></span>
       <span className="grow" />
       <Tool quiet icon={Eye} label={fit ? 'Actual size' : 'Fit to the window'} onClick={() => setFit(!fit)} />
+      <Tool quiet icon={RotateCw} label="Turn" hint="Turn the picture a quarter" onClick={() => setTurn((turn + 90) % 360)} />
+      <Tool quiet icon={Copy} label="Copy" hint="Copy the picture, to paste anywhere" onClick={() => void copyPicture()} />
       <Tool quiet icon={StickyNote} label="Picture into notes" onClick={() => void toNotes()} />
       <Tool quiet icon={Download} label="Save as PNG" onClick={() => void savePng()} />
       <Tool quiet icon={layers.length ? Layers : ListTree} label={layers.length ? 'Layers' : 'Details'} on={open} onClick={() => setOpen(!open)} />
     </> : undefined}>
       {url && <WithAside>
-        <div className={`aside-main picture-stage${fit ? ' fit' : ''}`}><img src={url} alt={baseName(file.name)} onDoubleClick={() => setFit(!fit)} /></div>
+        <div className={`aside-main picture-stage${fit ? ' fit' : ''}`}><img src={url} alt={baseName(file.name)} style={{ transform: turn ? `rotate(${turn}deg)` : undefined }} onDoubleClick={() => setFit(!fit)} /></div>
         <Aside id="picture" title={layers.length ? 'Layers' : 'Details'} open={open} onClose={() => setOpen(false)}>
           <dl className="facts-list">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
           {layers.length > 0 && <ul className="aside-list layer-list">

@@ -64,5 +64,13 @@ export const KIND_NAMES: [readonly string[], string][] = [
   [KINDS.font, 'a font'],
   [KINDS.picture, 'a picture'],
   [KINDS.data, 'a data file'],
+  [KINDS.diagram, 'a diagram'],
+  [KINDS.dxf, 'a drawing'],
+  [KINDS.midi, 'a MIDI file'],
+  [KINDS.sqlite, 'a database'],
+  [KINDS.contacts, 'contacts'],
+  [KINDS.calendar, 'a calendar'],
+  [KINDS.subtitles, 'subtitles'],
+  [KINDS.references, 'a reference list'],
 ]
 export const kindName = (ext: string) => KIND_NAMES.find(([endings]) => endings.includes(ext))?.[1]

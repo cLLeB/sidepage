@@ -1,0 +1,72 @@
+import { useState } from 'react'
+import { Download, Expand, Hash, Info, MoreHorizontal, Printer, Share2 } from 'lucide-react'
+import { Menu } from '../ui'
+import { PICTURE_EXTENSIONS, extensionOf, saveFileAs } from '../lib/platform'
+import { shareFile } from '../lib/share'
+import { sizeOf } from './MoreViews'
+
+// What every file can have done to it, whatever kind it is, kept in one quiet menu at the top of its tab so the
+// page itself stays clear: print it, keep a copy, send it on, see it alone on the screen, and know what it is.
+
+// The tab's own content, where its viewer is drawn.
+const viewerHost = (name: string) => document.querySelector<HTMLElement>(`.viewer-of[data-book="${CSS.escape(name)}"]`)?.parentElement ?? null
+
+const escapeHtml = (text: string) => text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!)
+
+// The viewer as it is drawn, made printable: canvases as pictures, framed pages as their own content, the bars left out.
+function printableCopy(host: HTMLElement) {
+  const clone = host.cloneNode(true) as HTMLElement
+  const canvases = host.querySelectorAll('canvas'), copies = clone.querySelectorAll('canvas')
+  canvases.forEach((canvas, i) => { try { const img = document.createElement('img'); img.src = canvas.toDataURL('image/png'); img.style.cssText = 'max-width:100%'; copies[i].replaceWith(img) } catch { /* a tainted canvas stays out */ } })
+  const frames = host.querySelectorAll('iframe'), frameCopies = clone.querySelectorAll('iframe')
+  frames.forEach((frame, i) => {
+    const doc = frame.contentDocument
+    const div = document.createElement('div')
+    if (doc?.body) div.innerHTML = [...doc.querySelectorAll('style')].map(s => s.outerHTML).join('') + doc.body.innerHTML
+    frameCopies[i].replaceWith(div)
+  })
+  clone.querySelectorAll('.viewer-bar, .aside, .aside-scrim, .page-map, button.tool').forEach(node => node.remove())
+  const styles = [...document.querySelectorAll('style, link[rel="stylesheet"]')].map(node => node.outerHTML).join('')
+  return `<!doctype html><html data-theme="light"><head><meta charset="utf-8"><base href="${document.baseURI}">${styles}
+<style>html,body{background:#fff!important;height:auto!important;overflow:visible!important}*{position:static!important;overflow:visible!important;max-height:none!important;inset:auto!important}
+.viewer,.viewer-body,.addon-body,.with-aside,.aside-main{display:block!important;height:auto!important}img{max-width:100%}</style></head><body>${clone.innerHTML}</body></html>`
+}
+
+export async function printFile(file: File) {
+  const ext = extensionOf(file.name)
+  const frame = document.createElement('iframe')
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'
+  const url = URL.createObjectURL(ext === 'pdf' ? new Blob([file], { type: 'application/pdf' }) : file)
+  if (ext === 'pdf') frame.src = url
+  else if (PICTURE_EXTENSIONS.includes(ext)) frame.srcdoc = `<!doctype html><body style="margin:0;display:grid;place-items:center"><img src="${url}" style="max-width:100%;max-height:100vh">`
+  else if (ext === 'txt' || ext === 'log') frame.srcdoc = `<!doctype html><pre style="white-space:pre-wrap;font:12px/1.5 ui-monospace,Consolas,monospace">${escapeHtml(await file.text())}</pre>`
+  else { const host = viewerHost(file.name); frame.srcdoc = host ? printableCopy(host) : `<pre>${escapeHtml(file.name)}</pre>` }
+  document.body.appendChild(frame)
+  await new Promise<void>(resolve => { frame.onload = () => resolve(); setTimeout(resolve, 4000) })
+  // Pictures in the copy are given a moment to arrive before the print dialog takes its snapshot.
+  await new Promise(resolve => setTimeout(resolve, 400))
+  frame.contentWindow?.focus()
+  frame.contentWindow?.print()
+  setTimeout(() => { frame.remove(); URL.revokeObjectURL(url) }, 60_000)
+}
+
+export function FileMenu({ file }: { file: File }) {
+  const [hash, setHash] = useState('')
+  const kind = extensionOf(file.name).toUpperCase()
+  const checksum = async () => { setHash('…'); const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer()); setHash([...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')) }
+  const alone = () => { const host = viewerHost(file.name); void host?.requestFullscreen?.() }
+  return (
+    <Menu icon={MoreHorizontal} label="This file" hint="Print, save a copy, share, full screen, and what this file is" quiet>
+      {close => <div className="file-menu">
+        <div className="file-menu-head"><span className="any-icon small">{kind.slice(0, 5) || '?'}</span><div><b>{file.name}</b><small>{sizeOf(file.size)}{file.lastModified ? ` · ${new Date(file.lastModified).toLocaleDateString()}` : ''}</small></div></div>
+        <button onClick={() => { close(); void printFile(file) }}><Printer size={16} />Print<kbd>Ctrl P</kbd></button>
+        <button onClick={() => { close(); void file.arrayBuffer().then(bytes => saveFileAs(file.name, new Uint8Array(bytes))) }}><Download size={16} />Save a copy</button>
+        <button onClick={() => { close(); void shareFile(file).catch(() => {}) }}><Share2 size={16} />Share</button>
+        <button onClick={() => { close(); alone() }}><Expand size={16} />This file alone, full screen</button>
+        <button className="stay" onClick={() => void checksum()}><Hash size={16} />{hash ? 'SHA-256' : 'Checksum (SHA-256)'}</button>
+        {hash && <code className="file-menu-hash" onClick={() => void navigator.clipboard?.writeText(hash)} title="Copy">{hash}</code>}
+        <p className="file-menu-note"><Info size={13} />Opened in Sidepage; the file itself is never changed.</p>
+      </div>}
+    </Menu>
+  )
+}

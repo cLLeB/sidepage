@@ -48,8 +48,20 @@ export function viewerFor(name: string) {
   if (KINDS.font.includes(ext)) return FontView
   if (KINDS.picture.includes(ext)) return PictureView
   if (KINDS.data.includes(ext)) return DataView
+  if (KINDS.diagram.includes(ext)) return DiagramView
+  if (KINDS.dxf.includes(ext)) return DxfView
+  if (KINDS.midi.includes(ext)) return MidiView
+  if (KINDS.sqlite.includes(ext)) return SqliteView
+  if (KINDS.contacts.includes(ext)) return ContactsView
+  if (KINDS.calendar.includes(ext)) return CalendarView
+  if (KINDS.subtitles.includes(ext)) return SubtitleView
+  if (KINDS.references.includes(ext)) return ReferencesView
   return null
 }
+
+const structuredView = <K extends string>(name: K) => lazy(() => import('./StructuredViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
+const DiagramView = structuredView('DiagramView'), DxfView = structuredView('DxfView'), MidiView = structuredView('MidiView'), SqliteView = structuredView('SqliteView'),
+  ContactsView = structuredView('ContactsView'), CalendarView = structuredView('CalendarView'), SubtitleView = structuredView('SubtitleView'), ReferencesView = structuredView('ReferencesView')
 
 // Every file opens: one Sidepage has no viewer for shows what it is and what is inside it.
 export const viewerOrAny = (name: string) => viewerFor(name) ?? FileView

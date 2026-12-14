@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Download, Play, StickyNote } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowDownUp, Download, Play, Search, StickyNote } from 'lucide-react'
 import { addon, addonProblem, fromNpm } from '../lib/addons'
 import { baseName, saveFileAs, sendQuote } from '../lib/platform'
 
@@ -82,6 +82,28 @@ export function ResultTable({ result }: { result: Result }) {
   )
 }
 
+// A table whose columns sort with a click and whose rows filter as you type.
+export function SortableTable({ result }: { result: Result }) {
+  const [by, setBy] = useState<{ column: number; down: boolean } | null>(null)
+  const [filter, setFilter] = useState('')
+  const rows = useMemo(() => {
+    let out = result.rows
+    if (filter.trim()) { const wanted = filter.toLowerCase(); out = out.filter(row => row.some(v => String(v ?? '').toLowerCase().includes(wanted))) }
+    if (by) out = [...out].sort((a, b) => { const x = a[by.column], y = b[by.column]; const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); return by.down ? -c : c })
+    return out
+  }, [result, by, filter])
+  return <>
+    <label className="table-filter"><Search size={14} /><input placeholder="Filter rows" value={filter} onChange={e => setFilter(e.target.value)} />{filter && <small>{rows.length.toLocaleString()} found</small>}</label>
+    <div className="sql-table-wrap">
+      <table className="sql-table">
+        <thead><tr>{result.columns.map((column, i) => <th key={column + i} className="sortable" onClick={() => setBy(by?.column === i ? (by.down ? null : { column: i, down: true }) : { column: i, down: false })}>
+          {column}{by?.column === i ? (by.down ? ' ↓' : ' ↑') : <ArrowDownUp size={11} className="sort-hint" />}</th>)}</tr></thead>
+        <tbody>{rows.map((row, i) => <tr key={i}>{row.map((v, j) => <td key={j} className={typeof v === 'number' ? 'num' : ''}>{v instanceof Uint8Array ? `‹${v.length} bytes›` : shown(v)}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  </>
+}
+
 // The question box and its answer, used in the data viewer and beside a spreadsheet.
 export function SqlPane({ source, compact, onResult }: { source: Source; compact?: boolean; onResult?(result: Result | null): void }) {
   const [sql, setSql] = useState(STARTS[0].sql)
@@ -134,7 +156,7 @@ export function SqlPane({ source, compact, onResult }: { source: Source; compact
         {result && <button onClick={toNotes} title="Put this table into your notes"><StickyNote size={14} /> Notes</button>}
         {result && <button onClick={toCsv} title="Save this answer as a CSV file"><Download size={14} /> CSV</button>}
       </div>
-      {result && <ResultTable result={result} />}
+      {result && <SortableTable result={result} />}
     </div>
   )
 }

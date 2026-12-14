@@ -5,10 +5,11 @@ import { ReactPptxViewer, setWasmSource, type PptxViewerController } from '@exte
 import wasmUrl from '@extend-ai/react-pptx/pptx_wasm_bg.wasm?url'
 import '@extend-ai/react-pptx/styles.css'
 import SlidesView from './SlidesView'
-import { BookOpen, TextQuote } from 'lucide-react'
+import { BookOpen, Presentation, TextQuote } from 'lucide-react'
 import { Tool } from '../ui'
+import { Present } from './Present'
 import { keepWords } from '../lib/library'
-import { baseName, onGoToPlace, prefersFlip, rememberFlip, sendQuote, tellPlace } from '../lib/platform'
+import { baseName, onGoToPlace, placeNow, prefersFlip, rememberFlip, sendQuote, tellPlace } from '../lib/platform'
 
 setWasmSource(new URL(wasmUrl, document.baseURI).href)
 
@@ -21,6 +22,13 @@ export default function PptView({ file }: { file: File }) {
   const [error, setError] = useState('')
   const [controller, setController] = useState<PptxViewerController | null>(null)
   const [flip, setFlip] = useState(prefersFlip)
+  const [presenting, setPresenting] = useState(false)
+  // F5 presents from the start, Shift+F5 from this slide, as in PowerPoint.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'F5' && count && placeNow()?.book === file.name) { e.preventDefault(); if (!e.shiftKey) setSlide(0); setPresenting(true) } }
+    addEventListener('keydown', key)
+    return () => removeEventListener('keydown', key)
+  }, [count, file])
   usePinchZoom(zoomBody, `${!!controller}${flip}`)
   const turning = flip && !!controller && count > 0
 
@@ -63,6 +71,7 @@ export default function PptView({ file }: { file: File }) {
         <span className="viewer-pos">{count ? `${slide + 1} / ${count}` : '…'}</span>
         {count > 0 && <LectureChip book={file.name} place={`slide=${slide + 1}`} />}
         <span className="spacer" />
+        {count > 0 && <Tool icon={Presentation} label="Present" hint="Show the slides on the whole screen, from this one (F5 from the start)" onClick={() => setPresenting(true)} />}
         <Tool icon={TextQuote} label="Quote" hint="Copy the selected text into your notes" onClick={quote} />
         <Tool icon={BookOpen} label="Flip" hint="Turn slides like pages" on={flip} onClick={toggleFlip} />
       </div>
@@ -82,6 +91,8 @@ export default function PptView({ file }: { file: File }) {
           />
         </div>
         {turning && <SlidesView controller={controller} count={count} start={slide} onSlide={setSlide} />}
+        {presenting && <Present slides={() => [...document.querySelectorAll<HTMLElement>('.ppt-host .rpv-normalized-slide')]} start={slide}
+          onSlide={index => { setSlide(index); void controller?.goToSlide(index) }} onClose={() => setPresenting(false)} />}
       </div>
     </div>
   )

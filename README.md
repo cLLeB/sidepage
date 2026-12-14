@@ -48,6 +48,13 @@ Every kind of file Sidepage reads, each by the project that knows it best.
 | Targa | [tga-js](https://github.com/vthibault/tga.js) | MIT |
 | JPEG XL | [jSquash](https://github.com/jamsinclair/jSquash) | Apache-2.0 |
 | Questions in SQL over tables (CSV, spreadsheets, Parquet, JSON lines) | [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) | MIT |
+| draw.io diagrams | [diagrams.net viewer](https://github.com/jgraph/drawio) | Apache-2.0 |
+| Excalidraw drawings | [Excalidraw](https://github.com/excalidraw/excalidraw) | MIT |
+| Mermaid and Graphviz files | [Mermaid](https://github.com/mermaid-js/mermaid), [Viz.js](https://github.com/mdaines/viz-js) | MIT, MIT |
+| CAD drawings (DXF) with their layers | [dxf-viewer](https://github.com/vagran/dxf-viewer) on [three.js](https://github.com/mrdoob/three.js) | MPL-2.0, MIT |
+| MIDI, played and drawn | [html-midi-player](https://github.com/cifkao/html-midi-player) on [Magenta.js](https://github.com/magenta/magenta-js) | BSD-2-Clause, Apache-2.0 |
+| SQLite databases | [sql.js](https://github.com/sql-js/sql.js) | MIT |
+| Reference lists (BibTeX, RIS) | [citation-js](https://github.com/citation-js/citation-js) with the [CSL styles](https://github.com/citation-style-language/styles) | MIT, CC-BY-SA-3.0 |
 | Page turning | [StPageFlip](https://github.com/Nodlik/StPageFlip) | MIT |
 
 ### Reading aids and voices
@@ -201,6 +208,18 @@ What holds it all together.
   (postal-mime, msgreader); fonts as a font book shows them (opentype.js); iPhone, camera RAW, Photoshop (with its
   layers), TIFF, JPEG XL and Targa pictures (libheif-js, ag-psd, UTIF.js, jSquash, tga-js); Parquet and JSON lines as
   tables. Anything else shows what it is and what is in it, as text or bytes, with its SHA-256 checksum.
+- Diagrams and drawings as their own apps show them: draw.io (with its pages and layers), Excalidraw (and carried on in
+  Sidepage's canvas), Mermaid and Graphviz files, saved as PNG or SVG; CAD drawings (DXF) with their layers (dxf-viewer);
+  MIDI played with a piano and drawn as a piano roll, a score or falling notes (html-midi-player); SQLite databases to
+  browse, sort, filter, query and change (sql.js); contact cards as an address book, calendars as an agenda and a month,
+  subtitles as a transcript to search, shift in time and save, and reference lists in any citation style.
+- What each kind of file is for, there in Sidepage: slides presented on the whole screen (F5); text, Markdown and code
+  edited and saved, with find and replace; pictures mirrored, flipped, lightened, saved as PNG, JPEG or WebP and copied;
+  audio and video repeated, looped from A to B, stopped by a sleep timer, floated over other windows, a frame taken into
+  notes; documents zoomed, their headings listed, found in, counted and saved as Markdown; spreadsheets saved as Excel,
+  OpenDocument or CSV; tables sorted and filtered; 3D models with their edges; archives extracted whole and peeked into;
+  email replied to and forwarded in the device's mail app, attachments saved, the message seen as it was sent. And for
+  every file, at the top of its tab: print (Ctrl+P), save a copy, share, full screen and its checksum.
 - Questions in SQL over any table, answered on the device in milliseconds: a CSV, a spreadsheet's sheet, Parquet or
   JSON lines (DuckDB-Wasm). The answer goes into your notes or out as a CSV.
 - A searchable copy of a scanned PDF: each page's words, read on the device (Tesseract.js), laid invisibly under the page
@@ -248,7 +267,7 @@ What holds it all together.
   [Codex](https://github.com/openai/codex) for ChatGPT, [Gemini CLI](https://github.com/google-gemini/gemini-cli) for a Google account).
   The book's text is put beside its notes and the AI may only read and search it; answers cite the pages, formulas are drawn
   by KaTeX, and an answer goes into the notes in one tap. No API key.
-- Sidepage is offered for the main kinds of file it reads (55 in all) in Windows' Open with and Default apps, in the macOS
+- Sidepage is offered for the main kinds of file it reads (67 in all) in Windows' Open with and Default apps, in the macOS
   document types, in the Linux desktop entry and in Android's Open with and Share, without taking any away from the app
   already chosen; a file opened while Sidepage is open goes to that window
   ([single instance plugin](https://github.com/tauri-apps/plugins-workspace), MIT/Apache-2.0).

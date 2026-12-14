@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Tree, type NodeRendererProps } from 'react-arborist'
 import { createDragDropManager } from 'dnd-core'
 import { HTML5Backend } from 'react-dnd-html5-backend'
-import { FolderClosed, BookImage, BookOpen, ChevronDown, ChevronLeft, ChevronRight, File as FileIcon, FileText, FolderOpen, FolderPlus, Globe, Image, Plus, Presentation, RefreshCw, Search, Trash2, Box, Sheet, Music, Atom, Film, Headphones, CircuitBoard, NotebookPen, Sigma, Map as MapIcon, FileArchive, Mail, Type, Library, Database } from 'lucide-react'
+import { FolderClosed, BookImage, BookOpen, ChevronDown, ChevronLeft, ChevronRight, File as FileIcon, FileText, FolderOpen, FolderPlus, Globe, Image, Plus, Presentation, RefreshCw, Search, Trash2, Box, Sheet, Music, Atom, Film, Headphones, CircuitBoard, NotebookPen, Sigma, Map as MapIcon, FileArchive, Mail, Type, Library, Database, Waypoints, Contact, CalendarDays, Captions, Quote } from 'lucide-react'
 import { extensionOf, onPlace, openFileNow, placeNow } from '../lib/platform'
 import { usePref } from '../lib/prefs'
 import { addFilesTo, addFolder, askLeave, bookNameOf, canLinkFolders, countFiles, filesIn, folders as savedFolders, listFolder, needsLeave, openEntry, removeFolder, type Entry, type Folder } from '../lib/folders'
@@ -36,7 +36,13 @@ const iconOf = (name: string) => {
   if (KINDS.email.includes(kind)) return Mail
   if (KINDS.font.includes(kind)) return Type
   if (KINDS.zim.includes(kind)) return Library
-  if (KINDS.data.includes(kind)) return Database
+  if (KINDS.data.includes(kind) || KINDS.sqlite.includes(kind)) return Database
+  if (KINDS.diagram.includes(kind) || KINDS.dxf.includes(kind)) return Waypoints
+  if (KINDS.midi.includes(kind)) return Music
+  if (KINDS.contacts.includes(kind)) return Contact
+  if (KINDS.calendar.includes(kind)) return CalendarDays
+  if (KINDS.subtitles.includes(kind)) return Captions
+  if (KINDS.references.includes(kind)) return Quote
   if (KINDS.picture.includes(kind)) return Image
   return FileIcon
 }

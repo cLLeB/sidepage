@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
-import { BookA, Languages, TextQuote } from 'lucide-react'
+import { BookA, Download, Languages, ListTree, Minus, Plus, Search, TextQuote } from 'lucide-react'
 import { HighlightsMenu } from './ReaderMenus'
 import { useTextHighlights } from './TextHighlights'
 import { lookUp, translate } from '../Extras'
-import { Tool } from '../ui'
-import { baseName, extensionOf, onGoToPlace, sendQuote, tellPlace } from '../lib/platform'
+import { Menu, Tool } from '../ui'
+import { baseName, extensionOf, onGoToPlace, saveFileAs, sendQuote, tellPlace } from '../lib/platform'
 import { keepWords } from '../lib/library'
 
 // The pages a document was drawn as: Word's own pages, or the one sheet the others are set on.
@@ -100,11 +100,40 @@ export default function OfficeView({ file }: { file: File }) {
 
   if (error) return <div className="viewer-message">Could not open this document: {error}</div>
 
+  // What a word processor offers a reader: the headings to go to, find, larger or smaller, how long it is, and the
+  // words saved as Markdown or plain text.
+  const [zoom, setZoom] = useState(1)
+  const [find, setFind] = useState('')
+  useEffect(() => { if (host.current) (host.current.style as unknown as { zoom: string }).zoom = String(zoom) }, [zoom, ready])
+  const headings = () => ready && host.current ? [...host.current.querySelectorAll<HTMLElement>('h1, h2, h3, p[class*="Heading"], p[class*="heading"], p[class*="Title"]')]
+    .map(el => ({ el, text: (el.textContent ?? '').trim(), depth: /3/.test(el.tagName + el.className) ? 2 : /2/.test(el.tagName + el.className) ? 1 : 0 })).filter(h => h.text).slice(0, 200) : []
+  const words = () => (host.current?.innerText.trim().split(/\s+/).length ?? 0)
+  const findNext = () => { if (find) (window as unknown as { find(t: string, c: boolean, b: boolean, w: boolean): boolean }).find(find, false, false, true) }
+  const saveAsText = async (markdown: boolean) => {
+    const el = host.current
+    if (!el) return
+    let text = el.innerText
+    if (markdown) { const { default: Turndown } = await import('turndown'); text = new Turndown({ headingStyle: 'atx' }).turndown(el.innerHTML) }
+    await saveFileAs(`${baseName(file.name)}.${markdown ? 'md' : 'txt'}`, new TextEncoder().encode(text))
+  }
   return (
     <div className="viewer" onPointerDownCapture={() => { if (ready) tellPlace({ book: file.name, place: `page=${page}` }) }}>
       <div className="viewer-bar">
         {ready && pagesOf(host.current!).length > 1 && <span className="viewer-pos">p. {page} / {pagesOf(host.current!).length}</span>}
         <span className="spacer" />
+        <Tool quiet icon={Minus} label="Zoom out" onClick={() => setZoom(z => Math.max(0.5, +(z - 0.1).toFixed(2)))} />
+        <button className="zoom-level" title="Back to 100%" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
+        <Tool quiet icon={Plus} label="Zoom in" onClick={() => setZoom(z => Math.min(3, +(z + 0.1).toFixed(2)))} />
+        <Menu icon={ListTree} label="Contents and find" quiet>
+          {close => <div className="picture-menu doc-menu">
+            <label className="table-filter"><Search size={14} /><input className="stay" placeholder="Find in the document" value={find} onChange={e => setFind(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') findNext() }} /></label>
+            {headings().length > 0 && <ul className="aside-list">{headings().map((h, i) => <li key={i}><button style={{ paddingLeft: 8 + h.depth * 14 }} onClick={() => { h.el.scrollIntoView({ behavior: 'smooth', block: 'start' }); close() }}><span className="row-main">{h.text}</span></button></li>)}</ul>}
+            <hr />
+            <button onClick={() => void saveAsText(true)}><Download size={16} />Save the words as Markdown</button>
+            <button onClick={() => void saveAsText(false)}><Download size={16} />Save the words as plain text</button>
+            <p className="menu-note">{ready ? `${words().toLocaleString()} words · about ${Math.max(1, Math.round(words() / 230))} min to read` : ''}</p>
+          </div>}
+        </Menu>
         <HighlightsMenu marks={marks.marks} notebook={baseName(file.name)} onHighlight={colour => void marks.highlight(colour)} onGo={marks.go} onChange={marks.change} onRemove={marks.remove} />
         <Tool icon={TextQuote} label="Quote" hint="Copy the selected text into your notes" onClick={quote} />
         <Tool icon={BookA} label="Look up" hint="What the selected word means" onClick={() => lookUp(window.getSelection()?.toString())} />

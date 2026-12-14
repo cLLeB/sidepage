@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Captions, ChartLine, ClipboardList, DatabaseZap, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
+import { Box, Camera, Captions, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, WrapText, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
 import DOMPurify from 'dompurify'
-import { Tool } from '../ui'
+import { Menu, Tool } from '../ui'
 import { Aside, WithAside, useAsideOpen } from './Aside'
 import { SqlPane } from './SqlPane'
+import { Editor } from './Editor'
 import MarkdownBody from './MarkdownBody'
 import { addon, addonProblem, addonScript, fromNpm } from '../lib/addons'
 import { keepWords } from '../lib/library'
-import { baseName, extensionOf, pickFile, sendClip, sendQuote, tellPlace } from '../lib/platform'
+import { baseName, extensionOf, pickFile, saveFileAs, sendClip, sendQuote, tellPlace } from '../lib/platform'
 import { openLink } from '../lib/links'
 
 // Files of kinds only some readers have (3D models, spreadsheets, LaTeX, sheet music, molecules, audiobooks, videos,
@@ -80,9 +81,23 @@ export function ModelView({ file }: { file: File }) {
     sendClip({ image, source: baseName(file.name), book: file.name, place: '' })
   }
   const fit = () => { const inner = viewer.current?.GetViewer?.(); inner?.FitSphereToWindow?.(inner.GetBoundingSphere(() => true), true) }
+  // The edges drawn as lines, as a CAD program shows a part; and the view saved as a picture.
+  const [edges, setEdges] = useState(false)
+  const toggleEdges = () => void addon<O3D>(fromNpm('online-3d-viewer@0.18.0')).then(OV => {
+    viewer.current?.GetViewer?.().SetEdgeSettings?.(new OV.EdgeSettings(!edges, new OV.RGBColor(isDark() ? 220 : 30, isDark() ? 220 : 30, isDark() ? 220 : 30), 1))
+    setEdges(!edges)
+  })
+  const savePicture = () => {
+    const inner = viewer.current?.GetViewer?.(), box = host.current?.getBoundingClientRect()
+    if (!inner || !box) return
+    const data = inner.GetImageAsDataUrl(Math.round(box.width * 2), Math.round(box.height * 2), false) as string
+    void fetch(data).then(r => r.arrayBuffer()).then(bytes => saveFileAs(`${baseName(file.name)}.png`, new Uint8Array(bytes)))
+  }
   return (
     <Frame state={state} bar={<>
       <Tool quiet icon={Gauge} label="Fit" hint="Fit the whole model in view" onClick={fit} />
+      <Tool quiet icon={Box} label="Edges" hint="Draw the model's edges as lines" on={edges} onClick={toggleEdges} />
+      <Tool quiet icon={Download} label="Save as a picture" onClick={savePicture} />
       <Tool quiet icon={Camera} label="Picture into notes" hint="Put this view of the model into your notes" onClick={snap} />
     </>}>
       <div ref={host} className="addon-fill" />
@@ -178,6 +193,19 @@ export function SheetView({ file }: { file: File }) {
       {names.length > 1 && <div className="sheet-tabs">{names.map((name, i) => <button key={name} className={i === shown ? 'on' : ''} onClick={() => setShown(i)}>{name}</button>)}</div>}
       <Tool quiet icon={ClipboardList} label="Into notes" hint="Put this sheet into your notes as a table" onClick={intoNotes} />
       <Tool quiet icon={ChartLine} label="Chart" hint="Chart this sheet's columns of numbers (Vega-Lite)" on={charted} onClick={() => charted ? setCharted(false) : void chart()} />
+      {names.length > 0 && <Menu icon={Download} label="Save as" hint="Save as Excel, OpenDocument or CSV" quiet>
+        <div className="picture-menu">
+          {([['xlsx', 'Excel workbook (.xlsx)'], ['ods', 'OpenDocument (.ods)'], ['csv', 'This sheet as CSV'], ['html', 'This sheet as a web page']] as const).map(([type, name]) =>
+            <button key={type} onClick={() => {
+              const XLSX = lib.current, read = book.current
+              if (!XLSX || !read) return
+              const whole = type === 'xlsx' || type === 'ods'
+              const out = whole ? read : { SheetNames: [names[shown]], Sheets: { [names[shown]]: read.Sheets[names[shown]] } }
+              const bytes = XLSX.write(out, { bookType: type, type: 'array' }) as ArrayBuffer
+              void saveFileAs(`${baseName(file.name)}${whole ? '' : ` ${names[shown]}`}.${type}`, new Uint8Array(bytes))
+            }}><Download size={16} />{name}</button>)}
+        </div>
+      </Menu>}
       {names.length > 0 && <Tool quiet icon={DatabaseZap} label="Ask with SQL" hint="Ask this sheet questions in SQL, answered on this device (DuckDB)" on={asking} onClick={() => setAsking(!asking)} />}
     </>}>
       <WithAside>
@@ -387,6 +415,31 @@ export function MediaView({ file }: { file: File }) {
     } catch (error) { setBusy(addonProblem(error)); setTimeout(() => setBusy(''), 6000) }
   }
   const Player = video ? 'video' : 'audio'
+  // What a player does besides playing: go round again, repeat a stretch (A to B), stop after a while (for falling
+  // asleep to an audiobook), float a video over other windows, and take the frame on screen.
+  const [loop, setLoop] = useState(false)
+  const [ab, setAb] = useState<{ a?: number; b?: number }>({})
+  const [sleep, setSleep] = useState(0)
+  useEffect(() => { if (player.current) player.current.loop = loop }, [loop, url])
+  useEffect(() => {
+    const el = player.current
+    if (!el || ab.a === undefined || ab.b === undefined) return
+    const watch = () => { if (el.currentTime >= ab.b! || el.currentTime < ab.a! - 0.5) el.currentTime = ab.a! }
+    el.addEventListener('timeupdate', watch)
+    return () => el.removeEventListener('timeupdate', watch)
+  }, [ab, url])
+  useEffect(() => { if (!sleep) return; const t = setTimeout(() => { player.current?.pause(); setSleep(0) }, sleep * 60000); return () => clearTimeout(t) }, [sleep])
+  const frame = () => {
+    const el = player.current as HTMLVideoElement | null
+    if (!el?.videoWidth) return null
+    const canvas = document.createElement('canvas')
+    canvas.width = el.videoWidth; canvas.height = el.videoHeight
+    canvas.getContext('2d')!.drawImage(el, 0, 0)
+    return canvas
+  }
+  const frameToNotes = () => { const c = frame(); if (c) sendClip({ image: c.toDataURL('image/jpeg', 0.9), source: `${title} · ${clock(player.current?.currentTime ?? 0)}`, book: file.name, place: '' }) }
+  const saveFrame = () => { const c = frame(); if (c) c.toBlob(b => { if (b) void b.arrayBuffer().then(bytes => saveFileAs(`${title} ${clock(player.current?.currentTime ?? 0).replace(/:/g, '.')}.png`, new Uint8Array(bytes))) }, 'image/png') }
+  const now = () => player.current?.currentTime ?? 0
   return (
     <Frame state={busy} bar={<>
       <Tool quiet icon={Rewind} label="Back 15 s" onClick={() => by(-15)} />
@@ -397,6 +450,25 @@ export function MediaView({ file }: { file: File }) {
       <Tool quiet icon={StickyNote} label="Note at this moment" hint="Start a note stamped with this moment" onClick={noteHere} />
       {video && <Tool quiet icon={Captions} label="Subtitles" hint="Add subtitles from a .srt or .vtt file" onClick={() => void addSubtitles()} />}
       <Tool quiet icon={FileText} label="Write out the words" hint="Write out what is said, on this device, into your notes" onClick={() => void writeOut()} />
+      <Menu icon={Repeat} label="Repeat, sleep and more" quiet on={loop || ab.a !== undefined || !!sleep}>
+        <div className="picture-menu">
+          <button className="stay" onClick={() => setLoop(!loop)}><Repeat size={16} />{loop ? 'Stop going round' : 'Go round again at the end'}</button>
+          <div className="picture-menu-row">
+            <button className={ab.a !== undefined ? 'stay on' : 'stay'} onClick={() => setAb({ a: now() })}>A {ab.a !== undefined ? clock(ab.a) : ''}</button>
+            <button className={ab.b !== undefined ? 'stay on' : 'stay'} disabled={ab.a === undefined} onClick={() => setAb({ ...ab, b: Math.max(now(), (ab.a ?? 0) + 1) })}>B {ab.b !== undefined ? clock(ab.b) : ''}</button>
+          </div>
+          {ab.a !== undefined && <button className="stay picture-reset" onClick={() => setAb({})}>Stop repeating A to B</button>}
+          <p className="menu-note">Set A and B to play that stretch over and over.</p>
+          <label className="picture-slider"><span>Sleep</span><select value={sleep} onChange={e => setSleep(+e.target.value)}>
+            {[0, 5, 15, 30, 45, 60, 90].map(m => <option key={m} value={m}>{m ? `Stop in ${m} min` : 'Off'}</option>)}</select><small /></label>
+          {video && <>
+            <hr />
+            {'pictureInPictureEnabled' in document && <button onClick={() => void (player.current as HTMLVideoElement | null)?.requestPictureInPicture?.()}><PictureInPicture2 size={16} />Float over other windows</button>}
+            <button onClick={frameToNotes}><Camera size={16} />This frame into notes</button>
+            <button onClick={saveFrame}><Download size={16} />Save this frame as a picture</button>
+          </>}
+        </div>
+      </Menu>
     </>}>
       <div className={video ? 'media-host video' : 'media-host audio'}>
         {!video && (cover ? <img className="media-cover" src={cover} alt="" /> : <div className="media-cover blank">{title.slice(0, 1)}</div>)}
@@ -515,14 +587,25 @@ const LANGUAGE_OF: Record<string, string> = { py: 'python', ipy: 'python', h: 'c
   cfg: 'ini', mk: 'makefile', tf: 'hcl', hs: 'haskell', ml: 'ocaml', ex: 'elixir', exs: 'elixir', erl: 'erlang', clj: 'clojure', f90: 'fortran', f: 'fortran', for: 'fortran' }
 export function CodeView({ file }: { file: File }) {
   const [text, setText] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [wrap, setWrap] = useState(() => localStorage.getItem('sidepage:code-wrap') === '1')
   const ext = extensionOf(file.name)
   useEffect(() => { void file.text().then(content => { setText(content); remember(file.name, [content]) }) }, [file])
   if (text === null) return <Frame state="Opening…"><span /></Frame>
   const language = LANGUAGE_OF[ext] ?? ext
   const lines = text.split('\n').length
+  const pick = () => window.getSelection()?.toString().trim()
   return (
-    <Frame state="" bar={<span className="viewer-pos">{`${lines} lines · ${language}`}</span>}>
-      <div className="code-host"><MarkdownBody text={'````' + language + '\n' + text + '\n````'} onLink={openLink} /></div>
+    <Frame state="" bar={<>
+      <span className="viewer-pos">{`${lines} lines · ${language}`}</span>
+      <span className="spacer" />
+      <Tool quiet icon={WrapText} label={wrap ? 'One line each' : 'Wrap lines'} on={wrap} onClick={() => { localStorage.setItem('sidepage:code-wrap', wrap ? '0' : '1'); setWrap(!wrap) }} />
+      <Tool quiet icon={Copy} label="Copy" hint="Copy the picked lines, or all of it" onClick={() => void navigator.clipboard?.writeText(pick() || text)} />
+      <Tool quiet icon={StickyNote} label="Into notes" hint="The picked lines into your notes, as code" onClick={() => sendQuote({ text: '```' + language + '\n' + (pick() || text.slice(0, 6000)) + '\n```', source: baseName(file.name), book: file.name })} />
+      <Tool icon={PenLine} label="Edit" hint="Change the code, and save it" on={editing} onClick={() => setEditing(!editing)} />
+    </>}>
+      {editing ? <Editor name={file.name} text={text} onDone={next => { setText(next); setEditing(false) }} />
+        : <div className={wrap ? 'code-host wrap' : 'code-host'}><MarkdownBody text={'````' + language + '\n' + text + '\n````'} onLink={openLink} /></div>}
     </Frame>
   )
 }
