@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Download, Expand, Hash, Info, MoreHorizontal, Printer, Share2 } from 'lucide-react'
+import { ArrowRightLeft, Download, Expand, Hash, Info, MoreHorizontal, Printer, Share2 } from 'lucide-react'
+import { WRITES, canConvert, convertFile } from '../lib/convert'
 import { Menu } from '../ui'
 import { PICTURE_EXTENSIONS, extensionOf, saveFileAs } from '../lib/platform'
 import { shareFile } from '../lib/share'
@@ -54,6 +55,13 @@ export function FileMenu({ file }: { file: File }) {
   const [hash, setHash] = useState('')
   const kind = extensionOf(file.name).toUpperCase()
   const checksum = async () => { setHash('…'); const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer()); setHash([...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')) }
+  // One kind of document into another, by Pandoc.
+  const [converting, setConverting] = useState('')
+  const convertTo = (to: (typeof WRITES)[number]['to']) => {
+    setConverting('Starting…')
+    void convertFile(file, to, setConverting).then(() => setConverting('Saved.'), error => setConverting(String((error as Error)?.message ?? error)))
+  }
+  const own = extensionOf(file.name)
   const alone = () => { const host = viewerHost(file.name); void host?.requestFullscreen?.() }
   return (
     <Menu icon={MoreHorizontal} label="This file" hint="Print, save a copy, share, full screen, and what this file is" quiet>
@@ -63,6 +71,12 @@ export function FileMenu({ file }: { file: File }) {
         <button onClick={() => { close(); void file.arrayBuffer().then(bytes => saveFileAs(file.name, new Uint8Array(bytes))) }}><Download size={16} />Save a copy</button>
         <button onClick={() => { close(); void shareFile(file).catch(() => {}) }}><Share2 size={16} />Share</button>
         <button onClick={() => { close(); alone() }}><Expand size={16} />This file alone, full screen</button>
+        {canConvert(file.name) && <label className="file-menu-convert"><ArrowRightLeft size={16} />
+          <select className="stay" value="" aria-label="Convert to" onChange={e => { if (e.target.value) convertTo(e.target.value as (typeof WRITES)[number]['to']) }}>
+            <option value="">Convert to…</option>
+            {WRITES.filter(w => w.ext !== own && !(w.ext === 'md' && (own === 'md' || own === 'markdown'))).map(w => <option key={w.to} value={w.to}>{w.name}</option>)}
+          </select></label>}
+        {converting && <p className="file-menu-note">{converting}</p>}
         <button className="stay" onClick={() => void checksum()}><Hash size={16} />{hash ? 'SHA-256' : 'Checksum (SHA-256)'}</button>
         {hash && <code className="file-menu-hash" onClick={() => void navigator.clipboard?.writeText(hash)} title="Copy">{hash}</code>}
         <p className="file-menu-note"><Info size={13} />Opened in Sidepage; the file itself is never changed.</p>

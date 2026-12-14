@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import {
   Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search,
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search,
 } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
@@ -1139,6 +1139,17 @@ export default function App() {
     { id: 'one-file', verb: 'keep', name: 'Save as one file', does: 'Save the book and all its notes together as one .sidepage file', icon: Package, needsBook: true, run: () => void saveWhole() },
     { id: 'export', verb: 'keep', name: 'Export notes', does: 'Save this book\'s notes, highlights and bookmarks as one Markdown file', icon: FileDown, needsBook: true, run: () => void exportNotes() },
     { id: 'cite', verb: 'keep', name: 'Cite this book', does: 'APA, MLA, Chicago, BibTeX or any of thousands of styles', icon: Quote, kinds: BOOK, needsBook: true, run: () => { const here = placeNow(); if (here) openCite({ book: here.book, place: here.place }) } },
+    { id: 'pdf-form', verb: 'write', name: 'Fill in a form', does: 'Type into the PDF’s own fields, tick its boxes, and save it filled in', icon: Table2, kinds: PDF, fresh: true, run: pdfTool('form') },
+    { id: 'pdf-sign', verb: 'write', name: 'Sign', does: 'Draw, type or upload your signature and place it on the page', icon: PenLine, kinds: PDF, fresh: true, run: pdfTool('sign') },
+    { id: 'pdf-text', verb: 'write', name: 'Add text to the page', does: 'Type anywhere on a page, as on paper', icon: Type, kinds: PDF, fresh: true, run: pdfTool('add-text') },
+    { id: 'pdf-image', verb: 'write', name: 'Add a picture to the page', does: 'A photo, a logo or a stamp, placed and sized on a page', icon: ImageIcon, kinds: PDF, fresh: true, run: pdfTool('add-image') },
+    { id: 'pdf-redact', verb: 'keep', name: 'Black out', does: 'Cover words or areas for good before sharing (redaction)', icon: Square, kinds: PDF, fresh: true, run: pdfTool('redact') },
+    { id: 'pdf-measure', verb: 'read', name: 'Measure', does: 'Distances, perimeters and areas on a drawing, to its scale', icon: Ruler, kinds: PDF, fresh: true, run: pdfTool('measure') },
+    { id: 'pdf-pages', verb: 'keep', name: 'Arrange pages', does: 'Move, turn, copy, take out or delete pages, and add blank ones', icon: LayoutGrid, kinds: PDF, fresh: true, run: pdfTool('edit-pages') },
+    { id: 'pdf-insert', verb: 'keep', name: 'Add pages from another PDF', does: 'Put another PDF’s pages into this one', icon: FileUp, kinds: PDF, fresh: true, run: pdfTool('insert-file') },
+    { id: 'pdf-split', verb: 'keep', name: 'Split into pages', does: 'One PDF for every page, saved together in a zip', icon: Shapes, kinds: PDF, fresh: true, run: pdfTool('split') },
+    { id: 'pdf-merge', verb: 'keep', name: 'Join PDFs into one', does: 'Pick several PDFs: their pages one after another in a single PDF', icon: Package, fresh: true,
+      run: () => void import('./lib/pdfTools').then(async ({ pickFiles, mergePdfs }) => { const files = await pickFiles(['pdf']); if (files.length > 1) setNotice(`Joined ${files.length} PDFs: ${await mergePdfs(files)} pages in all.`); else if (files.length === 1) setNotice('Pick two PDFs or more to join.') }) },
     { id: 'new-pdf', verb: 'keep', name: 'New PDF from some pages', does: 'Pick pages; save them as a PDF of their own', icon: FileText, kinds: PDF, run: pdfTool('new-pdf') },
     { id: 'searchable-copy', verb: 'keep', name: 'Save a searchable copy', does: 'A scanned PDF with its words laid invisibly under each page, so any reader can search and select them', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('searchable-copy') },
     { id: 'with-marks', verb: 'keep', name: 'Save a copy with my marks', does: 'The PDF with your highlights and drawings in it', icon: FileDown, kinds: PDF, run: pdfTool('with-marks') },

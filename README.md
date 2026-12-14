@@ -55,6 +55,7 @@ Every kind of file Sidepage reads, each by the project that knows it best.
 | MIDI, played and drawn | [html-midi-player](https://github.com/cifkao/html-midi-player) on [Magenta.js](https://github.com/magenta/magenta-js) | BSD-2-Clause, Apache-2.0 |
 | SQLite databases | [sql.js](https://github.com/sql-js/sql.js) | MIT |
 | Reference lists (BibTeX, RIS) | [citation-js](https://github.com/citation-js/citation-js) with the [CSL styles](https://github.com/citation-style-language/styles) | MIT, CC-BY-SA-3.0 |
+| Converting documents (Word, OpenDocument, EPUB, Markdown, HTML, LaTeX, Typst, RTF, PowerPoint) | [Pandoc](https://github.com/jgm/pandoc), its own WebAssembly build through [pandoc-wasm](https://github.com/pandoc/pandoc-wasm) | GPL-2.0-or-later |
 | Page turning | [StPageFlip](https://github.com/Nodlik/StPageFlip) | MIT |
 
 ### Reading aids and voices
@@ -220,6 +221,13 @@ What holds it all together.
   OpenDocument or CSV; tables sorted and filtered; 3D models with their edges; archives extracted whole and peeked into;
   email replied to and forwarded in the device's mail app, attachments saved, the message seen as it was sent. And for
   every file, at the top of its tab: print (Ctrl+P), save a copy, share, full screen and its checksum.
+- PDFs as a PDF program handles them, from EmbedPDF's own tools, now in Sidepage's menus: fill in a form, sign, add
+  text or a picture, black out (redaction), measure a drawing, arrange pages (move, turn, copy, delete, add blank ones),
+  add the pages of another PDF; and, with pdf-lib, join several PDFs into one and split one into a PDF for each page.
+- Any document converted into another, on the device, by Pandoc's own WebAssembly build: Word, OpenDocument, EPUB,
+  Markdown, HTML, LaTeX, Typst, RTF and more in, and Word, OpenDocument, EPUB, Markdown, web page, PowerPoint, LaTeX,
+  Typst, RTF or plain text out (the file's ⋯ menu, **Convert to…**). Pandoc (about 60 MB) is fetched once and kept.
+- Sheet music played, a cursor following the notes at the score's tempo or yours; molecules spun and saved as pictures.
 - Questions in SQL over any table, answered on the device in milliseconds: a CSV, a spreadsheet's sheet, Parquet or
   JSON lines (DuckDB-Wasm). The answer goes into your notes or out as a CSV.
 - A searchable copy of a scanned PDF: each page's words, read on the device (Tesseract.js), laid invisibly under the page

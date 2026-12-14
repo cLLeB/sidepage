@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Camera, Captions, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, WrapText, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
+import { Box, Camera, Captions, Play, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, WrapText, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Menu, Tool } from '../ui'
 import { Aside, WithAside, useAsideOpen } from './Aside'
@@ -281,8 +281,52 @@ export function MusicView({ file }: { file: File }) {
     return () => { gone = true; osmd.current?.clear?.() }
   }, [file])
   const zoom = (by: number) => { const made = osmd.current; if (!made) return; made.Zoom = Math.min(3, Math.max(0.3, made.Zoom * by)); made.render() }
+  // The score played, a cursor going along it as a notation program's does: each note sounded by a soft voice made
+  // here (Web Audio), at the score's own tempo or the one chosen.
+  const [playing, setPlaying] = useState(false)
+  const [tempo, setTempo] = useState(0)
+  const stop = useRef<() => void>(() => {})
+  useEffect(() => () => stop.current(), [])
+  const play = () => {
+    const made = osmd.current
+    if (!made) return
+    if (playing) { stop.current(); return }
+    const bpm = tempo || made.Sheet?.DefaultStartTempoInBpm || 100
+    if (!tempo) setTempo(Math.round(bpm))
+    const whole = 4 * 60 / bpm
+    const cursor = made.cursor
+    cursor.reset(); cursor.show()
+    const marks: number[] = [], notes: { at: number; length: number; midi: number }[] = []
+    for (let guard = 0; !cursor.Iterator.EndReached && guard < 20000; guard++) {
+      const at = cursor.Iterator.CurrentSourceTimestamp.RealValue * whole
+      marks.push(at)
+      for (const entry of cursor.Iterator.CurrentVoiceEntries ?? []) for (const note of entry.Notes ?? []) {
+        if (!note.isRest?.() && note.halfTone !== undefined) notes.push({ at, length: note.Length.RealValue * whole, midi: note.halfTone + 12 })
+      }
+      cursor.next()
+    }
+    cursor.reset()
+    const audio = new AudioContext()
+    const start = audio.currentTime + 0.15
+    const out = audio.createGain(); out.gain.value = 0.22; out.connect(audio.destination)
+    for (const note of notes) {
+      const osc = audio.createOscillator(), env = audio.createGain()
+      osc.type = 'triangle'; osc.frequency.value = 440 * 2 ** ((note.midi - 69) / 12)
+      const t = start + note.at, end = t + Math.max(0.08, note.length * 0.95)
+      env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(1, t + 0.012); env.gain.exponentialRampToValueAtTime(0.25, t + Math.min(0.3, note.length)); env.gain.linearRampToValueAtTime(0, end)
+      osc.connect(env); env.connect(out); osc.start(t); osc.stop(end + 0.02)
+    }
+    const timers = marks.slice(1).map(at => setTimeout(() => cursor.next(), (at + 0.15) * 1000))
+    const last = notes.reduce((most, n) => Math.max(most, n.at + n.length), 0)
+    timers.push(setTimeout(() => stop.current(), (last + 0.4) * 1000))
+    stop.current = () => { timers.forEach(clearTimeout); void audio.close(); cursor.hide(); setPlaying(false); stop.current = () => {} }
+    setPlaying(true)
+  }
   return (
     <Frame state={state} bar={<>
+      <Tool icon={playing ? Square : Play} label={playing ? 'Stop' : 'Play'} hint="Hear the score, a cursor following along" on={playing} onClick={play} />
+      {tempo > 0 && <label className="sub-shift" title="Beats a minute"><input type="number" min={20} max={300} value={tempo} onChange={e => setTempo(+e.target.value)} aria-label="Tempo" /> bpm</label>}
+      <span className="spacer" />
       <Tool quiet icon={ZoomOut} label="Smaller" onClick={() => zoom(1 / 1.2)} />
       <Tool quiet icon={ZoomIn} label="Larger" onClick={() => zoom(1.2)} />
     </>}>
@@ -320,11 +364,14 @@ export function MoleculeView({ file }: { file: File }) {
     made.zoomTo()
     made.render()
   }, [look, state])
+  const [spinning, setSpinning] = useState(false)
   const snap = () => { const made = viewer.current; if (made) sendClip({ image: made.pngURI(), source: baseName(file.name), book: file.name, place: '' }) }
   return (
     <Frame state={state} bar={<>
       <div className="sheet-tabs">{(['cartoon', 'stick', 'sphere'] as const).map(kind => <button key={kind} className={kind === look ? 'on' : ''} onClick={() => setLook(kind)}>{kind === 'cartoon' ? 'Ribbons' : kind === 'stick' ? 'Sticks' : 'Spheres'}</button>)}</div>
+      <Tool quiet icon={RotateCw} label="Spin" hint="Turn the molecule slowly round" on={spinning} onClick={() => { viewer.current?.spin(spinning ? false : 'y'); setSpinning(!spinning) }} />
       <Tool quiet icon={Camera} label="Picture into notes" onClick={snap} />
+      <Tool quiet icon={Download} label="Save as a picture" onClick={() => { const made = viewer.current; if (made) void fetch(made.pngURI()).then(r => r.arrayBuffer()).then(bytes => saveFileAs(`${baseName(file.name)}.png`, new Uint8Array(bytes))) }} />
     </>}>
       <div ref={host} className="addon-fill" style={{ position: 'relative' }} />
     </Frame>

@@ -48,6 +48,14 @@ Every kind of file Sidepage opens, and what you can do with each.
 
 At the top of each file's tab, **⋯** holds what any file can have done to it: **Print** (also Ctrl+P), **Save a copy**, **Share**, **This file alone, full screen**, and its **Checksum**. Sidepage never changes the file itself: edits are saved as a copy.
 
+## Convert a document into another kind
+
+In the ⋯ menu of a Word, OpenDocument, EPUB, Markdown, HTML, LaTeX, RTF, Typst or Jupyter file, **Convert to…** makes a copy as Word, OpenDocument, EPUB, Markdown, a web page, PowerPoint, LaTeX, Typst, RTF or plain text. Pandoc does the work on your device; it is fetched once (about 60 MB) and kept.
+
+## PDF tools
+
+Under **Write**: **Fill in a form**, **Sign**, **Add text to the page**, **Add a picture to the page**. Under **Keep**: **Arrange pages**, **Add pages from another PDF**, **Split into pages**, **Join PDFs into one**, **Black out**. Under **Read**: **Measure**.
+
 ## Viewers fetched when first needed
 
 The viewers for spreadsheets, 3D models, KiCad, Gerber, LaTeX, sheet music, molecules, email, fonts, HEIC and Photoshop pictures, and the SQL engine are fetched the first time you open such a file, and kept for use offline afterwards. That keeps Sidepage small to install. The first time, you need the internet.

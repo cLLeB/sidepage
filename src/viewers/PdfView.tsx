@@ -602,6 +602,13 @@ export default function PdfView({ file }: { file: File }) {
     draw: () => void viewerRef.current?.commands.execute('tool:ink'), 'page-text': readWholePage, 'next-to-learn': nextUnknown, 'hard-pages': () => setShowHard(!showHard),
     cite: () => openCite({ book: file.name, place: `page=${page}` }), 'new-pdf': () => void viewerRef.current?.commands.execute('panel:thumbnails'),
     'with-marks': () => void viewerRef.current?.commands.execute('document:download'), searchable: () => void readScan(), 'searchable-copy': () => void saveSearchable(),
+    // What a PDF program offers, from the engine's own modes: fill in a form, sign, black out, measure, add the pages of
+    // another PDF, and move, turn, copy or take out pages (in the page pictures).
+    form: () => void viewerRef.current?.commands.execute('mode:form'), sign: () => void viewerRef.current?.commands.execute('tool:signature'),
+    redact: () => void viewerRef.current?.commands.execute('mode:redact'), measure: () => void viewerRef.current?.commands.execute('mode:measure'),
+    'insert-file': () => void viewerRef.current?.commands.execute('page:insert-file'), 'edit-pages': () => void viewerRef.current?.commands.execute('panel:thumbnails'),
+    'add-text': () => void viewerRef.current?.commands.execute('tool:free-text'), 'add-image': () => void viewerRef.current?.commands.execute('tool:image'),
+    'split': () => void import('../lib/pdfTools').then(({ splitPdf }) => splitPdf(file)).then(n => setBusy(`Saved ${n} PDFs, one for each page, in a zip.`, 5000)),
   }
   useEffect(() => {
     const run = (e: Event) => { if (placeNow()?.book === file.name) toolsByName.current[(e as CustomEvent<string>).detail]?.() }
@@ -697,7 +704,7 @@ export default function PdfView({ file }: { file: File }) {
           commands={commands}
           icons={ICONS}
           layout={layout}
-          features={{ snapshots: true }}
+          features={{ snapshots: true, redaction: true, measurement: true, 'forms.building': true }}
           locale={uiLanguage()}
           onReady={onReady}
           appState={{ bookmarked: bookmarks.has(`page=${page}`) }}
