@@ -197,7 +197,7 @@ export function SheetView({ file }: { file: File }) {
   }
   // On a computer, a workbook Sidepage can write in its own kind is saved back into the file it came from.
   const [canSaveHere, setCanSaveHere] = useState(false)
-  useEffect(() => { void import('../lib/disk').then(({ canSaveBack }) => setCanSaveHere(canSaveBack(file.name) && ['xlsx', 'xlsm', 'ods', 'csv', 'xls'].includes(extensionOf(file.name)))) }, [file])
+  useEffect(() => { void import('../lib/disk').then(({ canSaveBack }) => setCanSaveHere(canSaveBack(file.name) && ['xlsx', 'xlsm', 'ods', 'csv', 'tsv', 'xls'].includes(extensionOf(file.name)))) }, [file])
   useEffect(() => { const host = sheetHost.current; if (host) host.contentEditable = editingCells ? 'true' : 'false' }, [editingCells, html])
   // SQL over the shown sheet (DuckDB), in a second surface kept away until asked for. A CSV is read where it lies.
   const [asking, setAsking] = useAsideOpen('sheet-sql', false)
@@ -217,7 +217,10 @@ export function SheetView({ file }: { file: File }) {
             keepEdits()
             const XLSX = lib.current, read = book.current, type = extensionOf(file.name)
             if (!XLSX || !read) return
-            const bytes = new Uint8Array(XLSX.write(read, { bookType: type, type: 'array' }) as ArrayBuffer)
+            // A CSV keeps its own shape: plain text, no byte-order mark, a line break at the end, as it came.
+            const bytes = type === 'csv' || type === 'tsv'
+              ? new TextEncoder().encode(XLSX.utils.sheet_to_csv(read.Sheets[names[shown]], { FS: type === 'tsv' ? '\t' : ',' }) + '\n')
+              : new Uint8Array(XLSX.write(read, { bookType: type, type: 'array' }) as ArrayBuffer)
             void import('../lib/disk').then(({ saveBack }) => saveBack(file.name, bytes)).then(done => { setState(done ? 'Saved.' : 'Could not save it there.'); setTimeout(() => setState(''), 3000) }, error => setState(String(error)))
           }}><Download size={16} />Save into {file.name}</button>}
           {([['xlsx', 'Excel workbook (.xlsx)'], ['ods', 'OpenDocument (.ods)'], ['csv', 'This sheet as CSV'], ['html', 'This sheet as a web page']] as const).map(([type, name]) =>

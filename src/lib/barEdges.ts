@@ -3,6 +3,8 @@
 const BARS = '.viewer-bar, .note-bar, .page-bar'
 const mark = (bar: Element) => {
   const el = bar as HTMLElement
+  // A bar whose tab was closed is no longer watched.
+  if (!el.isConnected) { sizes.unobserve(el); return }
   const more = el.scrollWidth - el.clientWidth > 4
   el.dataset.moreLeft = String(more && el.scrollLeft > 4)
   el.dataset.moreRight = String(more && el.scrollLeft + el.clientWidth < el.scrollWidth - 4)

@@ -2470,3 +2470,4 @@ html[data-bars='quiet'][data-form='phone'] .viewer.quiet-bars[data-awake='true']
 html[data-form='phone'] .aside-sheet { left: 8px; right: 8px; bottom: calc(74px + env(safe-area-inset-bottom)); border-radius: 20px; height: 50%; padding-bottom: 0; }
 html[data-form='phone'] .aside-sheet.tall { height: calc(88% - 74px); }
 @media (prefers-reduced-motion: reduce) { html[data-bars='quiet'] .viewer.quiet-bars > .viewer-bar { transition: none; } }
+.facts-list a, .contact-card a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 2px; }

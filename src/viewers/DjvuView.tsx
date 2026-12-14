@@ -6,7 +6,7 @@ import { Menu, Tool } from '../ui'
 import { baseName, prefersFlip, rememberFlip, saveFileAs, sendClip, sendQuote } from '../lib/platform'
 import { useTheme } from '../lib/theme'
 
-type Size = { width: number; height: number }
+type Size = { width: number; height: number; dpi?: number }
 type Task<T> = { run(): Promise<T> }
 type DjvuWorker = {
   createDocument(buffer: ArrayBuffer): Promise<void>
@@ -144,8 +144,9 @@ export default function DjvuView({ file }: { file: File }) {
       setBusy(`Making the PDF… page ${n} of ${sizes.length}`)
       const canvas = await pageCanvas(n)
       const jpeg = await out.embedJpg(await (await new Promise<Blob>(resolve => canvas.toBlob(b => resolve(b!), 'image/jpeg', 0.85))).arrayBuffer())
-      // Pages keep their printed size: DjVu pages are scanned at about 300 dots an inch.
-      const w = canvas.width * 72 / 300, h = canvas.height * 72 / 300
+      // Pages keep their printed size, from the resolution each was scanned at (300 dots an inch when none is given).
+      const dpi = sizes[n - 1]?.dpi || 300
+      const w = canvas.width * 72 / dpi, h = canvas.height * 72 / dpi
       out.addPage([w, h]).drawImage(jpeg, { x: 0, y: 0, width: w, height: h })
     }
     await saveFileAs(`${baseName(file.name)}.pdf`, await out.save())

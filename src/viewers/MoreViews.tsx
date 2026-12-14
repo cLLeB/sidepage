@@ -378,7 +378,7 @@ export function ArchiveView({ file }: { file: File }) {
 }
 
 // ── Email: .eml and .mbox by postal-mime (postalsys/postal-mime, MIT-0), Outlook's .msg by msgreader (kenjiuno/msgreader, Apache-2.0) ──
-type Letter = { subject: string; from: string; to: string; cc: string; date: string; html: string; text: string; attachments: File[]; raw?: string }
+type Letter = { subject: string; from: string; to: string; cc: string; date: string; html: string; text: string; attachments: File[]; raw?: string; urls?: string[] }
 type Person = { name?: string; address?: string }
 const people = (list: Person[] | Person | undefined) =>
   (Array.isArray(list) ? list : list ? [list] : []).map(p => p.name ? `${p.name} <${p.address ?? ''}>` : p.address ?? '').filter(Boolean).join(', ')
@@ -394,7 +394,7 @@ async function readEml(raw: ArrayBuffer | string): Promise<Letter> {
   }
   const html = String(mail.html ?? '').replace(/cid:([^"'\s)]+)/g, (whole: string, id: string) => cids.get(id) ?? whole)
   const original = typeof raw === 'string' ? raw : new TextDecoder().decode(raw)
-  return { subject: mail.subject ?? '', from: people(mail.from), to: people(mail.to), cc: people(mail.cc), date: mail.date ? new Date(mail.date).toLocaleString() : '', html, text: mail.text ?? '', attachments, raw: original }
+  return { subject: mail.subject ?? '', from: people(mail.from), to: people(mail.to), cc: people(mail.cc), date: mail.date ? new Date(mail.date).toLocaleString() : '', html, text: mail.text ?? '', attachments, raw: original, urls: [...cids.values()] }
 }
 async function readMsg(raw: ArrayBuffer): Promise<Letter> {
   const m = await addon<Anything>(fromNpm('@kenjiuno/msgreader@1.29.0'))
@@ -421,6 +421,8 @@ export function EmailView({ file }: { file: File }) {
   const [shown, setShown] = useState(0)
   const [remote, setRemote] = useState(false)
   const [open, setOpen] = useAsideOpen('mbox', true)
+  // The addresses of a message's inline pictures are let go once it is no longer shown.
+  useEffect(() => () => letter?.urls?.forEach(url => URL.revokeObjectURL(url)), [letter])
   useEffect(() => {
     let gone = false
     void (async () => {

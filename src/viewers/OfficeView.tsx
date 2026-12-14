@@ -98,8 +98,6 @@ export default function OfficeView({ file }: { file: File }) {
     if (text) sendQuote({ text, source: `${baseName(file.name)}, p. ${page}`, book: file.name, place: `page=${page}` })
   }
 
-  if (error) return <div className="viewer-message">Could not open this document: {error}</div>
-
   // What a word processor offers a reader: the headings to go to, find, larger or smaller, how long it is, and the
   // words saved as Markdown or plain text.
   const [zoom, setZoom] = useState(1)
@@ -116,6 +114,8 @@ export default function OfficeView({ file }: { file: File }) {
     if (markdown) { const { default: Turndown } = await import('turndown'); text = new Turndown({ headingStyle: 'atx' }).turndown(el.innerHTML) }
     await saveFileAs(`${baseName(file.name)}.${markdown ? 'md' : 'txt'}`, new TextEncoder().encode(text))
   }
+  if (error) return <div className="viewer-message">Could not open this document: {error}</div>
+
   return (
     <div className="viewer" onPointerDownCapture={() => { if (ready) tellPlace({ book: file.name, place: `page=${page}` }) }}>
       <div className="viewer-bar">
