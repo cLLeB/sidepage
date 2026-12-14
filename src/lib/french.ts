@@ -367,6 +367,10 @@ export const FRENCH: Record<string, string> = {
   'GeoJSON': 'GeoJSON',
   'Tap the map': 'Touchez la carte',
   'Right to left (manga)': 'De droite à gauche (manga)',
+  'Crop': 'Recadrer',
+  'Edit cells': 'Modifier les cellules',
+  'Done editing': 'Fin des modifications',
+  'Type into the cells; Save as keeps the changes': 'Écrivez dans les cellules ; Enregistrer sous garde les modifications',
   // ── More kinds of file (viewers/MoreViews.tsx), SQL, the searchable copy ──
   'Offline Wikipedia': 'Wikipédia hors ligne',
   'Wikipedia, Wiktionary, Gutenberg and the rest of the Kiwix library as one .zim file: search and read with no internet': 'Wikipédia, Wiktionnaire, Gutenberg et le reste de la bibliothèque Kiwix en un fichier .zim : chercher et lire sans internet',

@@ -182,6 +182,19 @@ export function SheetView({ file }: { file: File }) {
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
     sendClip({ image: canvas.toDataURL('image/png'), source: baseName(file.name), book: file.name, place: '' })
   }
+  // Cells changed in place, as in a spreadsheet program: typed into, then kept in the workbook (and so in what is
+  // saved, charted or asked in SQL).
+  const sheetHost = useRef<HTMLDivElement>(null)
+  const [editingCells, setEditingCells] = useState(false)
+  const keepEdits = () => {
+    const XLSX = lib.current, read = book.current, table = sheetHost.current?.querySelector('table')
+    if (!XLSX || !read || !table || !editingCells) return
+    // SheetJS keeps each cell's first value beside it (data-v); the cells are read as they now show instead.
+    const copy = table.cloneNode(true) as HTMLTableElement
+    copy.querySelectorAll('[data-v], [data-t]').forEach(cell => { cell.removeAttribute('data-v'); cell.removeAttribute('data-t') })
+    read.Sheets[names[shown]] = XLSX.utils.table_to_sheet(copy, { raw: false })
+  }
+  useEffect(() => { const host = sheetHost.current; if (host) host.contentEditable = editingCells ? 'true' : 'false' }, [editingCells, html])
   // SQL over the shown sheet (DuckDB), in a second surface kept away until asked for. A CSV is read where it lies.
   const [asking, setAsking] = useAsideOpen('sheet-sql', false)
   useEffect(() => { const show = () => setAsking(true); addEventListener('sidepage:sheet-sql', show); return () => removeEventListener('sidepage:sheet-sql', show) }) // eslint-disable-line react-hooks/exhaustive-deps
@@ -190,13 +203,15 @@ export function SheetView({ file }: { file: File }) {
   const source = ['csv', 'tsv'].includes(extensionOf(file.name)) ? { name: file.name, file } : { name: `${baseName(file.name)} ${names[shown] ?? ''}.csv`, text: sheetCsv }
   return (
     <Frame state={state} bar={<>
-      {names.length > 1 && <div className="sheet-tabs">{names.map((name, i) => <button key={name} className={i === shown ? 'on' : ''} onClick={() => setShown(i)}>{name}</button>)}</div>}
+      {names.length > 1 && <div className="sheet-tabs">{names.map((name, i) => <button key={name} className={i === shown ? 'on' : ''} onClick={() => { keepEdits(); setShown(i) }}>{name}</button>)}</div>}
       <Tool quiet icon={ClipboardList} label="Into notes" hint="Put this sheet into your notes as a table" onClick={intoNotes} />
       <Tool quiet icon={ChartLine} label="Chart" hint="Chart this sheet's columns of numbers (Vega-Lite)" on={charted} onClick={() => charted ? setCharted(false) : void chart()} />
+      {names.length > 0 && <Tool quiet icon={PenLine} label={editingCells ? 'Done editing' : 'Edit cells'} hint="Type into the cells; Save as keeps the changes" on={editingCells} onClick={() => { keepEdits(); setEditingCells(!editingCells) }} />}
       {names.length > 0 && <Menu icon={Download} label="Save as" hint="Save as Excel, OpenDocument or CSV" quiet>
         <div className="picture-menu">
           {([['xlsx', 'Excel workbook (.xlsx)'], ['ods', 'OpenDocument (.ods)'], ['csv', 'This sheet as CSV'], ['html', 'This sheet as a web page']] as const).map(([type, name]) =>
             <button key={type} onClick={() => {
+              keepEdits()
               const XLSX = lib.current, read = book.current
               if (!XLSX || !read) return
               const whole = type === 'xlsx' || type === 'ods'
@@ -211,7 +226,7 @@ export function SheetView({ file }: { file: File }) {
       <WithAside>
         <div className="aside-main">
           {charted && <div className="sheet-chart"><div ref={chartHost} /><button className="soft" onClick={() => void chartIntoNotes()}>Chart into my notes</button></div>}
-          <div className="sheet-host" dangerouslySetInnerHTML={{ __html: html }} />
+          <div ref={sheetHost} className={editingCells ? 'sheet-host editing' : 'sheet-host'} suppressContentEditableWarning dangerouslySetInnerHTML={{ __html: html }} />
         </div>
         <Aside id="sheet-sql" title="Ask with SQL" open={asking && names.length > 0} onClose={() => setAsking(false)}>
           {(source.file || source.text !== undefined) && <SqlPane compact source={source} />}

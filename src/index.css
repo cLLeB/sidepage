@@ -2416,3 +2416,11 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .cell-tools button:hover, .cell-tools button.on { color: var(--text); background: var(--hover); }
 .run-out pre { margin: 0; white-space: pre-wrap; }
 .run-out img { max-width: 100%; }
+.crop-wrap { position: relative; display: inline-block; margin: auto; max-width: 100%; }
+.crop-wrap img { display: block; max-width: 100%; max-height: calc(100vh - 220px); user-select: none; }
+.crop-layer { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
+.crop-box { position: absolute; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.5); outline: 2px solid #fff; outline-offset: -1px; pointer-events: none;
+  background-image: linear-gradient(to right, rgb(255 255 255 / 0.35) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.35) 1px, transparent 1px); background-size: 33.33% 33.33%; }
+.crop-layer { overflow: hidden; }
+.crop-actions { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; display: flex; gap: 6px; }
+.sheet-host.editing { outline: none; } .sheet-host.editing td { cursor: text; } .sheet-host.editing td:focus-within, .sheet-host.editing td:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }

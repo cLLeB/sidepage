@@ -13,8 +13,8 @@ Every kind of file Sidepage opens, and what you can do with each.
 | Slides | `.pptx`, `.ppt`, `.pps` | Slide by slide, with page turning |
 | Text and Markdown | `.txt`, `.md`, `.markdown` | Markdown is shown formatted |
 | Web pages | `.html`, `.htm` | Shown as the page. To read an article from the web, see [Read a web page](/reading/web-pages) |
-| Pictures | `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.svg`, `.avif` | Zoom, rotate, read the text in them, picture cards |
-| Spreadsheets | `.xlsx`, `.xlsm`, `.xlsb`, `.xls`, `.ods`, `.csv`, `.tsv`, `.numbers` | Every sheet, in tabs. **Into notes** puts the shown sheet in your notes as a table. Search and Ask AI read the cells |
+| Pictures | `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.svg`, `.avif` | Zoom, rotate, read the text in them, picture cards. **Adjust and save**: crop, mirror, flip, light, contrast, colour; save as PNG, JPEG or WebP; copy |
+| Spreadsheets | `.xlsx`, `.xlsm`, `.xlsb`, `.xls`, `.ods`, `.csv`, `.tsv`, `.numbers` | Every sheet, in tabs. **Into notes** puts the shown sheet in your notes as a table. **Edit cells** to change them, **Save as** Excel, OpenDocument or CSV, **Ask with SQL**. Search and Ask AI read the cells |
 | 3D and CAD models | `.stl`, `.obj`, `.gltf`, `.glb`, `.3mf`, `.ply`, `.off`, `.3ds`, `.fbx`, `.dae`, `.step`, `.stp`, `.iges`, `.igs`, `.brep`, `.3dm`, `.ifc`, `.wrl`, `.amf`, `.fcstd` | Turn, zoom and move the model. **Picture into notes** puts the current view in your notes |
 | KiCad | `.kicad_sch`, `.kicad_pcb` | Schematics and boards, with layers, nets and parts |
 | Gerber and drill | `.gbr`, `.gtl`, `.gbl`, `.gto`, `.gbo`, `.gts`, `.gbs`, `.gko`, `.drl`, and the other layer endings | The layer as drawn |

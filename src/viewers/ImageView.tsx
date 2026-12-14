@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
-import { Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download } from 'lucide-react'
+import { Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download, Crop } from 'lucide-react'
 import { PictureCardMaker, addPictureCards } from '../notes/PictureCards'
 import { readText } from '../lib/ocr'
 import { Menu, Tool } from '../ui'
@@ -65,8 +65,21 @@ export default function ImageView({ file }: { file: File }) {
   const shownAs = [turn && `rotate(${turn}deg)`, flip.x && 'scaleX(-1)', flip.y && 'scaleY(-1)'].filter(Boolean).join(' ') || undefined
   useEffect(() => { void createImageBitmap(file).then(p => setSize(`${p.width} × ${p.height}`)).catch(() => {}) }, [file])
   // The picture as it is shown (turned, flipped, toned), as a canvas.
+  // Cropped, as a photo app crops: a box dragged over the picture, kept as fractions of it.
+  const [crop, setCrop] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  const [cropping, setCropping] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  const startCrop = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect()
+    const at = (ev: { clientX: number; clientY: number }) => ({ x: Math.min(1, Math.max(0, (ev.clientX - box.left) / box.width)), y: Math.min(1, Math.max(0, (ev.clientY - box.top) / box.height)) })
+    const from = at(e)
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const move = (ev: PointerEvent) => { const to = at(ev); setCropping({ x: Math.min(from.x, to.x), y: Math.min(from.y, to.y), w: Math.abs(to.x - from.x), h: Math.abs(to.y - from.y) }) }
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up) }
+    addEventListener('pointermove', move); addEventListener('pointerup', up)
+  }
   const drawn = async (most = Infinity, background = '') => {
-    const picture = await createImageBitmap(file)
+    const whole = await createImageBitmap(file)
+    const picture = crop ? await createImageBitmap(whole, Math.round(crop.x * whole.width), Math.round(crop.y * whole.height), Math.max(1, Math.round(crop.w * whole.width)), Math.max(1, Math.round(crop.h * whole.height))) : whole
     const sideways = turn % 180 !== 0
     const scale = Math.min(1, most / Math.max(picture.width, picture.height))
     const sheet = document.createElement('canvas')
@@ -97,7 +110,7 @@ export default function ImageView({ file }: { file: File }) {
     try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); setBusy('Copied: paste it anywhere'); } catch { setBusy('This device would not take a picture to paste') }
     setTimeout(() => setBusy(''), 3000)
   }
-  const changed = !!filter || flip.x || flip.y || turn !== 0
+  const changed = !!filter || flip.x || flip.y || turn !== 0 || !!crop
 
   return (
     <div className="viewer">
@@ -106,13 +119,14 @@ export default function ImageView({ file }: { file: File }) {
         <Tool icon={RotateCw} label="Turn" hint="Turn the picture a quarter" onClick={() => setTurn((turn + 90) % 360)} />
         <Menu icon={SlidersHorizontal} label="Adjust and save" hint="Mirror, flip, light, contrast and colour; save as PNG, JPEG or WebP; copy" on={changed}>
           <div className="picture-menu">
+            <button onClick={() => { setTurn(0); setFlip({ x: false, y: false }); setCropping(crop ?? { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }); setCrop(null) }}><Crop size={16} />Crop</button>
             <div className="picture-menu-row">
               <button className={flip.x ? 'stay on' : 'stay'} onClick={() => setFlip({ ...flip, x: !flip.x })}><FlipHorizontal2 size={16} />Mirror</button>
               <button className={flip.y ? 'stay on' : 'stay'} onClick={() => setFlip({ ...flip, y: !flip.y })}><FlipVertical2 size={16} />Flip</button>
             </div>
             {(['light', 'contrast', 'colour'] as const).map(key => <label key={key} className="picture-slider"><span>{key === 'light' ? 'Light' : key === 'contrast' ? 'Contrast' : 'Colour'}</span>
               <input type="range" min={0} max={200} value={tone[key]} onChange={e => setTone({ ...tone, [key]: +e.target.value })} /><small>{tone[key] - 100 > 0 ? '+' : ''}{tone[key] - 100}</small></label>)}
-            {changed && <button className="stay picture-reset" onClick={() => { setTone({ light: 100, contrast: 100, colour: 100 }); setFlip({ x: false, y: false }); setTurn(0) }}>Back to the original</button>}
+            {changed && <button className="stay picture-reset" onClick={() => { setTone({ light: 100, contrast: 100, colour: 100 }); setFlip({ x: false, y: false }); setTurn(0); setCrop(null) }}>Back to the original</button>}
             <hr />
             <button onClick={() => void saveAs('png')}><Download size={16} />Save as PNG</button>
             <button onClick={() => void saveAs('jpeg')}><Download size={16} />Save as JPEG</button>
@@ -148,7 +162,16 @@ export default function ImageView({ file }: { file: File }) {
             <button className="soft" onClick={() => void saveCutOut()}>Keep as a PNG</button>
             <button className="primary" onClick={() => sendClip({ image: cutOut, source: baseName(file.name), book: file.name, place: 'page=1' })}>Put in my notes</button>
           </div>
-        </div> : url && <img src={url} alt={file.name} style={{ transform: shownAs, filter: filter || undefined }} onClick={() => setFull(!full)} />}
+        </div> : url && (cropping ? <span className="crop-wrap">
+          <img src={url} alt={file.name} style={{ filter: filter || undefined }} draggable={false} />
+          <div className="crop-layer" onPointerDown={startCrop}>
+            <div className="crop-box" style={{ left: `${cropping.x * 100}%`, top: `${cropping.y * 100}%`, width: `${cropping.w * 100}%`, height: `${cropping.h * 100}%` }} />
+          </div>
+          <span className="crop-actions">
+            <button className="soft" onClick={() => setCropping(null)}>Cancel</button>
+            <button className="primary" disabled={cropping.w < 0.02 || cropping.h < 0.02} onClick={() => { setCrop(cropping); setCropping(null) }}>Crop</button>
+          </span>
+        </span> : <img src={url} alt={file.name} style={{ transform: shownAs, filter: filter || undefined, clipPath: crop ? `inset(${crop.y * 100}% ${(1 - crop.x - crop.w) * 100}% ${(1 - crop.y - crop.h) * 100}% ${crop.x * 100}%)` : undefined }} onClick={() => setFull(!full)} />)}
       </div>
     </div>
   )
