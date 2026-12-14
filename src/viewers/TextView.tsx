@@ -88,7 +88,7 @@ export default function TextView({ file }: { file: File }) {
         {!isHtml && <Tool icon={TextQuote} label="Quote" hint="Copy the selected text into your notes" onClick={quote} />}
         {text !== null && <Tool icon={PenLine} label="Edit" hint="Change the text, and save it" on={editing} onClick={() => setEditing(!editing)} />}
       </div>
-      {editing && text !== null && <Editor name={file.name} text={text} mono={!isMarkdown} onDone={next => { setText(next); setEditing(false) }} />}
+      {editing && text !== null && <Editor name={file.name} text={text} mono={!isMarkdown} preview={isMarkdown ? value => <MarkdownBody text={value} onLink={openLink} /> : undefined} onDone={next => { setText(next); setEditing(false) }} />}
       {editing ? null : isHtml
         ? <iframe className="viewer-body html-frame" sandbox="allow-same-origin" srcDoc={text ?? ''} title={file.name} onLoad={e => framed(e.currentTarget)} />
         : isMarkdown

@@ -6,8 +6,8 @@
 //             hides it;
 //   phone:    the pill at the foot, under the thumb and above the tabs; a tap shows or hides it, and a small line
 //             marks where it waits.
-// It stays while it is being used: a field in it has the focus, the pointer is on it, one of its menus is open, or
-// the file is being edited. Each file shows it for a few seconds on opening, so it is learnt where it is.
+// It stays while it is being used: a field in it has the focus, the pointer is on it, or one of its menus is open.
+// While the file is being edited it gives way to the editor's own bar, which has Save and Done. Each file shows it for a few seconds on opening, so it is learnt where it is.
 // "Bars: always show" (Go to anything) keeps the bars as they were. The PDF viewer has its own floating bar.
 
 const IDLE = 2600
@@ -24,7 +24,7 @@ const inUse = (viewer: HTMLElement) => {
   const bar = viewer.querySelector(':scope > .viewer-bar')
   if (!bar) return true
   return bar.matches(':focus-within, :hover') || !!bar.querySelector('.menu, .menu-backdrop') || !!document.querySelector('body > .menu')
-    || !!viewer.querySelector('.editor, .zim-hits, .crop-layer, .unlock')
+    || !!viewer.querySelector('.zim-hits, .crop-layer, .unlock')
 }
 
 function wake(viewer: HTMLElement, ms = IDLE) {

@@ -41,6 +41,7 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Waveforms of recordings | [wavesurfer.js](https://github.com/katspaugh/wavesurfer.js) | BSD-3-Clause |
 | Finding podcasts | [Apple's podcast directory search](https://performance-partners.apple.com/search-api) (online service, no account) | |
 | Converting and cutting recordings | [FFmpeg](https://ffmpeg.org) through [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) | MIT, its core GPL-2.0-or-later |
+| PDF passwords and smaller PDFs | [QPDF](https://github.com/qpdf/qpdf) through [qpdf-wasm](https://github.com/neslinesli93/qpdf-wasm) | Apache-2.0, ISC |
 | Audiobook chapters and covers | [music-metadata](https://github.com/Borewit/music-metadata) | MIT |
 | AI on this device | [transformers.js](https://github.com/huggingface/transformers.js) with models from [Hugging Face](https://huggingface.co): DistilBART (summaries), OPUS-MT (translation), BERT NER (names), DistilBERT SQuAD (answers), TrOCR (handwriting), ViT-GPT2 (picture descriptions) | Apache-2.0, MIT, CC-BY-4.0 |
 | Free e-books | [Project Gutenberg](https://www.gutenberg.org) through [Gutendex](https://github.com/garethbjohnson/gutendex) | MIT |

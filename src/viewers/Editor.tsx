@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
-import { Check, Save, Search } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, Eye, Save, Search } from 'lucide-react'
+import { useSurface } from './Aside'
 import { saveFileAs } from '../lib/platform'
 
 // Plain text, Markdown, HTML and code edited in place, as a text editor does: the words as they are, Tab to indent,
 // find and replace, the count of words and lines, and Ctrl+S to save (a copy, under the file's own name).
-export function Editor({ name, text, onDone, mono = true }: { name: string; text: string; onDone(text: string): void; mono?: boolean }) {
+// A Markdown file shows itself as it will look, beside the text on a computer or a tablet, in its place on a phone.
+export function Editor({ name, text, onDone, mono = true, preview }: { name: string; text: string; onDone(text: string): void; mono?: boolean; preview?: (text: string) => ReactNode }) {
+  const phone = useSurface() === 'sheet'
+  const [showing, setShowing] = useState(false)
   const [value, setValue] = useState(text)
   const [saved, setSaved] = useState(true)
   const [finding, setFinding] = useState(false)
@@ -46,6 +50,7 @@ export function Editor({ name, text, onDone, mono = true }: { name: string; text
       <div className="editor-bar">
         <span className="editor-count">{words.toLocaleString()} words · {value.split('\n').length.toLocaleString()} lines · {value.length.toLocaleString()} characters{saved ? '' : ' · not saved'}</span>
         <span className="grow" />
+        {preview && phone && <button className={showing ? 'on' : ''} onClick={() => setShowing(!showing)} title="See it as it will look"><Eye size={15} /> Preview</button>}
         <button onClick={() => setFinding(!finding)} title="Find and replace (Ctrl+F)"><Search size={15} /> Find</button>
         <button onClick={() => void save()} title="Save (Ctrl+S)"><Save size={15} /> Save</button>
         <button className="primary" onClick={() => onDone(value)}><Check size={15} /> Done</button>
@@ -56,8 +61,11 @@ export function Editor({ name, text, onDone, mono = true }: { name: string; text
         <button onClick={findNext}>Next</button><button onClick={replaceAll}>Replace all</button>
         <small>{find ? `${value.toLowerCase().split(find.toLowerCase()).length - 1} found` : ''}</small>
       </div>}
-      <textarea ref={area} className={mono ? 'editor-area mono' : 'editor-area'} value={value} spellCheck={!mono} onKeyDown={keys}
-        onChange={e => { setValue(e.target.value); setSaved(false) }} aria-label={`Edit ${name}`} />
+      <div className={preview && !phone ? 'editor-split' : 'editor-one'}>
+        {!(preview && phone && showing) && <textarea ref={area} className={mono ? 'editor-area mono' : 'editor-area'} value={value} spellCheck={!mono} onKeyDown={keys}
+          onChange={e => { setValue(e.target.value); setSaved(false) }} aria-label={`Edit ${name}`} />}
+        {preview && (!phone || showing) && <div className="editor-preview" aria-label="Preview">{preview(value)}</div>}
+      </div>
     </div>
   )
 }

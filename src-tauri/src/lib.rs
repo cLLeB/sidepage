@@ -182,6 +182,16 @@ fn copy_file(path: String) -> Result<(), String> {
 #[derive(serde::Serialize)]
 struct Entry { id: String, name: String, children: Option<Vec<Entry>>, size: u64 }
 
+// Whether a file belongs in a folder's list: of a kind asked for, or ("*") any file that is not the system's own
+// clutter (Windows' and macOS's hidden notes, an Office document's lock file, a download not finished).
+fn wanted(name: &str, kinds: &[String]) -> bool {
+  let lower = name.to_lowercase();
+  if kinds.iter().any(|kind| kind == "*") {
+    return !(lower == "desktop.ini" || lower == "thumbs.db" || lower.starts_with("~$") || lower.ends_with(".tmp") || lower.ends_with(".crdownload") || lower.ends_with(".part") || lower.ends_with(".sidepage-saving"));
+  }
+  kinds.iter().any(|kind| lower.ends_with(&format!(".{kind}")))
+}
+
 fn walk(root: &std::path::Path, dir: &std::path::Path, kinds: &[String], depth: u32, budget: &mut u32) -> Vec<Entry> {
   let mut found = Vec::new();
   if depth > 8 || *budget == 0 { return found; }
@@ -197,7 +207,7 @@ fn walk(root: &std::path::Path, dir: &std::path::Path, kinds: &[String], depth: 
     if path.is_dir() {
       let children = walk(root, &path, kinds, depth + 1, budget);
       if !children.is_empty() { found.push(Entry { id, name, children: Some(children), size: 0 }); }
-    } else if kinds.iter().any(|kind| name.to_lowercase().ends_with(&format!(".{kind}"))) {
+    } else if wanted(&name, kinds) {
       *budget -= 1;
       found.push(Entry { id, name, children: None, size: item.metadata().map(|m| m.len()).unwrap_or(0) });
     }

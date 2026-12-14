@@ -1,4 +1,4 @@
-import { BOOK_EXTENSIONS, extensionOf, isMobile, isTauri } from './platform'
+import { BOOK_EXTENSIONS, isMobile, isTauri } from './platform'
 import { getPref, setPref } from './prefs'
 
 // Folders of books and documents, opened once and gone back to whenever they are wanted.
@@ -12,6 +12,11 @@ export type Folder = { id: string; name: string; kind: 'path' | 'handle' | 'tree
 export type Entry = { id: string; name: string; children?: Entry[]; size: number }
 
 const KINDS = BOOK_EXTENSIONS.filter(kind => kind !== 'zip' && kind !== 'sidepage')
+// Every file opens in Sidepage (one it has no viewer for shows what it is), so a folder lists every file, but for
+// the system's own clutter: hidden files, Windows' and macOS's notes, an Office document's lock file, a download not
+// finished.
+const EVERY = ['*']
+const clutter = (name: string) => { const n = name.toLowerCase(); return n.startsWith('.') || n === 'desktop.ini' || n === 'thumbs.db' || n.startsWith('~$') || /\.(tmp|crdownload|part|sidepage-saving)$/.test(n) }
 export const folders = () => getPref<Folder[]>('folders', [])
 const save = (list: Folder[]) => setPref('folders', list)
 const newId = () => `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -72,7 +77,7 @@ export async function addFilesTo(folder: Folder): Promise<number> {
 async function pickMany(): Promise<File[]> {
   if (isTauri) {
     const { open } = await import('@tauri-apps/plugin-dialog')
-    const picked = await open({ multiple: true, filters: isMobile ? undefined : [{ name: 'Books and documents', extensions: KINDS }] })
+    const picked = await open({ multiple: true, filters: isMobile ? undefined : [{ name: 'Every kind of file', extensions: ['*'] }, { name: 'Books and documents', extensions: KINDS }] })
     const paths = Array.isArray(picked) ? picked : picked ? [picked] : []
     const { readFile } = await import('@tauri-apps/plugin-fs')
     const android = (window as unknown as { SidepageAndroid?: { nameOf(reference: string): string } }).SidepageAndroid
@@ -83,7 +88,7 @@ async function pickMany(): Promise<File[]> {
     return files
   }
   return new Promise(resolve => {
-    const input = Object.assign(document.createElement('input'), { type: 'file', multiple: true, accept: KINDS.map(kind => `.${kind}`).join(',') })
+    const input = Object.assign(document.createElement('input'), { type: 'file', multiple: true })
     input.onchange = () => resolve([...(input.files ?? [])])
     input.oncancel = () => resolve([])
     input.click()
@@ -94,7 +99,7 @@ async function keep(folder: Folder, files: File[]) {
   const { get, set } = await import('idb-keyval')
   const list = (await get<Entry[]>(`kept:${folder.id}`)) ?? []
   for (const file of files) {
-    if (!KINDS.includes(extensionOf(file.name))) continue
+    if (clutter(file.name)) continue
     await set(`kept:${folder.id}:${file.name}`, file)
     if (!list.some(entry => entry.id === file.name)) list.push({ id: file.name, name: file.name, size: file.size })
   }
@@ -118,13 +123,13 @@ const handleOf = async (folder: Folder) => (await import('idb-keyval')).get<Dire
 export async function listFolder(folder: Folder): Promise<Entry[]> {
   if (folder.kind === 'path') {
     const { invoke } = await import('@tauri-apps/api/core')
-    return invoke<Entry[]>('list_folder', { path: folder.path, kinds: KINDS })
+    return invoke<Entry[]>('list_folder', { path: folder.path, kinds: EVERY })
   }
   if (folder.kind === 'kept') return (await (await import('idb-keyval')).get<Entry[]>(`kept:${folder.id}`)) ?? []
   if (folder.kind === 'tree') {
     const android = androidFolders()
     if (!android) return []
-    const listed = android.list(folder.path!, JSON.stringify(KINDS))
+    const listed = android.list(folder.path!, JSON.stringify(EVERY))
     if (!listed) throw new Error('Sidepage cannot read this folder any more. Open it again.')
     const sorted = (entries: Entry[]): Entry[] => entries.map(entry => entry.children ? { ...entry, children: sorted(entry.children) } : entry).sort(order)
     return sorted(JSON.parse(listed) as Entry[])
@@ -139,7 +144,7 @@ export async function listFolder(folder: Folder): Promise<Entry[]> {
       const id = prefix ? `${prefix}/${item.name}` : item.name
       if (item.kind === 'directory') {
         if (depth < 8) { const children = await walk(item as DirectoryHandle, id, depth + 1); if (children.length) found.push({ id, name: item.name, children, size: 0 }) }
-      } else if (KINDS.includes(extensionOf(item.name))) {
+      } else if (!clutter(item.name)) {
         budget--
         found.push({ id, name: item.name, size: 0 })
       }

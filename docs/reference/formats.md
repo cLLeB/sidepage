@@ -11,7 +11,7 @@ Every kind of file Sidepage opens, and what you can do with each.
 | Word | `.docx`, `.doc` | Highlights, quotes, look up, translate. The look of complex layouts may differ a little from Word |
 | OpenDocument and RTF | `.odt`, `.rtf` | As Word |
 | Slides | `.pptx`, `.ppt`, `.pps` | Slide by slide, with page turning |
-| Text and Markdown | `.txt`, `.md`, `.markdown` | Markdown is shown formatted |
+| Text and Markdown | `.txt`, `.md`, `.markdown` | Markdown is shown formatted. **Edit** changes the text; Markdown shows its preview beside it (on a phone, **Preview** in its place) |
 | Web pages | `.html`, `.htm` | Shown as the page. To read an article from the web, see [Read a web page](/reading/web-pages) |
 | Pictures | `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.svg`, `.avif` | Zoom, rotate, read the text in them, picture cards. **Adjust and save**: crop, mirror, flip, light, contrast, colour; save as PNG, JPEG or WebP; copy |
 | Spreadsheets | `.xlsx`, `.xlsm`, `.xlsb`, `.xls`, `.ods`, `.csv`, `.tsv`, `.numbers` | Every sheet, in tabs. **Into notes** puts the shown sheet in your notes as a table. **Edit cells** to change them, **Save as** Excel, OpenDocument or CSV, **Ask with SQL**. Search and Ask AI read the cells |
@@ -63,7 +63,7 @@ In the ⋯ menu of a Word, OpenDocument, EPUB, Markdown, HTML, LaTeX, RTF, Typst
 
 ## PDF tools
 
-Under **Write**: **Fill in a form**, **Sign**, **Add text to the page**, **Add a picture to the page**. Under **Keep**: **Arrange pages**, **Add pages from another PDF**, **Split into pages**, **Join PDFs into one**, **Black out**. Under **Read**: **Measure**.
+Under **Write**: **Fill in a form**, **Sign**, **Add text to the page**, **Add a picture to the page**. Under **Keep**: **Arrange pages**, **Add pages from another PDF**, **Split into pages**, **Join PDFs into one**, **Black out**, **Lock a PDF with a password**, **Take a PDF’s password off** and **Make a PDF smaller**. Also under **Keep**: **Pack files into a zip**, and **Convert pictures to JPEG** or **PNG**, many at once. Under **Read**: **Measure**.
 
 ## Viewers fetched when first needed
 

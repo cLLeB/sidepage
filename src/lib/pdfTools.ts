@@ -15,7 +15,7 @@ export async function pickFiles(extensions: string[], name = 'Files'): Promise<F
     const input = document.createElement('input')
     input.type = 'file'
     input.multiple = true
-    if (!isMobile) input.accept = extensions.map(e => `.${e}`).join(',')
+    if (!isMobile && !extensions.includes('*')) input.accept = extensions.map(e => `.${e}`).join(',')
     input.onchange = () => resolve([...(input.files ?? [])])
     input.oncancel = () => resolve([])
     input.click()

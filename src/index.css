@@ -2471,3 +2471,21 @@ html[data-form='phone'] .aside-sheet { left: 8px; right: 8px; bottom: calc(74px 
 html[data-form='phone'] .aside-sheet.tall { height: calc(88% - 74px); }
 @media (prefers-reduced-motion: reduce) { html[data-bars='quiet'] .viewer.quiet-bars > .viewer-bar { transition: none; } }
 .facts-list a, .contact-card a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 2px; }
+.pdf-lock-card { position: absolute; z-index: 30; top: 64px; left: 50%; translate: -50% 0; width: min(360px, calc(100% - 24px)); box-sizing: border-box; display: grid; gap: 10px; padding: 16px;
+  border-radius: 16px; background: color-mix(in srgb, var(--panel) 96%, transparent); backdrop-filter: blur(16px); box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent), 0 16px 40px rgb(0 0 0 / 0.2); animation: aside-fade 160ms ease-out; }
+.pdf-lock-card p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.pdf-lock-card input { padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+.pdf-lock-card span { display: flex; justify-content: flex-end; gap: 6px; }
+.pdf-lock-card button { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
+.pdf-lock-card button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.pdf-lock-card button:disabled { opacity: 0.5; }
+@media (max-width: 700px) { .pdf-lock-card { top: auto; bottom: calc(84px + env(safe-area-inset-bottom)); } }
+.editor-one, .editor-split { flex: 1; min-height: 0; display: flex; }
+.editor-one > * { flex: 1; min-width: 0; }
+.editor-split > .editor-area { flex: 1; min-width: 0; border-right: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.editor-preview { flex: 1; min-width: 0; overflow: auto; padding: 16px clamp(14px, 3vw, 32px); background: var(--panel); }
+.editor-bar button.on { background: var(--hover); }
+@container (max-width: 560px) { .editor-split { flex-direction: column; } .editor-split > .editor-area { border-right: 0; border-bottom: 1px solid var(--border); } }
+.editor { container-type: inline-size; }
+/* While a file is edited, the editor's own bar (Save, Done) is the bar: the file's pill gives way. */
+html[data-bars='quiet'] .viewer.quiet-bars:has(.editor) > .viewer-bar, html[data-bars='quiet'] .viewer.quiet-bars:has(.editor) > .bar-edge { display: none; }

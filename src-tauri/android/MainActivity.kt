@@ -398,7 +398,10 @@ class MainActivity : TauriActivity() {
       try { contentResolver.releasePersistableUriPermission(Uri.parse(reference), Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (e: Exception) { }
     }
 
-    // The folder's files of the kinds asked for, as a tree: [{ id: "path/within/it", name, size, children? }].
+    // The system's own clutter, left out of a folder's list of every file.
+    private fun clutter(name: String): Boolean { val n = name.lowercase(); return n == "desktop.ini" || n == "thumbs.db" || n.startsWith("~$") || n.endsWith(".tmp") || n.endsWith(".crdownload") || n.endsWith(".part") }
+
+    // The folder's files of the kinds asked for ("*": every file), as a tree: [{ id: "path/within/it", name, size, children? }].
     @JavascriptInterface
     fun list(reference: String, kinds: String): String {
       val tree = Uri.parse(reference)
@@ -414,7 +417,7 @@ class MainActivity : TauriActivity() {
               val inside = walk(item.id, id, depth + 1)
               if (inside.length() > 0) found.put(JSONObject().put("id", id).put("name", item.name).put("size", 0).put("children", inside))
             }
-          } else if (item.name.substringAfterLast('.', "").lowercase() in wanted) {
+          } else if (if ("*" in wanted) !clutter(item.name) else item.name.substringAfterLast('.', "").lowercase() in wanted) {
             budget--
             found.put(JSONObject().put("id", id).put("name", item.name).put("size", item.size))
           }

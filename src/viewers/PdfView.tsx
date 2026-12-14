@@ -590,6 +590,18 @@ export default function PdfView({ file }: { file: File }) {
   const plan = count ? planToday(file.name) : null
   const goalPage = plan && count ? Math.min(count, Math.ceil(plan.target * (count - 1)) + 1) : 0
 
+  // A password put on the PDF, or taken off it (lib/qpdf.ts), asked for in a small card over the pages.
+  const [locking, setLocking] = useState<'protect' | 'unprotect' | null>(null)
+  const [password, setPassword] = useState('')
+  const lockNow = () => {
+    const doing = locking
+    setLocking(null)
+    setBusy(doing === 'protect' ? 'Locking…' : 'Unlocking…')
+    void import('../lib/qpdf').then(q => doing === 'protect' ? q.protectPdf(file, password) : q.unprotectPdf(file, password))
+      .then(() => setBusy(doing === 'protect' ? 'Saved a copy that asks for the password.' : 'Saved a copy with no password.', 6000), error => setBusy(String((error as Error)?.message ?? error), 7000))
+      .finally(() => setPassword(''))
+  }
+
   // ── The PDF tools by name, from the palette (Ctrl K) ──
   const startSnapshot = () => void viewerRef.current?.commands.execute('tool:snapshot')
   const toolsByName = useRef<Record<string, () => void>>({})
@@ -608,6 +620,8 @@ export default function PdfView({ file }: { file: File }) {
     redact: () => void viewerRef.current?.commands.execute('mode:redact'), measure: () => void viewerRef.current?.commands.execute('mode:measure'),
     'insert-file': () => void viewerRef.current?.commands.execute('page:insert-file'), 'edit-pages': () => void viewerRef.current?.commands.execute('panel:thumbnails'),
     'add-text': () => void viewerRef.current?.commands.execute('tool:free-text'), 'add-image': () => void viewerRef.current?.commands.execute('tool:image'),
+    protect: () => setLocking('protect'), unprotect: () => setLocking('unprotect'),
+    compress: () => { setBusy('Packing the PDF tighter…'); void import('../lib/qpdf').then(({ compressPdf }) => compressPdf(file)).then(share => setBusy(share ? `Saved a copy ${Math.round(share * 100)}% smaller.` : 'This PDF is already packed as tightly as it can be without changing its pictures.', 7000), error => setBusy(String((error as Error)?.message ?? error), 7000)) },
     'split': () => void import('../lib/pdfTools').then(({ splitPdf }) => splitPdf(file)).then(n => setBusy(`Saved ${n} PDFs, one for each page, in a zip.`, 5000)),
   }
   useEffect(() => {
@@ -714,6 +728,12 @@ export default function PdfView({ file }: { file: File }) {
       )}
       {overlay()}
       {/* What is going on, only when something is: a way back, today's plan, a scanned book, reading aloud. */}
+      {locking && <form className="pdf-lock-card" onSubmit={e => { e.preventDefault(); if (password.length >= (locking === 'protect' ? 4 : 1)) lockNow() }}>
+        <b>{locking === 'protect' ? 'Lock this PDF with a password' : 'Take the password off this PDF'}</b>
+        <p>{locking === 'protect' ? 'A copy is saved that asks for it before it opens (AES-256). Keep it safe: it cannot be recovered.' : 'A copy is saved that opens without one. You need the password it has now.'}</p>
+        <input type="password" autoFocus value={password} onChange={e => setPassword(e.target.value)} placeholder="Password" aria-label="Password" />
+        <span><button type="button" onClick={() => { setLocking(null); setPassword('') }}>Cancel</button><button className="primary" disabled={password.length < (locking === 'protect' ? 4 : 1)}>{locking === 'protect' ? 'Save locked copy' : 'Save unlocked copy'}</button></span>
+      </form>}
       <div className="embed-status">
         {cameFrom > 0 && cameFrom !== page && <button className="viewer-pos" title="Return to the page you were on" onClick={() => go(cameFrom)}>↩ p. {cameFrom}</button>}
         {scanned && !scanning && <button className="viewer-pos plan-pill" title="Its pages are pictures. Read their words once so the book can be searched, summed up and quizzed on." onClick={() => void readScan()}>Scanned: make it searchable</button>}

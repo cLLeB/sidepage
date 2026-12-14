@@ -60,6 +60,7 @@ Every kind of file Sidepage reads, each by the project that knows it best.
 | Waveforms of recordings | [wavesurfer.js](https://github.com/katspaugh/wavesurfer.js) | BSD-3-Clause |
 | Finding podcasts | [Apple's podcast directory search](https://performance-partners.apple.com/search-api) (online service, no account) | |
 | Converting and cutting recordings | [FFmpeg](https://ffmpeg.org) through [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) | MIT, its core GPL-2.0-or-later |
+| PDF passwords and smaller PDFs | [QPDF](https://github.com/qpdf/qpdf) through [qpdf-wasm](https://github.com/neslinesli93/qpdf-wasm) | Apache-2.0, ISC |
 | Page turning | [StPageFlip](https://github.com/Nodlik/StPageFlip) | MIT |
 
 ### Reading aids and voices
@@ -260,6 +261,10 @@ What holds it all together.
   show** in Go to anything keeps the bars as they were.
 - On a phone, each bar of tools keeps what is used most and gathers the rest under one More, which rises as a sheet;
   a bar that still scrolls sideways fades where more tools wait.
+- PDFs locked with a password (AES-256) or unlocked, and made smaller without taking anything out (QPDF); many files
+  packed into one zip; many pictures (iPhone HEIC, camera RAW, Photoshop, TIFF and more) converted to JPEG or PNG at
+  once; Markdown edited beside its live preview (in its place on a phone); and folders list every file, but for the
+  system's own clutter.
 - Questions in SQL over any table, answered on the device in milliseconds: a CSV, a spreadsheet's sheet, Parquet or
   JSON lines (DuckDB-Wasm). The answer goes into your notes or out as a CSV.
 - A searchable copy of a scanned PDF: each page's words, read on the device (Tesseract.js), laid invisibly under the page
