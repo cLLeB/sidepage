@@ -6,7 +6,7 @@ Every kind of file Sidepage opens, and what you can do with each.
 | --- | --- | --- |
 | PDF | `.pdf` | Everything: highlights, drawing on the page, clips, picture cards, page map, two pages, page turning, read aloud, search. Scanned PDFs can be made searchable, in Sidepage or as a copy for any reader (**Keep → Save a searchable copy**) |
 | E-books | `.epub`, `.mobi`, `.azw`, `.azw3`, `.kf8`, `.fb2`, `.fbz` | Text size and typeface, highlights, search, read aloud, page turning. Kindle books with DRM (bought from Amazon) cannot be opened |
-| Comics | `.cbz`, `.cbr`, `.cb7`, `.cbt` | Page by page |
+| Comics | `.cbz`, `.cbr`, `.cb7`, `.cbt` | Page by page, or (in **Tools**) two pages side by side and right to left for manga |
 | DjVu | `.djvu`, `.djv` | Scanned books; a **Dark pages** switch for reading at night |
 | Word | `.docx`, `.doc` | Highlights, quotes, look up, translate. The look of complex layouts may differ a little from Word |
 | OpenDocument and RTF | `.odt`, `.rtf` | As Word |
@@ -18,9 +18,9 @@ Every kind of file Sidepage opens, and what you can do with each.
 | 3D and CAD models | `.stl`, `.obj`, `.gltf`, `.glb`, `.3mf`, `.ply`, `.off`, `.3ds`, `.fbx`, `.dae`, `.step`, `.stp`, `.iges`, `.igs`, `.brep`, `.3dm`, `.ifc`, `.wrl`, `.amf`, `.fcstd` | Turn, zoom and move the model. **Picture into notes** puts the current view in your notes |
 | KiCad | `.kicad_sch`, `.kicad_pcb` | Schematics and boards, with layers, nets and parts |
 | Gerber and drill | `.gbr`, `.gtl`, `.gbl`, `.gto`, `.gbo`, `.gts`, `.gbs`, `.gko`, `.drl`, and the other layer endings | The layer as drawn |
-| Maps | `.gpx`, `.kml`, `.kmz`, `.tcx`, `.geojson`, `.topojson` | Routes, places and areas on a street or terrain map. A route shows its length, climb, time and a drawing of its height. **Put in notes** adds the chosen one to your notes. The map needs the internet; the list works without it |
-| LaTeX | `.tex`, `.latex` | Shown typeset, with the maths. A document using packages the reader does not know is shown as written |
-| Jupyter notebooks | `.ipynb` | Text, code and results (tables, pictures, plots) |
+| Maps | `.gpx`, `.kml`, `.kmz`, `.tcx`, `.geojson`, `.topojson` | Routes, places and areas on a street or terrain map. A route shows its length, climb, time and a drawing of its height. **Put in notes** adds the chosen one to your notes. **Where I am**, **Measure** (tap points), **Save as** GPX or GeoJSON. The map needs the internet; the list works without it |
+| LaTeX | `.tex`, `.latex` | Shown typeset, with the maths. **Edit** changes it and typesets it again. A document using packages the reader does not know is shown as written |
+| Jupyter notebooks | `.ipynb` | Text, code and results (tables, pictures, plots). **Run all**, or ▶ on one cell, runs Python (or R, JavaScript) on your device, every cell sharing what the others made. **Save as** a script or Markdown |
 | Sheet music | `.musicxml`, `.mxl` | The score, larger or smaller |
 | Molecules and proteins | `.pdb`, `.cif`, `.mol`, `.mol2`, `.sdf`, `.xyz`, `.pqr`, `.gro`, `.cube` | Ribbons, sticks or spheres; turn and zoom. **Picture into notes** |
 | Audiobooks, lectures, podcasts | `.mp3`, `.m4a`, `.m4b`, `.aac`, `.ogg`, `.opus`, `.flac`, `.wav` | Cover and chapters, speed up to 3×, 15 s back and on. Sidepage remembers where you stopped. **Note at this moment** starts a note stamped with the time; **Write out the words** writes what is said into your notes, on your device |

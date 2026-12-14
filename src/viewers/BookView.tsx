@@ -4,7 +4,7 @@ import 'foliate-js/view.js'
 import { Overlayer } from 'foliate-js/overlayer.js'
 import { useTheme, type Theme } from '../lib/theme'
 import SearchBox, { type SearchHit } from './SearchBox'
-import { BookA, Languages, Link2, MessageCircleQuestion, BookOpen, ChevronLeft, ChevronRight, ScrollText, Square, TextQuote, Volume2, Ellipsis, Pause, Play } from 'lucide-react'
+import { BookA, Languages, Link2, MessageCircleQuestion, BookOpen, ChevronLeft, ChevronRight, ScrollText, Square, TextQuote, Volume2, Ellipsis, Pause, Play, Columns2, ArrowLeftRight } from 'lucide-react'
 import { lookUp, translate } from '../Extras'
 import { keepFacts, openCite } from './Cite'
 import { Tool, Menu } from '../ui'
@@ -93,6 +93,12 @@ export default function BookView({ file }: { file: File }) {
   const here = useRef<CurlPlace>({ index: 0, fraction: 0 })
   const turnedAt = useRef(0)
 
+  // A comic as a comic reader shows it: one page or two side by side, left to right or right to left (manga),
+  // kept for each comic.
+  const comic = !canCurl
+  const comicKey = `sidepage:comic:${file.name}`
+  const [layout, setLayout] = useState<{ spread: boolean; rtl: boolean }>(() => { try { return { spread: false, rtl: false, ...JSON.parse(localStorage.getItem(comicKey) ?? '{}') } } catch { return { spread: false, rtl: false } } })
+  const changeLayout = (next: Partial<typeof layout>) => { const all = { ...layout, ...next }; setLayout(all); localStorage.setItem(comicKey, JSON.stringify(all)) }
   useEffect(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const view = document.createElement('foliate-view') as any
@@ -137,7 +143,14 @@ export default function BookView({ file }: { file: File }) {
     const target = (place: string | null) => { const part = place?.match(/^section=(\d+)/)?.[1]; return part ? Number(part) : place }
     const stopGoTo = onGoToPlace(({ book, place }) => { if (book === file.name) void view.goTo(target(place)) })
     const isArchive = ['cbr', 'cb7', 'cbt'].includes(extensionOf(file.name))
-    Promise.resolve(isArchive ? openComicArchive(file) : file).then(book => view.open(book)).then(async () => {
+    const opening = comic
+      ? (isArchive ? openComicArchive(file) : import('foliate-js/view.js').then(m => (m as unknown as { makeBook(f: File): Promise<Record<string, unknown>> }).makeBook(file))).then(book => {
+        (book as Record<string, unknown>).rendition = { layout: 'pre-paginated', spread: layout.spread ? 'both' : 'none' }
+        ;(book as Record<string, unknown>).dir = layout.rtl ? 'rtl' : 'ltr'
+        return book
+      })
+      : Promise.resolve(file)
+    opening.then(book => view.open(book)).then(async () => {
       if (closed) return
       marks.current = await loadHighlights(baseName(file.name), 'book')
       setHighlights(marks.current)
@@ -193,7 +206,7 @@ export default function BookView({ file }: { file: File }) {
       view.close?.()
       view.remove()
     }
-  }, [file])
+  }, [file, layout]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     viewRef.current?.renderer?.setStyles?.(bookCSS(theme, text))
@@ -433,6 +446,8 @@ export default function BookView({ file }: { file: File }) {
         <Menu quiet icon={Ellipsis} label="Tools" hint="Read aloud, and how the pages turn" on={scrolled || curl}>
           {canCurl && canSpeak && !turning && <Tool icon={voice.speaking ? Square : Volume2} label={voice.speaking ? 'Stop reading' : 'Read aloud'} on={voice.speaking} onClick={readAloud} />}
           <p className="menu-head">Pages</p>
+          {comic && <Tool icon={Columns2} label="Two pages side by side" on={layout.spread} onClick={() => changeLayout({ spread: !layout.spread })} />}
+          {comic && <Tool icon={ArrowLeftRight} label="Right to left (manga)" on={layout.rtl} onClick={() => changeLayout({ rtl: !layout.rtl })} />}
           {!turning && <Tool icon={ScrollText} label="Read as one long scroll" on={scrolled} onClick={() => setScrolled(s => !s)} />}
           {canCurl && <Tool icon={BookOpen} label="Turn pages like paper" on={curl} onClick={toggleCurl} />}
         </Menu>

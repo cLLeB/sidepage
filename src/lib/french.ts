@@ -356,6 +356,17 @@ export const FRENCH: Record<string, string> = {
   'Drag across the waveform to mark a stretch.': 'Faites glisser sur la forme d’onde pour marquer un passage.',
   'Play it': 'L’écouter',
   'Keep as a sound file': 'Garder en fichier son',
+  // ── Notebooks run, LaTeX edited, maps measured, comics in spreads ──
+  'Run all': 'Tout exécuter',
+  'Run this cell': 'Exécuter cette cellule',
+  "Copy this cell's code": 'Copier le code de cette cellule',
+  'A script of its code': 'Un script de son code',
+  'Copy the source': 'Copier la source',
+  'Where I am': 'Où je suis',
+  'GPX, for a GPS or a fitness app': 'GPX, pour un GPS ou une application de sport',
+  'GeoJSON': 'GeoJSON',
+  'Tap the map': 'Touchez la carte',
+  'Right to left (manga)': 'De droite à gauche (manga)',
   // ── More kinds of file (viewers/MoreViews.tsx), SQL, the searchable copy ──
   'Offline Wikipedia': 'Wikipédia hors ligne',
   'Wikipedia, Wiktionary, Gutenberg and the rest of the Kiwix library as one .zim file: search and read with no internet': 'Wikipédia, Wiktionnaire, Gutenberg et le reste de la bibliothèque Kiwix en un fichier .zim : chercher et lire sans internet',

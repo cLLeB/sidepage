@@ -2408,3 +2408,11 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .podcast-shows span { flex: 1; min-width: 0; display: grid; }
 .podcast-shows small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-wave { width: min(720px, 100%); display: grid; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent); }
+.notebook-cell { position: relative; }
+.cell-tools { position: absolute; top: 6px; right: 6px; z-index: 1; display: flex; gap: 2px; opacity: 0; transition: opacity 120ms; }
+.notebook-cell:hover .cell-tools, .notebook-cell:focus-within .cell-tools { opacity: 1; }
+@media (pointer: coarse) { .cell-tools { opacity: 1; } }
+.cell-tools button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--muted); cursor: pointer; }
+.cell-tools button:hover, .cell-tools button.on { color: var(--text); background: var(--hover); }
+.run-out pre { margin: 0; white-space: pre-wrap; }
+.run-out img { max-width: 100%; }

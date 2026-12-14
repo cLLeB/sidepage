@@ -17,6 +17,9 @@ const failed = (what: string, error: unknown) => `<p class="diagram-error">${wha
 // one listener on the page answers every Run (and Play) button, reading the code from the block it is in.
 type Run = (code: string, out: HTMLElement) => Promise<void>
 const RUNS: Record<string, Run> = {}
+// Code run outside a note too (a notebook's cells), in the same Python, R or JavaScript the notes use.
+export const runCode = (language: string, code: string, out: HTMLElement) => { const run = RUNS[language === 'js' ? 'javascript' : language]; if (!run) throw new Error(`Sidepage cannot run ${language} yet.`); return run(code, out) }
+export const canRun = (language: string) => ['python', 'r', 'javascript', 'js'].includes(language)
 function runner(code: string, holder: HTMLElement, label: string, kind: string) {
   holder.innerHTML = `<pre class="run-code"><code>${escape(code)}</code></pre><div class="run-bar"><button type="button" class="run-button" data-run="${kind}">▶ Run</button><span class="run-what">${label}</span></div><div class="run-out" hidden></div>`
   listen()

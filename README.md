@@ -239,6 +239,10 @@ What holds it all together.
   [[links]] kept as links between notes, nothing already written overwritten.
 - Any file locked with a password, as an .age file that any age program opens (typage); .age files open in Sidepage
   with their password, nothing unlocked kept.
+- Jupyter notebooks run as in Jupyter, on the device: one cell or all of them, in one Python shared by every cell
+  (Pyodide), R or JavaScript; saved as a script or Markdown. LaTeX edited and typeset again; maps with where you are,
+  distances measured by tapping, and routes saved as GPX or GeoJSON; Gerber boards zoomed and saved as SVG; comics as
+  two pages side by side or right to left; offline libraries with bookmarks.
 - Questions in SQL over any table, answered on the device in milliseconds: a CSV, a spreadsheet's sheet, Parquet or
   JSON lines (DuckDB-Wasm). The answer goes into your notes or out as a CSV.
 - A searchable copy of a scanned PDF: each page's words, read on the device (Tesseract.js), laid invisibly under the page

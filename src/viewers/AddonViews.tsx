@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AudioWaveform, Box, Camera, Captions, Play, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, WrapText, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
+import { AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, WrapText, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Menu, Tool } from '../ui'
 import { Aside, WithAside, useAsideOpen } from './Aside'
@@ -226,29 +226,43 @@ export function TexView({ file }: { file: File }) {
   const [state, setState] = useState('Fetching the LaTeX reader…')
   const [page, setPage] = useState('')
   const [plain, setPlain] = useState('')
+  const [source, setSource] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
+  const frame = useRef<HTMLIFrameElement>(null)
+  useEffect(() => { void file.text().then(setSource) }, [file])
+  // Typeset again whenever the source changes, as a LaTeX editor does after an edit.
   useEffect(() => {
+    if (source === null) return
     let gone = false
     void (async () => {
-      const text = await file.text()
-      remember(file.name, text.split(/\\(?:chapter|section)\*?\{/).map(part => part.replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?/g, ' ')))
+      remember(file.name, source.split(/\\(?:chapter|section)\*?\{/).map(part => part.replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?/g, ' ')))
       try {
         const latex = await addon<O3D>(fromNpm('latex.js@0.13.2'))
         if (gone) return
         const generator = new latex.HtmlGenerator({ hyphenate: false })
-        const doc = latex.parse(text, { generator })
+        const doc = latex.parse(source, { generator })
         setPage(doc.htmlDocument(fromNpm('latex.js@0.13.2', 'dist/')).documentElement.outerHTML)
+        setPlain('')
         setState('')
       } catch (error) {
         if (gone) return
-        setPlain(text)
+        setPage('')
+        setPlain(source)
         setState(/fetch|import|network/i.test(String(error)) ? addonProblem(error) : `This LaTeX uses something the reader does not know yet (${String((error as Error)?.message ?? error).slice(0, 140)}). Its text is shown as written.`)
       }
     })()
     return () => { gone = true }
-  }, [file])
+  }, [source, file.name])
+  const picked = () => frame.current?.contentWindow?.getSelection()?.toString().trim() || window.getSelection()?.toString().trim()
   return (
-    <Frame state={state}>
-      {page ? <iframe className="addon-fill tex-page" title={file.name} sandbox="allow-same-origin" srcDoc={page} /> : plain && <pre className="tex-plain">{plain}</pre>}
+    <Frame state={editing ? '' : state} bar={source !== null ? <>
+      <span className="spacer" />
+      <Tool quiet icon={Copy} label="Copy the source" hint="Copy the LaTeX as written" onClick={() => void navigator.clipboard?.writeText(source)} />
+      <Tool quiet icon={StickyNote} label="Into notes" hint="The picked words (or the whole source) into your notes" onClick={() => sendQuote({ text: picked() || '```latex\n' + source.slice(0, 8000) + '\n```', source: baseName(file.name), book: file.name })} />
+      <Tool icon={PenLine} label="Edit" hint="Change the LaTeX; it is typeset again when you are done" on={editing} onClick={() => setEditing(!editing)} />
+    </> : undefined}>
+      {editing && source !== null ? <Editor name={file.name} text={source} onDone={next => { setSource(next); setEditing(false) }} />
+        : page ? <iframe ref={frame} className="addon-fill tex-page" title={file.name} sandbox="allow-same-origin" srcDoc={page} /> : plain && <pre className="tex-plain">{plain}</pre>}
     </Frame>
   )
 }
@@ -594,15 +608,50 @@ export function NotebookView({ file }: { file: File }) {
     })
   }, [file])
   const join = (value: string | string[] | undefined) => Array.isArray(value) ? value.join('') : value ?? ''
+  // Run as in Jupyter: each code cell on this device, in one Python (Pyodide) shared by every cell, so what one
+  // cell defines the next can use; or all of them from the top. New output takes the place of the saved one.
+  const outs = useRef<(HTMLDivElement | null)[]>([])
+  const [ran, setRan] = useState<Set<number>>(new Set())
+  const [running, setRunning] = useState(-1)
+  const lang = language.toLowerCase()
+  const runCell = async (i: number) => {
+    const out = outs.current[i]
+    if (!out) return
+    setRan(r => new Set(r).add(i)); setRunning(i)
+    out.hidden = false
+    try { const { runCode } = await import('../notes/blocks'); await runCode(lang, join(cells[i].source), out) }
+    catch (error) { out.innerHTML = `<pre class="run-error">${String((error as Error)?.message ?? error).replace(/</g, '&lt;')}</pre>` }
+    setRunning(-1)
+  }
+  const runAll = async () => { for (const [i, cell] of cells.entries()) if (cell.cell_type === 'code') await runCell(i) }
+  const script = () => cells.map(cell => cell.cell_type === 'code' ? join(cell.source) : join(cell.source).split('\n').map(line => `# ${line}`).join('\n')).join('\n\n')
+  const markdown = () => cells.map(cell => cell.cell_type === 'code' ? '```' + language + '\n' + join(cell.source) + '\n```' : join(cell.source)).join('\n\n')
+  const runnable = ['python', 'r', 'javascript', 'js'].includes(lang)
   return (
-    <Frame state={state}>
+    <Frame state={state} bar={cells.length ? <>
+      <span className="viewer-pos">{cells.filter(c => c.cell_type === 'code').length} code cells · {language}</span>
+      <span className="spacer" />
+      {runnable && <Tool icon={Play} label="Run all" hint="Run every code cell from the top, on this device" on={running >= 0} onClick={() => void runAll()} />}
+      <Menu icon={Download} label="Save as" quiet>
+        <div className="picture-menu">
+          <button onClick={() => void saveFileAs(`${baseName(file.name)}.${lang === 'r' ? 'R' : lang.startsWith('j') ? 'js' : 'py'}`, new TextEncoder().encode(script() + '\n'))}><Download size={16} />A script of its code</button>
+          <button onClick={() => void saveFileAs(`${baseName(file.name)}.md`, new TextEncoder().encode(markdown() + '\n'))}><Download size={16} />Markdown</button>
+          <button onClick={() => sendQuote({ text: markdown().slice(0, 20000), source: baseName(file.name), book: file.name })}><StickyNote size={16} />Into my notes</button>
+        </div>
+      </Menu>
+    </> : undefined}>
       <div className="notebook-host">
         {cells.map((cell, i) => (
           <div key={i} className={`notebook-cell ${cell.cell_type}`}>
+            {cell.cell_type === 'code' && <div className="cell-tools">
+              {runnable && <button className={running === i ? 'on' : ''} title="Run this cell" aria-label="Run this cell" onClick={() => void runCell(i)}><Play size={13} /></button>}
+              <button title="Copy this cell's code" aria-label="Copy this cell's code" onClick={() => void navigator.clipboard?.writeText(join(cell.source))}><Copy size={13} /></button>
+            </div>}
             {cell.cell_type === 'markdown'
               ? <MarkdownBody text={join(cell.source)} onLink={openLink} />
               : <MarkdownBody text={'```' + language + '\n' + join(cell.source) + '\n```'} onLink={openLink} />}
-            {(cell.outputs ?? []).map((out, j) => {
+            {cell.cell_type === 'code' && <div ref={el => { outs.current[i] = el }} className="notebook-out run-out" hidden />}
+            {!ran.has(i) && (cell.outputs ?? []).map((out, j) => {
               const data = out.data ?? {}
               if (data['image/png']) return <img key={j} className="notebook-out" src={`data:image/png;base64,${join(data['image/png']).replace(/\s/g, '')}`} alt="" />
               if (data['image/svg+xml']) return <div key={j} className="notebook-out" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(join(data['image/svg+xml'])) }} />
@@ -667,7 +716,31 @@ export function GerberView({ file }: { file: File }) {
     })()
     return () => { gone = true }
   }, [file])
-  return <Frame state={state}><div className="gerber-host" dangerouslySetInnerHTML={{ __html: svg }} /></Frame>
+  // Zoomed like a board viewer, and kept as a drawing (SVG) or put into the notes as a picture.
+  const [zoom, setZoom] = useState(1)
+  const board = useRef<HTMLDivElement>(null)
+  const asPicture = async () => {
+    const el = board.current?.querySelector('svg')
+    if (!el) return ''
+    const box = el.getBoundingClientRect()
+    const image = new Image()
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(el))}`
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, box.width * 2); canvas.height = Math.max(1, box.height * 2)
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/png')
+  }
+  return <Frame state={state} bar={svg ? <>
+    <span className="spacer" />
+    <Tool quiet icon={ZoomOut} label="Smaller" onClick={() => setZoom(z => Math.max(0.2, z / 1.25))} />
+    <Tool quiet icon={ZoomIn} label="Larger" onClick={() => setZoom(z => Math.min(10, z * 1.25))} />
+    <Tool quiet icon={StickyNote} label="Picture into notes" onClick={() => void asPicture().then(image => { if (image) sendClip({ image, source: baseName(file.name), book: file.name, place: '' }) })} />
+    <Tool quiet icon={Download} label="Save as SVG" onClick={() => void saveFileAs(`${baseName(file.name)}.svg`, new TextEncoder().encode(svg))} />
+  </> : undefined}>
+    <div ref={board} className="gerber-host" style={{ zoom }} dangerouslySetInnerHTML={{ __html: svg }} />
+  </Frame>
 }
 
 
@@ -844,6 +917,44 @@ export function MapView({ file }: { file: File }) {
     const bounds = layers.current.get(place)?.getBounds()
     if (bounds?.isValid()) map.current?.fitBounds(bounds.pad(0.15), { maxZoom: place.kind.startsWith('Place') ? 13 : 16 })
   }
+  // What a map app offers: where I am, how far it is between points tapped on the map, and the shapes saved again
+  // as GeoJSON or GPX for another app or a GPS.
+  const [measuring, setMeasuring] = useState(false)
+  const [measured, setMeasured] = useState(0)
+  useEffect(() => {
+    const m = map.current
+    if (!m || !measuring) return
+    let line: import('leaflet').Polyline | null = null
+    const points: [number, number][] = []
+    const tap = (e: import('leaflet').LeafletMouseEvent) => void import('leaflet').then(L => {
+      points.push([e.latlng.lat, e.latlng.lng])
+      line?.remove()
+      line = L.polyline(points, { color: '#e5484d', weight: 3, dashArray: '6 6' }).addTo(m)
+      setMeasured(points.reduce((sum, p, i) => i ? sum + metresBetween([points[i - 1][1], points[i - 1][0]], [p[1], p[0]]) : 0, 0))
+    })
+    m.on('click', tap)
+    m.getContainer().style.cursor = 'crosshair'
+    return () => { m.off('click', tap); line?.remove(); m.getContainer().style.cursor = ''; setMeasured(0) }
+  }, [measuring])
+  const locate = () => void import('leaflet').then(L => {
+    const m = map.current
+    if (!m) return
+    m.once('locationfound', (e: import('leaflet').LocationEvent) => { L.circleMarker(e.latlng, { radius: 7, color: '#fff', weight: 2, fillColor: '#2f7cf6', fillOpacity: 1 }).addTo(m); L.circle(e.latlng, { radius: e.accuracy, weight: 0, fillOpacity: 0.12 }).addTo(m) })
+    m.once('locationerror', () => setState('Your place could not be found: the device did not allow it, or does not know.'))
+    m.locate({ setView: true, maxZoom: 15 })
+  })
+  const saveGeoJson = () => void saveFileAs(`${baseName(file.name)}.geojson`, new TextEncoder().encode(JSON.stringify({ type: 'FeatureCollection', features: places.map(p => p.feature) }, null, 1)))
+  const saveGpx = () => {
+    const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+    const pt = (tag: string, p: number[]) => `<${tag} lat="${p[1]}" lon="${p[0]}">${p[2] !== undefined ? `<ele>${p[2]}</ele>` : ''}</${tag}>`
+    const body = places.map(place => {
+      const geometry = place.feature.geometry
+      if (geometry?.type === 'Point') return `<wpt lat="${(geometry.coordinates as number[])[1]}" lon="${(geometry.coordinates as number[])[0]}"><name>${esc(place.name)}</name></wpt>`
+      const lines = linesOf(geometry).filter(line => line.length > 1)
+      return lines.length ? `<trk><name>${esc(place.name)}</name>${lines.map(line => `<trkseg>${line.map(p => pt('trkpt', p)).join('')}</trkseg>`).join('')}</trk>` : ''
+    }).join('\n')
+    void saveFileAs(`${baseName(file.name)}.gpx`, new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Sidepage" xmlns="http://www.topografix.com/GPX/1/1">\n${body}\n</gpx>\n`))
+  }
   const details = chosen ? Object.entries(chosen.feature.properties ?? {})
     .filter(([key, value]) => !HIDDEN_KEYS.includes(key) && value !== null && value !== '' && typeof value !== 'object').slice(0, 12) : []
   const total = places.reduce((sum, place) => sum + place.metres, 0)
@@ -852,6 +963,16 @@ export function MapView({ file }: { file: File }) {
       <span className="viewer-pos">{places.length ? `${places.length} ${places.length === 1 ? 'shape' : 'shapes'}${total ? ` · ${distance(total)}` : ''}` : ''}</span>
       {places.length > 0 && <span className="map-bases">{(Object.keys(TILES) as (keyof typeof TILES)[]).map(name =>
         <button key={name} className={base === name ? 'on' : ''} aria-pressed={base === name} onClick={() => setBase(name)}>{name === 'streets' ? 'Streets' : 'Terrain'}</button>)}</span>}
+      {places.length > 0 && <>
+        <Tool quiet icon={LocateFixed} label="Where I am" onClick={locate} />
+        <Tool quiet icon={Ruler} label={measuring ? (measured ? distance(measured) : 'Tap the map') : 'Measure'} hint="Tap points on the map to measure the distance along them" on={measuring} onClick={() => setMeasuring(!measuring)} />
+        <Menu icon={Download} label="Save as" quiet>
+          <div className="picture-menu">
+            <button onClick={saveGpx}><Download size={16} />GPX, for a GPS or a fitness app</button>
+            <button onClick={saveGeoJson}><Download size={16} />GeoJSON</button>
+          </div>
+        </Menu>
+      </>}
       {chosen && <Tool icon={StickyNote} label="Put in notes" onClick={() => sendQuote({ text: `${chosen.name}${about(chosen) ? ` (${about(chosen)})` : ''}`, source: baseName(file.name), book: file.name })} />}
     </>}>
       <div className="map-view">

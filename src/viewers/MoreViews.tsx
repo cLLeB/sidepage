@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { AArrowDown, AArrowUp, ArrowLeft, ArrowRight, Code2, Dices, Download, Forward, Reply, ReplyAll, RotateCw, Copy, Eye, File as FileIcon, FileArchive, FileText, Folder, FolderOpen, Hash, House, Image as ImageIcon, Layers, ListTree, Lock, Mail, Paperclip, Search, SquareArrowOutUpRight, StickyNote, Type } from 'lucide-react'
+import { AArrowDown, AArrowUp, ArrowLeft, Bookmark, ArrowRight, Code2, Dices, Download, Forward, Reply, ReplyAll, RotateCw, Copy, Eye, File as FileIcon, FileArchive, FileText, Folder, FolderOpen, Hash, House, Image as ImageIcon, Layers, ListTree, Lock, Mail, Paperclip, Search, SquareArrowOutUpRight, StickyNote, Type } from 'lucide-react'
 import { Tool } from '../ui'
 import { Aside, WithAside, useAsideOpen, useSurface } from './Aside'
 import { addon, addonProblem, fromNpm } from '../lib/addons'
@@ -173,6 +173,15 @@ export function ZimView({ file }: { file: File }) {
     return () => { gone = true; clearTimeout(wait) }
   }, [query])
 
+  // Pages kept to come back to, for each library.
+  const marksKey = `sidepage:zim-marks:${file.name}`
+  const [marks, setMarks] = useState<{ path: string; title: string }[]>(() => { try { return JSON.parse(localStorage.getItem(marksKey) ?? '[]') } catch { return [] } })
+  const marked = !!current && marks.some(m => m.path === current)
+  const toggleMark = () => {
+    if (!current) return
+    const next = marked ? marks.filter(m => m.path !== current) : [{ path: current, title }, ...marks]
+    setMarks(next); localStorage.setItem(marksKey, JSON.stringify(next))
+  }
   const wander = () => void zim.current?.random().then(found => { if (found) go(pathOf(found)) })
   const toNotes = () => {
     const picked = frame.current?.contentWindow?.getSelection()?.toString().trim()
@@ -199,6 +208,7 @@ export function ZimView({ file }: { file: File }) {
       <Tool quiet icon={Dices} label="A page at random" onClick={wander} />
       <Tool quiet icon={AArrowDown} label="Smaller words" onClick={() => size(-1)} />
       <Tool quiet icon={AArrowUp} label="Larger words" onClick={() => size(1)} />
+      <Tool quiet icon={Bookmark} label={marked ? 'Remove bookmark' : 'Bookmark this page'} on={marked} onClick={toggleMark} />
       <Tool quiet icon={StickyNote} label="Put in notes" hint="Put the words you picked (or this page's title) into your notes" onClick={toNotes} />
       <Tool quiet icon={ListTree} label="Contents" on={open} onClick={() => setOpen(!open)} />
     </>}>
@@ -217,6 +227,10 @@ export function ZimView({ file }: { file: File }) {
             {facts.description && <p>{facts.description}</p>}
             <small className="aside-note">{[facts.count.toLocaleString() + ' entries', facts.language, facts.date, facts.creator, sizeOf(file.size)].filter(Boolean).join(' · ')}</small>
           </div>
+          {marks.length > 0 && <>
+            <h5 className="aside-sub">Bookmarks</h5>
+            <ul className="aside-list">{marks.map(m => <li key={m.path}><button className={m.path === current ? 'on' : ''} onClick={() => go(m.path)}><Bookmark size={14} /><span className="row-main">{m.title}</span></button></li>)}</ul>
+          </>}
           {heads.length > 0 && <>
             <h5 className="aside-sub">{title}</h5>
             <ul className="aside-list">{heads.map(head =>
