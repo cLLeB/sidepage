@@ -31,6 +31,22 @@ export async function openReader() {
   }
 }
 
+// The same, with each word's box on the picture, for laying the words under a scanned page.
+export type BoxedWord = { text: string; x0: number; y0: number; x1: number; y1: number }
+export async function openWordReader() {
+  const { createWorker } = await import('tesseract.js')
+  const worker = await createWorker(getPref('ocr-language', 'eng').split('+'), 1)
+  type Found = { blocks: { paragraphs: { lines: { words: { text: string; confidence: number; bbox: { x0: number; y0: number; x1: number; y1: number } }[] }[] }[] }[] | null }
+  return {
+    read: async (picture: HTMLCanvasElement): Promise<BoxedWord[]> => {
+      const { data } = await worker.recognize(picture, {}, { blocks: true }) as unknown as { data: Found }
+      return (data.blocks ?? []).flatMap(block => block.paragraphs.flatMap(p => p.lines.flatMap(line => line.words)))
+        .filter(word => word.text.trim() && word.confidence > 20).map(word => ({ text: word.text.trim(), ...word.bbox }))
+    },
+    close: () => worker.terminate(),
+  }
+}
+
 // ── A photo of a printed page you marked with a highlighter: the words, and which of them are marked ──
 // Tesseract finds each word and its box; a word is marked when much of its box is the bright, strong colour of a
 // highlighter (yellow, green, pink, orange, blue) rather than white paper or black ink. Runs of marked words

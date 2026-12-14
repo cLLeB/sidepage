@@ -4,7 +4,7 @@ Every kind of file Sidepage opens, and what you can do with each.
 
 | Kind | Extensions | Notes |
 | --- | --- | --- |
-| PDF | `.pdf` | Everything: highlights, drawing on the page, clips, picture cards, page map, two pages, page turning, read aloud, search. Scanned PDFs can be made searchable |
+| PDF | `.pdf` | Everything: highlights, drawing on the page, clips, picture cards, page map, two pages, page turning, read aloud, search. Scanned PDFs can be made searchable, in Sidepage or as a copy for any reader (**Keep → Save a searchable copy**) |
 | E-books | `.epub`, `.mobi`, `.azw`, `.azw3`, `.kf8`, `.fb2`, `.fbz` | Text size and typeface, highlights, search, read aloud, page turning. Kindle books with DRM (bought from Amazon) cannot be opened |
 | Comics | `.cbz`, `.cbr`, `.cb7`, `.cbt` | Page by page |
 | DjVu | `.djvu`, `.djv` | Scanned books; a **Dark pages** switch for reading at night |
@@ -26,12 +26,19 @@ Every kind of file Sidepage opens, and what you can do with each.
 | Audiobooks, lectures, podcasts | `.mp3`, `.m4a`, `.m4b`, `.aac`, `.ogg`, `.opus`, `.flac`, `.wav` | Cover and chapters, speed up to 3×, 15 s back and on. Sidepage remembers where you stopped. **Note at this moment** starts a note stamped with the time; **Write out the words** writes what is said into your notes, on your device |
 | Videos | `.mp4`, `.m4v`, `.webm`, `.mov`, `.mkv`, `.ogv` | As audio, plus **Subtitles** from a `.srt` or `.vtt` file |
 | Source code | `.py`, `.c`, `.h`, `.cpp`, `.ino`, `.java`, `.js`, `.ts`, `.rs`, `.go`, `.m`, `.r`, `.v`, `.vhd`, `.sh`, `.json`, `.yaml`, `.toml` and about 50 more | Shown with its syntax in colour; search and Ask AI read it |
+| Offline libraries | `.zim` | Wikipedia, Wiktionary, Gutenberg, Stack Exchange and the rest of the [Kiwix library](https://library.kiwix.org), read with no internet. Search by title, a page at random, links stay inside the library, **Contents** lists the page's headings. Even a 100 GB file opens at once: nothing is copied |
+| Archives | `.zip`, `.7z`, `.rar`, `.tar`, `.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, `.iso`, `.cab`, `.jar`, `.apk`, `.deb`, `.rpm` and more | Opened like a folder: go into folders, find a file by name, open any file inside in Sidepage or save a copy. Archives locked with a password ask for it |
+| Email | `.eml`, `.msg`, `.mbox` | The message as your mail app shows it, with its inline pictures and attachments (each opens in Sidepage). Pictures from the web are held back until you choose to show them. A `.mbox` lists every message |
+| Fonts | `.ttf`, `.otf`, `.woff`, `.woff2`, `.ttc` | As a font book: a sample line to type in, every size, every letter, and who made it |
+| More pictures | `.heic`, `.heif`, `.psd`, `.tif`, `.tiff`, `.jxl`, `.tga`, `.ico`, `.ppm`, `.pgm`, `.pbm`, and camera RAW (`.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.orf`, `.rw2`, `.raf`, `.pef`, `.srw`) | Photoshop files show each layer. Camera RAW files show the camera's own full-size preview. **Save as PNG**, **Picture into notes** |
+| Data | `.parquet`, `.jsonl`, `.ndjson` | A table to ask questions of in SQL (DuckDB), on your device. Spreadsheets and CSV files have **Ask with SQL** too |
+| Anything else | any | What the file is, its size and SHA-256 checksum, and what is inside: as text in a plain typeface, or as bytes |
 | A book with its notes | `.sidepage` | Opens the book and puts its notes back. See [Send one book with its notes](/data/backup#send-one-book-with-its-notes) |
 | A backup | `.zip` made by **Back up all notes** | Restores your notes. See [Restore a backup](/data/backup#restore-a-backup) |
 
 ## Viewers fetched when first needed
 
-The viewers for spreadsheets, 3D models, KiCad, Gerber, LaTeX, sheet music and molecules are fetched the first time you open such a file, and kept for use offline afterwards. That keeps Sidepage small to install. The first time, you need the internet.
+The viewers for spreadsheets, 3D models, KiCad, Gerber, LaTeX, sheet music, molecules, email, fonts, HEIC and Photoshop pictures, and the SQL engine are fetched the first time you open such a file, and kept for use offline afterwards. That keeps Sidepage small to install. The first time, you need the internet.
 
 ## Files without an extension
 

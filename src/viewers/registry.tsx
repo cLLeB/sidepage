@@ -1,0 +1,55 @@
+import { lazy } from 'react'
+import { KINDS } from '../lib/kinds'
+import { PICTURE_EXTENSIONS, extensionOf } from '../lib/platform'
+
+// Which viewer shows which kind of file, each loaded only when such a file is opened.
+const PdfView = lazy(() => import('./PdfView'))
+const BookView = lazy(() => import('./BookView'))
+const OfficeView = lazy(() => import('./OfficeView'))
+const DjvuView = lazy(() => import('./DjvuView'))
+const PptView = lazy(() => import('./PptView'))
+const TextView = lazy(() => import('./TextView'))
+const WebView = lazy(() => import('./WebView'))
+const ImageView = lazy(() => import('./ImageView'))
+// Kinds only some readers have, each shown by an open-source viewer fetched on first use (viewers/AddonViews.tsx).
+const addonView = <K extends string>(name: K) => lazy(() => import('./AddonViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
+const ModelView = addonView('ModelView'), SheetView = addonView('SheetView'), TexView = addonView('TexView'), MusicView = addonView('MusicView'),
+  MoleculeView = addonView('MoleculeView'), MediaView = addonView('MediaView'), NotebookView = addonView('NotebookView'),
+  KicadView = addonView('KicadView'), GerberView = addonView('GerberView'), CodeView = addonView('CodeView'), MapView = addonView('MapView')
+// Kinds added later, shown the way each one's own app shows it (viewers/MoreViews.tsx).
+const moreView = <K extends string>(name: K) => lazy(() => import('./MoreViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
+export const ZimView = moreView('ZimView'), FileView = moreView('FileView'), ArchiveView = moreView('ArchiveView'), EmailView = moreView('EmailView'),
+  FontView = moreView('FontView'), PictureView = moreView('PictureView'), DataView = moreView('DataView')
+
+export function viewerFor(name: string) {
+  const ext = extensionOf(name)
+  if (ext === 'pdf') return PdfView
+  if (PICTURE_EXTENSIONS.includes(ext)) return ImageView
+  if (['epub', 'mobi', 'azw', 'azw3', 'kf8', 'fb2', 'fbz', 'cbz', 'cbr', 'cb7', 'cbt'].includes(ext)) return BookView
+  if (['docx', 'doc', 'rtf', 'odt'].includes(ext)) return OfficeView
+  if (['pptx', 'ppt', 'pps'].includes(ext)) return PptView
+  if (ext === 'djvu' || ext === 'djv') return DjvuView
+  if (['txt', 'md', 'markdown', 'html', 'htm'].includes(ext)) return TextView
+  if (ext === 'web') return WebView
+  if (KINDS.model.includes(ext)) return ModelView
+  if (KINDS.sheet.includes(ext)) return SheetView
+  if (KINDS.tex.includes(ext)) return TexView
+  if (KINDS.music.includes(ext)) return MusicView
+  if (KINDS.molecule.includes(ext)) return MoleculeView
+  if (KINDS.audio.includes(ext) || KINDS.video.includes(ext)) return MediaView
+  if (KINDS.notebook.includes(ext)) return NotebookView
+  if (KINDS.kicad.includes(ext)) return KicadView
+  if (KINDS.map.includes(ext)) return MapView
+  if (KINDS.gerber.includes(ext)) return GerberView
+  if (KINDS.code.includes(ext)) return CodeView
+  if (KINDS.zim.includes(ext)) return ZimView
+  if (KINDS.archive.includes(ext)) return ArchiveView
+  if (KINDS.email.includes(ext)) return EmailView
+  if (KINDS.font.includes(ext)) return FontView
+  if (KINDS.picture.includes(ext)) return PictureView
+  if (KINDS.data.includes(ext)) return DataView
+  return null
+}
+
+// Every file opens: one Sidepage has no viewer for shows what it is and what is inside it.
+export const viewerOrAny = (name: string) => viewerFor(name) ?? FileView

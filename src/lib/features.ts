@@ -1,3 +1,4 @@
+import { KINDS } from './kinds'
 import { BookOpen, Compass, GraduationCap, MessageCircleQuestion, NotebookPen, Package, type LucideIcon } from 'lucide-react'
 
 // Everything Sidepage can do, listed once, so it can be found from anywhere: the rail and its drawers on a
@@ -57,5 +58,11 @@ export const KIND_NAMES: [readonly string[], string][] = [
   [['mp3', 'm4a', 'm4b', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wav', 'weba', 'mp4', 'm4v', 'webm', 'mov', 'mkv', 'ogv'], 'a recording'],
   [['xlsx', 'xlsm', 'xlsb', 'xls', 'ods', 'fods', 'csv', 'tsv', 'numbers'], 'a spreadsheet'],
   [['web'], 'a web page'],
+  [KINDS.zim, 'an offline library'],
+  [KINDS.archive, 'an archive'],
+  [KINDS.email, 'an email'],
+  [KINDS.font, 'a font'],
+  [KINDS.picture, 'a picture'],
+  [KINDS.data, 'a data file'],
 ]
 export const kindName = (ext: string) => KIND_NAMES.find(([endings]) => endings.includes(ext))?.[1]

@@ -37,6 +37,17 @@ Every kind of file Sidepage reads, each by the project that knows it best.
 | Molecules and proteins | [3Dmol.js](https://github.com/3dmol/3Dmol.js) | BSD-3-Clause |
 | Audiobook chapters and covers | [music-metadata](https://github.com/Borewit/music-metadata) | MIT |
 | Map files (GPX, KML, TCX) | [togeojson](https://github.com/placemark/togeojson), [TopoJSON client](https://github.com/topojson/topojson-client), [Leaflet](https://github.com/Leaflet/Leaflet) with [OpenStreetMap](https://www.openstreetmap.org) and [OpenTopoMap](https://opentopomap.org) | BSD-2-Clause, ISC, BSD-2-Clause; map data ODbL, CC BY-SA |
+| Offline libraries (ZIM: Wikipedia and the Kiwix library) | Read straight from the open [ZIM format](https://wiki.openzim.org/wiki/ZIM_file_format) of [openZIM](https://openzim.org), with [fzstd](https://github.com/101arrowz/fzstd) and [xz-decompress](https://github.com/httptoolkit/xz-decompress) | MIT, MIT |
+| Archives (zip, 7z, RAR, tar and more) | [libarchive.js](https://github.com/nika-begiashvili/libarchivejs) | MIT |
+| Email (.eml, .mbox) | [postal-mime](https://github.com/postalsys/postal-mime) | MIT-0 |
+| Outlook email (.msg) | [msgreader](https://github.com/HiraokaHyperTools/msgreader) | Apache-2.0 |
+| Fonts | [opentype.js](https://github.com/opentypejs/opentype.js) | MIT |
+| iPhone photos (HEIC) | [libheif-js](https://github.com/catdad-experiments/libheif-js) on [libheif](https://github.com/strukturag/libheif) | LGPL-3.0 |
+| Photoshop files with their layers | [ag-psd](https://github.com/Agamnentzar/ag-psd) | MIT |
+| TIFF | [UTIF.js](https://github.com/photopea/UTIF.js) | MIT |
+| Targa | [tga-js](https://github.com/vthibault/tga.js) | MIT |
+| JPEG XL | [jSquash](https://github.com/jamsinclair/jSquash) | Apache-2.0 |
+| Questions in SQL over tables (CSV, spreadsheets, Parquet, JSON lines) | [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) | MIT |
 | Page turning | [StPageFlip](https://github.com/Nodlik/StPageFlip) | MIT |
 
 ### Reading aids and voices
@@ -183,6 +194,20 @@ What holds it all together.
   chapters), and map files: GPX, KML/KMZ, TCX, GeoJSON and TopoJSON on a street or terrain map with each route's
   length, climb, time and height (togeojson, topojson-client, Leaflet, OpenStreetMap, OpenTopoMap). A file with no
   ending in its name, as phones hand them over, is recognised by its contents.
+- Any file at all opens. Offline libraries (ZIM: all of Wikipedia, Wiktionary, Gutenberg and the rest of the Kiwix
+  library) read straight from the file, searched by title, with their own look; archives (zip, 7z, RAR, tar, ISO and
+  more) opened like a folder, password and all, any file inside opening in Sidepage (libarchive.js); email as a mail
+  app shows it, inline pictures, attachments and whole mailboxes, with pictures from the web held back until asked
+  (postal-mime, msgreader); fonts as a font book shows them (opentype.js); iPhone, camera RAW, Photoshop (with its
+  layers), TIFF, JPEG XL and Targa pictures (libheif-js, ag-psd, UTIF.js, jSquash, tga-js); Parquet and JSON lines as
+  tables. Anything else shows what it is and what is in it, as text or bytes, with its SHA-256 checksum.
+- Questions in SQL over any table, answered on the device in milliseconds: a CSV, a spreadsheet's sheet, Parquet or
+  JSON lines (DuckDB-Wasm). The answer goes into your notes or out as a CSV.
+- A searchable copy of a scanned PDF: each page's words, read on the device (Tesseract.js), laid invisibly under the page
+  in the very place they are printed (pdf-lib), so any PDF reader can search and select them.
+- A second surface for every viewer (the files in an archive, a library's contents, a font's details, the SQL box) that
+  stays away until asked for and takes the device's shape: a column beside the file on a computer with room, a drawer
+  over the file's edge on a tablet or in a narrow panel, a sheet from the bottom on a phone.
 - Every tool one tap away, without crowding the page: each is filed under one of six words (Read, Write, Study, Find,
   Ask, Keep), on a rail down a computer's edge, a dock that tucks itself away on a tablet, or tabs under the thumb on a
   phone. A tool's drawer puts the tools for the file in front first; the Atlas shows all of them at once, new ones marked;
@@ -223,7 +248,7 @@ What holds it all together.
   [Codex](https://github.com/openai/codex) for ChatGPT, [Gemini CLI](https://github.com/google-gemini/gemini-cli) for a Google account).
   The book's text is put beside its notes and the AI may only read and search it; answers cite the pages, formulas are drawn
   by KaTeX, and an answer goes into the notes in one tap. No API key.
-- Sidepage is offered for every kind of file it reads (35 in all) in Windows' Open with and Default apps, in the macOS
+- Sidepage is offered for the main kinds of file it reads (55 in all) in Windows' Open with and Default apps, in the macOS
   document types, in the Linux desktop entry and in Android's Open with and Share, without taking any away from the app
   already chosen; a file opened while Sidepage is open goes to that window
   ([single instance plugin](https://github.com/tauri-apps/plugins-workspace), MIT/Apache-2.0).

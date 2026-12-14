@@ -14,6 +14,16 @@ export const KINDS = {
   code: ['py', 'ipy', 'c', 'h', 'cpp', 'cc', 'cxx', 'hpp', 'ino', 'cs', 'java', 'kt', 'kts', 'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'rs', 'go', 'rb', 'php', 'swift',
     'm', 'r', 'jl', 'lua', 'pl', 'scala', 'dart', 'sql', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'v', 'sv', 'vhd', 'vhdl', 'asm', 's', 'json', 'yaml', 'yml',
     'toml', 'ini', 'cfg', 'xml', 'css', 'scss', 'cmake', 'mk', 'gradle', 'dockerfile', 'tf', 'nix', 'hs', 'ml', 'ex', 'exs', 'erl', 'clj', 'f90', 'f', 'for'],
+  // Whole websites kept offline: Wikipedia and the rest of the Kiwix library.
+  zim: ['zim'],
+  // Archives, opened like a folder.
+  archive: ['zip', '7z', 'rar', 'tar', 'gz', 'tgz', 'bz2', 'tbz2', 'xz', 'txz', 'zst', 'lz4', 'iso', 'cab', 'lzh', 'lha', 'arj', 'cpio', 'ar', 'deb', 'rpm', 'jar', 'war', 'apk', 'xpi', 'crx', 'whl', 'nupkg', 'vsix'],
+  email: ['eml', 'msg', 'mbox'],
+  font: ['ttf', 'otf', 'woff', 'woff2', 'ttc'],
+  // Pictures from phones, cameras and design tools.
+  picture: ['heic', 'heif', 'psd', 'tif', 'tiff', 'ico', 'cur', 'tga', 'jxl', 'dng', 'cr2', 'cr3', 'nef', 'nrw', 'arw', 'orf', 'rw2', 'raf', 'pef', 'srw', 'ppm', 'pgm', 'pbm', 'pnm'],
+  // Data to query with SQL.
+  data: ['parquet', 'jsonl', 'ndjson'],
   gerber: ['gbr', 'ger', 'gtl', 'gbl', 'gto', 'gbo', 'gts', 'gbs', 'gtp', 'gbp', 'gko', 'gm1', 'gml', 'drl', 'xln'],
 }
 export const ADDON_EXTENSIONS = Object.values(KINDS).flat()

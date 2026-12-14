@@ -13,7 +13,7 @@ import { PictureCardMaker, addPictureCards } from '../notes/PictureCards'
 import { KNOWN, RecapCard, StudySheet, usePageMarks, type Sheet } from './PageStudy'
 import { SelectionSheet, type Selected } from './SelectionTools'
 import { HIGHLIGHT_COLOURS } from './ReaderMenus'
-import { openReader, readText } from '../lib/ocr'
+import { openReader, openWordReader, readText } from '../lib/ocr'
 import { readableText } from '../lib/insight'
 import { planToday, loadHighlights, saveHighlights, setProgress, useBookmarks, saveCover, type Highlight } from '../lib/reading'
 import { keepFacts, openCite } from './Cite'
@@ -27,7 +27,7 @@ import { uiLanguage } from '../lib/language'
 import { lookUp, translate } from '../Extras'
 import { Menu, Tool } from '../ui'
 import { picturesOf, stripsOf, wordsOf, wordsOfSentence, type Box, type Word } from '../lib/pdfWords'
-import { askAi, baseName, debounce, loadNoteFile, onGoToPlace, placeNow, prefersFlip, rememberFlip, saveNoteFile, sendClip, sendQuote, tellContents, tellPlace, type ContentsItem } from '../lib/platform'
+import { askAi, baseName, debounce, saveFileAs, loadNoteFile, onGoToPlace, placeNow, prefersFlip, rememberFlip, saveNoteFile, sendClip, sendQuote, tellContents, tellPlace, type ContentsItem } from '../lib/platform'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
@@ -389,6 +389,62 @@ export default function PdfView({ file }: { file: File }) {
     setScanning(null)
   }
 
+  // A copy of a scanned PDF that any reader can search: each page's words, read on this device, are laid under the
+  // page as invisible text in the very place they are printed (as OCRmyPDF does), with pdf-lib. Pages that already
+  // have text are left as they are.
+  const saveSearchable = async () => {
+    if (!doc) return
+    stopScan.current = false
+    setScanning({ done: 0, total: doc.numPages })
+    let reader: Awaited<ReturnType<typeof openWordReader>> | undefined
+    try {
+      const lib = await import('pdf-lib')
+      const out = await lib.PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true })
+      const font = await out.embedFont(lib.StandardFonts.Helvetica)
+      const encode = (text: string) => { try { return font.encodeText(text) } catch { return font.encodeText(text.normalize('NFKD').replace(/[^\x20-\x7e]/g, '?')) } }
+      reader = await openWordReader()
+      let laid = 0
+      for (let number = 1; number <= doc.numPages && !stopScan.current; number++) {
+        const pdfPage = await doc.getPage(number)
+        const has = (await pdfPage.getTextContent()).items.reduce((sum, item) => sum + ('str' in item ? item.str.trim().length : 0), 0)
+        if (has < 40) {
+          const base = pdfPage.getViewport({ scale: 1 })
+          const viewport = pdfPage.getViewport({ scale: Math.min(3, 2600 / Math.max(base.width, base.height)) })
+          const canvas = document.createElement('canvas')
+          canvas.width = viewport.width; canvas.height = viewport.height
+          await pdfPage.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport }).promise
+          const words = await reader.read(canvas)
+          const page = out.getPage(number - 1)
+          const key = page.node.newFontDictionary(font.name, font.ref)
+          const ops = [lib.pushGraphicsState(), lib.beginText(), lib.setTextRenderingMode(lib.TextRenderingMode.Invisible)]
+          for (const word of words) {
+            const [ax, ay] = viewport.convertToPdfPoint(word.x0, word.y1)
+            const [bx, by] = viewport.convertToPdfPoint(word.x1, word.y0)
+            const x = Math.min(ax, bx), y = Math.min(ay, by), width = Math.abs(bx - ax), height = Math.abs(by - ay)
+            if (width < 1 || height < 1) continue
+            const size = height * 0.92
+            const natural = font.widthOfTextAtSize(word.text, size) || 1
+            ops.push(lib.setFontAndSize(key, size), lib.setCharacterSqueeze(Math.max(10, Math.min(400, width / natural * 100))), lib.setTextMatrix(1, 0, 0, 1, x, y + height * 0.12), lib.showText(encode(word.text + ' ')))
+          }
+          ops.push(lib.endText(), lib.popGraphicsState())
+          page.pushOperators(...ops)
+          laid++
+        }
+        setScanning({ done: number, total: doc.numPages })
+      }
+      if (stopScan.current) setBusy('Stopped. No copy was saved.', 5000)
+      else if (!laid) setBusy('Every page already has its text: this PDF can be searched as it is.', 6000)
+      else {
+        await saveFileAs(`${baseName(file.name)} (searchable).pdf`, await out.save())
+        setBusy(`Saved a searchable copy: the words of ${laid} scanned page${laid === 1 ? '' : 's'} lie under the pages.`, 7000)
+      }
+    } catch (error) {
+      setBusy(/fetch|network|import/i.test(String(error)) ? 'The text reader could not be fetched. It needs the internet the first time.' : `The copy could not be made: ${String((error as Error)?.message ?? error)}`, 7000)
+    }
+    await reader?.close()
+    setScanning(null)
+  }
+
   // ── Read aloud, the sentence lit as it is read ──
   const voice = useReadAloud()
   const [speaking, setSpeaking] = useState<{ page: number; strips: Box[] } | null>(null)
@@ -545,7 +601,7 @@ export default function PdfView({ file }: { file: File }) {
     clip: startSnapshot, 'text-box': startSnapshot, table: startSnapshot, 'picture-cards': startSnapshot,
     draw: () => void viewerRef.current?.commands.execute('tool:ink'), 'page-text': readWholePage, 'next-to-learn': nextUnknown, 'hard-pages': () => setShowHard(!showHard),
     cite: () => openCite({ book: file.name, place: `page=${page}` }), 'new-pdf': () => void viewerRef.current?.commands.execute('panel:thumbnails'),
-    'with-marks': () => void viewerRef.current?.commands.execute('document:download'), searchable: () => void readScan(),
+    'with-marks': () => void viewerRef.current?.commands.execute('document:download'), searchable: () => void readScan(), 'searchable-copy': () => void saveSearchable(),
   }
   useEffect(() => {
     const run = (e: Event) => { if (placeNow()?.book === file.name) toolsByName.current[(e as CustomEvent<string>).detail]?.() }

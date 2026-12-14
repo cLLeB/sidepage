@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import {
   Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search,
+  Rss, Code, Sigma, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search,
 } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
@@ -24,7 +24,7 @@ import 'dockview-react/dist/styles/dockview.css'
 import {
   loadNote,
   baseName, finishSaving, moveNotebook, saveWaiting, canPickNotesFolder, chooseNotesFolder, extensionOf, fromShelf, isShown, notesFolder, onClip, onFindInNotes, onGoToPlace, onOpenBookByName, onQuote, sendClip, sendQuote,
-  onNotesFolderChange, openOutside, onOpenedFiles, onOpenFileNow, pickFile, placeNow, tellPlace, PICTURE_EXTENSIONS, restoreNotesFolder, saveFileAs, shelf, shelve, unshelve, type Shelved,
+  onNotesFolderChange, openOutside, onOpenedFiles, onOpenFileNow, pickFile, placeNow, tellPlace, restoreNotesFolder, saveFileAs, shelf, shelve, unshelve, type Shelved,
   onAskAiRequest,
 } from './lib/platform'
 import { BUNDLE_EXTENSION, packBundle, unpackBundle } from './lib/bundle'
@@ -41,20 +41,8 @@ const PANELS_READING: DockviewTheme = { ...PANELS, name: 'sidepage-reading', gap
 
 const isTauriApp = '__TAURI_INTERNALS__' in window
 
-const PdfView = lazy(() => import('./viewers/PdfView'))
-const BookView = lazy(() => import('./viewers/BookView'))
-const OfficeView = lazy(() => import('./viewers/OfficeView'))
-const DjvuView = lazy(() => import('./viewers/DjvuView'))
-const PptView = lazy(() => import('./viewers/PptView'))
-const TextView = lazy(() => import('./viewers/TextView'))
-const WebView = lazy(() => import('./viewers/WebView'))
-const ImageView = lazy(() => import('./viewers/ImageView'))
+import { viewerFor, viewerOrAny } from './viewers/registry'
 import { KINDS } from './lib/kinds'
-// Kinds only some readers have, each shown by an open-source viewer fetched on first use (viewers/AddonViews.tsx).
-const addonView = <K extends string>(name: K) => lazy(() => import('./viewers/AddonViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
-const ModelView = addonView('ModelView'), SheetView = addonView('SheetView'), TexView = addonView('TexView'), MusicView = addonView('MusicView'),
-  MoleculeView = addonView('MoleculeView'), MediaView = addonView('MediaView'), NotebookView = addonView('NotebookView'),
-  KicadView = addonView('KicadView'), GerberView = addonView('GerberView'), CodeView = addonView('CodeView'), MapView = addonView('MapView')
 const WrittenNote = lazy(() => import('./notes/WrittenNote'))
 const CanvasNote = lazy(() => import('./notes/CanvasNote'))
 const MindMapNote = lazy(() => import('./notes/MindMapNote'))
@@ -73,29 +61,6 @@ const NOTE_KINDS = {
 } as const
 type NoteKind = keyof typeof NOTE_KINDS
 
-function viewerFor(name: string) {
-  const ext = extensionOf(name)
-  if (ext === 'pdf') return PdfView
-  if (PICTURE_EXTENSIONS.includes(ext)) return ImageView
-  if (['epub', 'mobi', 'azw', 'azw3', 'kf8', 'fb2', 'fbz', 'cbz', 'cbr', 'cb7', 'cbt'].includes(ext)) return BookView
-  if (['docx', 'doc', 'rtf', 'odt'].includes(ext)) return OfficeView
-  if (['pptx', 'ppt', 'pps'].includes(ext)) return PptView
-  if (ext === 'djvu' || ext === 'djv') return DjvuView
-  if (['txt', 'md', 'markdown', 'html', 'htm'].includes(ext)) return TextView
-  if (ext === 'web') return WebView
-  if (KINDS.model.includes(ext)) return ModelView
-  if (KINDS.sheet.includes(ext)) return SheetView
-  if (KINDS.tex.includes(ext)) return TexView
-  if (KINDS.music.includes(ext)) return MusicView
-  if (KINDS.molecule.includes(ext)) return MoleculeView
-  if (KINDS.audio.includes(ext) || KINDS.video.includes(ext)) return MediaView
-  if (KINDS.notebook.includes(ext)) return NotebookView
-  if (KINDS.kicad.includes(ext)) return KicadView
-  if (KINDS.map.includes(ext)) return MapView
-  if (KINDS.gerber.includes(ext)) return GerberView
-  if (KINDS.code.includes(ext)) return CodeView
-  return null
-}
 
 // Side by side on wide screens, stacked on a tablet held upright, one tab strip on a phone.
 const LAYOUTS = { auto: 'Automatic', side: 'Side by side', stacked: 'Book above notes', tabs: 'One at a time' } as const
@@ -127,7 +92,7 @@ const Broken = ({ error }: { error: unknown }) => (
 const Loading = () => <div className="viewer-message">Loading…</div>
 
 function DocPanel({ params }: IDockviewPanelProps<{ file: File }>) {
-  const Viewer = viewerFor(params.file.name)
+  const Viewer = viewerOrAny(params.file.name)
   if (!Viewer) return <div className="viewer-message">Sidepage does not recognise this file, so it cannot open it yet.</div>
   // The mark says which book this panel holds, so its page can be found when the panel is not the first one open.
   return <>
@@ -710,7 +675,8 @@ export default function App() {
       await moveNotebook(pathed.replace(/\.[^.]+$/, ''), baseName(picked.name))
     }
     // A file whose name does not say what it is (usual on phones) is recognised by its contents.
-    const file = await withDetectedType(picked, ext => ext === BUNDLE_EXTENSION || !!viewerFor(`x.${ext}`))
+    // A zip may be a backup, a bundle, an e-book or an Office file under another name: its contents say which.
+    const file = await withDetectedType(picked, ext => ext !== 'zip' && (ext === BUNDLE_EXTENSION || !!viewerFor(`x.${ext}`)))
     if (extensionOf(file.name) === BACKUP_EXTENSION) {
       const { restored, kept } = await restoreBackup(file)
       return setNotice(`Backup restored: ${restored} file${restored === 1 ? '' : 's'} put back${kept ? `, ${kept} already here and left as they were` : ''}. A book's notes show up when you open that book.`)
@@ -1051,9 +1017,11 @@ export default function App() {
   const insertBlock = (name: string) => () => { openNote('written', notebook); askInsert(notebook, name) }
   const sourcesAt = (part: string) => () => { setPref('sources-part', part); openSources() }
   const PDF = ['pdf'] as const, BOOK = ['book'] as const
+  const pickAndOpen = (name: string, extensions: readonly string[]) => () => void pickFile({ name, extensions: [...extensions] }).then(file => { if (file) void openFile(file) })
+  const TABLES = [...KINDS.sheet, ...KINDS.data] as const
   const features: Feature[] = [
     // Read
-    { id: 'open', verb: 'read', name: 'Open a file', does: 'Books, PDFs, documents, slides, pictures, maps, models, music, code and more', icon: FolderOpen, keys: 'Ctrl+O', run: () => void browse() },
+    { id: 'open', verb: 'read', name: 'Open a file', does: 'Any file at all: books, documents, slides, pictures, email, archives, fonts, data, maps, models, music, code and more', icon: FolderOpen, keys: 'Ctrl+O', run: () => void browse() },
     { id: 'folders', verb: 'read', name: 'Your folders', does: 'Your folders: open any file, and move to the next or previous one (Alt+↓, Alt+↑)', icon: Folders, run: () => openFiles() },
     { id: 'web-page', verb: 'read', name: 'Read a web page', does: 'Only the article is kept, and it opens like a book with your notes beside it', icon: Globe, run: () => setAsking({ address: '', busy: false, problem: '' }) },
     { id: 'beside', verb: 'read', name: 'Open a book beside this one', does: 'Two books side by side, each in its own column', icon: Columns2, needsBook: true, run: () => { const book = api.current?.panels.find(p => p.id.startsWith('doc:') && p.api.isActive) ?? api.current?.panels.find(p => p.id.startsWith('doc:')); if (book) sides.openBeside(book.group.id); else void browse() } },
@@ -1069,6 +1037,11 @@ export default function App() {
     { id: 'fit-width', verb: 'read', name: 'Fit the page to the width', does: 'The page as wide as the panel', icon: FileText, kinds: PDF, run: pdfTool('fit-width') },
     { id: 'hard-pages', verb: 'read', name: 'Shade the hard pages', does: 'The pages that read hardest, marked on the page map', icon: Activity, kinds: PDF, run: pdfTool('hard-pages') },
     { id: 'searchable', verb: 'read', name: 'Make the whole book searchable', does: 'Read the text of every scanned page, so search and Ask find it', icon: ScanLine, kinds: PDF, run: pdfTool('searchable') },
+    { id: 'offline-library', verb: 'read', name: 'Offline Wikipedia', does: 'Wikipedia, Wiktionary, Gutenberg and the rest of the Kiwix library as one .zim file: search and read with no internet', icon: Library, fresh: true, run: pickAndOpen('Offline libraries', KINDS.zim) },
+    { id: 'archive', verb: 'read', name: 'Look inside an archive', does: 'Zip, 7z, RAR, tar and more, opened like a folder; any file inside opens in Sidepage', icon: ArchiveIcon, fresh: true, run: pickAndOpen('Archives', KINDS.archive) },
+    { id: 'email', verb: 'read', name: 'Read an email file', does: 'Saved emails (.eml, Outlook .msg) and whole mailboxes (.mbox), attachments and all', icon: Mail, fresh: true, run: pickAndOpen('Emails', KINDS.email) },
+    { id: 'font', verb: 'read', name: 'See a font', does: 'A font file shown as a font book shows it: every size, every letter, who made it', icon: Type, fresh: true, run: pickAndOpen('Fonts', KINDS.font) },
+    { id: 'pictures-more', verb: 'read', name: 'Photos from phones, cameras and Photoshop', does: 'HEIC, camera RAW, Photoshop (with its layers), TIFF, JPEG XL, Targa', icon: ImageIcon, fresh: true, run: pickAndOpen('Pictures', KINDS.picture) },
     { id: 'ruler', verb: 'read', name: ruler ? 'Put the reading ruler away' : 'Reading ruler', does: 'A band across the screen that shades the rest of the page', icon: Ruler, run: () => setRuler(!ruler) },
     { id: 'voice', verb: 'read', name: 'Voice commands', does: 'Turn pages by saying “next page” or “previous page”, recognised on this device (Vosk)', icon: Mic, run: () => setListening(on => !on) },
     { id: 'scan', verb: 'read', name: 'Scan pages', does: 'Photos of paper pages, or the camera, into one straightened PDF', icon: Camera, run: () => setScanning(true) },
@@ -1114,6 +1087,8 @@ export default function App() {
     { id: 'open-library', verb: 'find', name: 'Any book on Open Library', does: 'Find a book by its title, or scan its barcode', icon: BookOpenText, run: sourcesAt('library') },
     { id: 'feeds', verb: 'find', name: 'Feeds', does: 'Blogs, news and journals (RSS, Atom, JSON), read like articles', icon: Rss, run: sourcesAt('feeds') },
     { id: 'zotero', verb: 'find', name: 'Zotero library', does: 'Your Zotero items and their PDFs', icon: Database, run: sourcesAt('zotero') },
+    { id: 'sql', verb: 'find', name: 'Ask a table with SQL', does: 'Questions over a spreadsheet, CSV or Parquet file, answered on this device in an instant (DuckDB)', icon: DatabaseZap, kinds: TABLES, fresh: true,
+      run: () => { const ext = extensionOf(placeNow()?.book ?? ''); if ((KINDS.sheet as readonly string[]).includes(ext)) window.dispatchEvent(new Event('sidepage:sheet-sql')); else pickAndOpen('Tables', TABLES)() } },
     { id: 'highlights', verb: 'find', name: 'All highlights', does: 'Every highlight from every book', icon: Highlighter, run: openHighlights },
     { id: 'graph', verb: 'find', name: 'Graph of your notes', does: 'How your books\' notes link to each other', icon: Share2, run: openGraph },
     { id: 'library-map', verb: 'find', name: 'Map of your library', does: 'Your books placed by what they are about, alike books close together (UMAP)', icon: MapIcon, run: openLibraryMap },
@@ -1129,6 +1104,7 @@ export default function App() {
     { id: 'export', verb: 'keep', name: 'Export notes', does: 'Save this book\'s notes, highlights and bookmarks as one Markdown file', icon: FileDown, needsBook: true, run: () => void exportNotes() },
     { id: 'cite', verb: 'keep', name: 'Cite this book', does: 'APA, MLA, Chicago, BibTeX or any of thousands of styles', icon: Quote, kinds: BOOK, needsBook: true, run: () => { const here = placeNow(); if (here) openCite({ book: here.book, place: here.place }) } },
     { id: 'new-pdf', verb: 'keep', name: 'New PDF from some pages', does: 'Pick pages; save them as a PDF of their own', icon: FileText, kinds: PDF, run: pdfTool('new-pdf') },
+    { id: 'searchable-copy', verb: 'keep', name: 'Save a searchable copy', does: 'A scanned PDF with its words laid invisibly under each page, so any reader can search and select them', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('searchable-copy') },
     { id: 'with-marks', verb: 'keep', name: 'Save a copy with my marks', does: 'The PDF with your highlights and drawings in it', icon: FileDown, kinds: PDF, run: pdfTool('with-marks') },
     { id: 'bibliography', verb: 'keep', name: 'Bibliography of every book', does: 'Your whole library as a .bib file', icon: FileDown, run: () => void bibliography('BibTeX').then(text => saveFileAs('Sidepage library.bib', new TextEncoder().encode(text + '\n'))) },
     { id: 'calendar', verb: 'keep', name: 'Into your calendar', does: 'Reading plans and the coming reviews as a calendar file (.ics)', icon: CalendarPlus, run: () => void toCalendar() },

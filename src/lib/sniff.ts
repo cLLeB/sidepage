@@ -33,8 +33,9 @@ export async function detectExtension(file: File): Promise<string | null> {
     if (names.includes('sidepage.json')) return 'sidepage'
     if (names.includes('word/document.xml')) return 'docx'
     if (names.includes('ppt/presentation.xml')) return 'pptx'
-    if (/\.(jpe?g|png|gif|webp)/i.test(names)) return 'cbz'
-    return null
+    if (names.includes('xl/workbook.xml')) return 'xlsx'
+    if (/\.(jpe?g|png|gif|webp)/i.test(names) && !/\.(txt|pdf|docx?|html?|js|py|json|xml|csv|md|exe|dll)\b/i.test(names)) return 'cbz'
+    return 'zip'
   }
 
   // Older Office files share one container; the streams inside say which program wrote it.
@@ -57,7 +58,11 @@ export async function detectExtension(file: File): Promise<string | null> {
 export async function withDetectedType(file: File, known: (extension: string) => boolean): Promise<File> {
   if (known(extensionOf(file.name))) return file
   const extension = await detectExtension(file)
-  if (!extension) return file
+  if (!extension || extension === extensionOf(file.name)) return file
+  // A named file of plain text (a settings file, a log) keeps its name, and is shown as an editor shows it.
+  if (extension === 'txt' && file.name.includes('.')) return file
+  // A zip that is really something else keeps its name with the right ending in place of ".zip".
+  if (extensionOf(file.name) === 'zip') return new File([file], file.name.replace(/\.zip$/i, `.${extension}`), { type: file.type })
   let name = file.name
   try { name = decodeURIComponent(name) } catch { /* keep it as it is */ }
   name = name.replace(/[:/\\]+/g, ' ').trim() || 'book'

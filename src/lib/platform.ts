@@ -32,7 +32,7 @@ export async function pickFile(only?: { name: string; extensions: string[] }): P
   if (isTauri) {
     const { open } = await import('@tauri-apps/plugin-dialog')
     // A phone's picker sorts by kind of file, not by ending, and would grey books out: there every file is offered.
-    const path = await open({ multiple: false, filters: isMobile ? undefined : [only ?? { name: 'Books and documents', extensions: BOOK_EXTENSIONS }] })
+    const path = await open({ multiple: false, filters: isMobile ? undefined : only ? [only] : [{ name: 'Every kind of file', extensions: ['*'] }, { name: 'Books and documents', extensions: BOOK_EXTENSIONS }] })
     if (!path) return null
     const { readFile } = await import('@tauri-apps/plugin-fs')
     const bytes = await readFile(path)
@@ -45,7 +45,8 @@ export async function pickFile(only?: { name: string; extensions: string[] }): P
     const input = document.createElement('input')
     input.type = 'file'
     // Phones filter by kind of file, not by ending, and would grey books out; there every file is offered.
-    if (!isMobile) input.accept = (only?.extensions ?? BOOK_EXTENSIONS).map(e => `.${e}`).join(',')
+    // Any file at all opens (one Sidepage has no viewer for shows what is in it), so only a narrow ask is filtered.
+    if (!isMobile && only) input.accept = only.extensions.map(e => `.${e}`).join(',')
     input.onchange = () => resolve(input.files?.[0] ?? null)
     input.oncancel = () => resolve(null)
     input.click()
@@ -377,10 +378,12 @@ export type Shelved = { name: string; opened: number; size: number }
 
 export async function shelve(file: File) {
   const { get, set } = await import('idb-keyval')
+  // A very large file (an offline Wikipedia, a disc image) is listed but not copied into the app's storage.
+  const copy = file.size < 1.5 * 1024 ** 3
   const shelf = ((await get<Shelved[]>('shelf')) ?? []).filter(book => book.name !== file.name)
   shelf.unshift({ name: file.name, opened: Date.now(), size: file.size })
   try {
-    await set(`book:${file.name}`, file)
+    if (copy) await set(`book:${file.name}`, file)
     await set('shelf', shelf)
   } catch {
     // Out of space: the book still opens, it just is not remembered.

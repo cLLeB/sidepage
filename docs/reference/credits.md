@@ -18,6 +18,17 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | LaTeX | [LaTeX.js](https://github.com/michael-brade/LaTeX.js) | MIT |
 | Sheet music | [OpenSheetMusicDisplay](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay) | BSD-3-Clause |
 | Molecules and proteins | [3Dmol.js](https://github.com/3dmol/3Dmol.js) | BSD-3-Clause |
+| Offline libraries (ZIM: Wikipedia and the Kiwix library) | Read straight from the open [ZIM format](https://wiki.openzim.org/wiki/ZIM_file_format) of [openZIM](https://openzim.org), with [fzstd](https://github.com/101arrowz/fzstd) and [xz-decompress](https://github.com/httptoolkit/xz-decompress) | MIT, MIT |
+| Archives (zip, 7z, RAR, tar and more) | [libarchive.js](https://github.com/nika-begiashvili/libarchivejs) | MIT |
+| Email (.eml, .mbox) | [postal-mime](https://github.com/postalsys/postal-mime) | MIT-0 |
+| Outlook email (.msg) | [msgreader](https://github.com/HiraokaHyperTools/msgreader) | Apache-2.0 |
+| Fonts | [opentype.js](https://github.com/opentypejs/opentype.js) | MIT |
+| iPhone photos (HEIC) | [libheif-js](https://github.com/catdad-experiments/libheif-js) on [libheif](https://github.com/strukturag/libheif) | LGPL-3.0 |
+| Photoshop files with their layers | [ag-psd](https://github.com/Agamnentzar/ag-psd) | MIT |
+| TIFF | [UTIF.js](https://github.com/photopea/UTIF.js) | MIT |
+| Targa | [tga-js](https://github.com/vthibault/tga.js) | MIT |
+| JPEG XL | [jSquash](https://github.com/jamsinclair/jSquash) | Apache-2.0 |
+| Questions in SQL over tables (CSV, spreadsheets, Parquet, JSON lines) | [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) | MIT |
 | Audiobook chapters and covers | [music-metadata](https://github.com/Borewit/music-metadata) | MIT |
 | AI on this device | [transformers.js](https://github.com/huggingface/transformers.js) with models from [Hugging Face](https://huggingface.co): DistilBART (summaries), OPUS-MT (translation), BERT NER (names), DistilBERT SQuAD (answers), TrOCR (handwriting), ViT-GPT2 (picture descriptions) | Apache-2.0, MIT, CC-BY-4.0 |
 | Free e-books | [Project Gutenberg](https://www.gutenberg.org) through [Gutendex](https://github.com/garethbjohnson/gutendex) | MIT |

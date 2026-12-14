@@ -148,7 +148,7 @@ export default function Home({ books, covers, favourites, goal, onOpen, onBrowse
             <img src="./favicon.svg" alt="" />
             <strong>Read on one side, think on the other.</strong>
             <span>Open a book, a document, a slide deck or a picture, or drop one here. Your notes open beside it.</span>
-            <span className="home-formats">PDF · EPUB · MOBI · DJVU · comics · Word · slides · spreadsheets · maps · 3D models · music · molecules · notebooks · code · audio · video · pictures</span>
+            <span className="home-formats">PDF · EPUB · MOBI · DJVU · comics · Word · slides · spreadsheets · email · archives · offline Wikipedia · fonts · data · maps · 3D models · music · molecules · notebooks · code · audio · video · pictures · and any other file</span>
           </button>
         )}
 

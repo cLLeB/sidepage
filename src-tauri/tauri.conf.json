@@ -339,6 +339,186 @@
       },
       {
         "ext": [
+          "zim"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/x-zim"
+      },
+      {
+        "ext": [
+          "eml"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "message/rfc822"
+      },
+      {
+        "ext": [
+          "msg"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/vnd.ms-outlook"
+      },
+      {
+        "ext": [
+          "mbox"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/mbox"
+      },
+      {
+        "ext": [
+          "heic"
+        ],
+        "name": "Sidepage.Picture",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "image/heic"
+      },
+      {
+        "ext": [
+          "heif"
+        ],
+        "name": "Sidepage.Picture",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "image/heif"
+      },
+      {
+        "ext": [
+          "psd"
+        ],
+        "name": "Sidepage.Picture",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "image/vnd.adobe.photoshop"
+      },
+      {
+        "ext": [
+          "tif"
+        ],
+        "name": "Sidepage.Picture",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "image/tiff"
+      },
+      {
+        "ext": [
+          "tiff"
+        ],
+        "name": "Sidepage.Picture",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "image/tiff"
+      },
+      {
+        "ext": [
+          "jxl"
+        ],
+        "name": "Sidepage.Picture",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "image/jxl"
+      },
+      {
+        "ext": [
+          "ttf"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "font/ttf"
+      },
+      {
+        "ext": [
+          "otf"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "font/otf"
+      },
+      {
+        "ext": [
+          "woff"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "font/woff"
+      },
+      {
+        "ext": [
+          "woff2"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "font/woff2"
+      },
+      {
+        "ext": [
+          "parquet"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/vnd.apache.parquet"
+      },
+      {
+        "ext": [
+          "zip"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/zip"
+      },
+      {
+        "ext": [
+          "7z"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/x-7z-compressed"
+      },
+      {
+        "ext": [
+          "rar"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/vnd.rar"
+      },
+      {
+        "ext": [
+          "tar"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/x-tar"
+      },
+      {
+        "ext": [
+          "gz"
+        ],
+        "name": "Sidepage.Document",
+        "description": "Document",
+        "role": "Viewer",
+        "mimeType": "application/gzip"
+      },
+      {
+        "ext": [
           "sidepage"
         ],
         "name": "Sidepage.Bundle",

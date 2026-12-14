@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Captions, ChartLine, ClipboardList, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
+import { Camera, Captions, ChartLine, ClipboardList, DatabaseZap, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Tool } from '../ui'
+import { Aside, WithAside, useAsideOpen } from './Aside'
+import { SqlPane } from './SqlPane'
 import MarkdownBody from './MarkdownBody'
 import { addon, addonProblem, addonScript, fromNpm } from '../lib/addons'
 import { keepWords } from '../lib/library'
@@ -165,14 +167,28 @@ export function SheetView({ file }: { file: File }) {
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
     sendClip({ image: canvas.toDataURL('image/png'), source: baseName(file.name), book: file.name, place: '' })
   }
+  // SQL over the shown sheet (DuckDB), in a second surface kept away until asked for. A CSV is read where it lies.
+  const [asking, setAsking] = useAsideOpen('sheet-sql', false)
+  useEffect(() => { const show = () => setAsking(true); addEventListener('sidepage:sheet-sql', show); return () => removeEventListener('sidepage:sheet-sql', show) }) // eslint-disable-line react-hooks/exhaustive-deps
+  const sheetCsv = asking && lib.current && book.current && names[shown] && !['csv', 'tsv'].includes(extensionOf(file.name))
+    ? lib.current.utils.sheet_to_csv(book.current.Sheets[names[shown]]) as string : undefined
+  const source = ['csv', 'tsv'].includes(extensionOf(file.name)) ? { name: file.name, file } : { name: `${baseName(file.name)} ${names[shown] ?? ''}.csv`, text: sheetCsv }
   return (
     <Frame state={state} bar={<>
       {names.length > 1 && <div className="sheet-tabs">{names.map((name, i) => <button key={name} className={i === shown ? 'on' : ''} onClick={() => setShown(i)}>{name}</button>)}</div>}
       <Tool quiet icon={ClipboardList} label="Into notes" hint="Put this sheet into your notes as a table" onClick={intoNotes} />
       <Tool quiet icon={ChartLine} label="Chart" hint="Chart this sheet's columns of numbers (Vega-Lite)" on={charted} onClick={() => charted ? setCharted(false) : void chart()} />
+      {names.length > 0 && <Tool quiet icon={DatabaseZap} label="Ask with SQL" hint="Ask this sheet questions in SQL, answered on this device (DuckDB)" on={asking} onClick={() => setAsking(!asking)} />}
     </>}>
-      {charted && <div className="sheet-chart"><div ref={chartHost} /><button className="soft" onClick={() => void chartIntoNotes()}>Chart into my notes</button></div>}
-      <div className="sheet-host" dangerouslySetInnerHTML={{ __html: html }} />
+      <WithAside>
+        <div className="aside-main">
+          {charted && <div className="sheet-chart"><div ref={chartHost} /><button className="soft" onClick={() => void chartIntoNotes()}>Chart into my notes</button></div>}
+          <div className="sheet-host" dangerouslySetInnerHTML={{ __html: html }} />
+        </div>
+        <Aside id="sheet-sql" title="Ask with SQL" open={asking && names.length > 0} onClose={() => setAsking(false)}>
+          {(source.file || source.text !== undefined) && <SqlPane compact source={source} />}
+        </Aside>
+      </WithAside>
     </Frame>
   )
 }
