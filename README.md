@@ -245,6 +245,10 @@ What holds it all together.
   two pages side by side or right to left; offline libraries with bookmarks.
 - Pictures cropped as a photo app crops them, a box with a rule-of-thirds grid; spreadsheet cells typed into and
   saved as Excel, OpenDocument or CSV.
+- On a computer, files are read where they lie: an offline library of any size a stretch at a time, films and
+  recordings streamed (the app may stream only the files you opened), and text, code, LaTeX and spreadsheets saved
+  back into the file they were opened from, never over a file of the same name from an archive or an email. The ⋯ menu
+  shows such a file in its folder.
 - Questions in SQL over any table, answered on the device in milliseconds: a CSV, a spreadsheet's sheet, Parquet or
   JSON lines (DuckDB-Wasm). The answer goes into your notes or out as a CSV.
 - A searchable copy of a scanned PDF: each page's words, read on the device (Tesseract.js), laid invisibly under the page

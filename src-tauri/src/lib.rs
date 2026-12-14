@@ -35,14 +35,18 @@ fn file_size(path: String) -> Result<u64, String> {
   std::fs::metadata(path).map(|m| m.len()).map_err(|e| e.to_string())
 }
 
+fn read_stretch(path: &str, offset: u64, length: u64) -> std::io::Result<Vec<u8>> {
+  use std::io::{Read, Seek, SeekFrom};
+  let mut file = std::fs::File::open(path)?;
+  file.seek(SeekFrom::Start(offset))?;
+  let mut bytes = Vec::with_capacity(length.min(64 * 1024 * 1024) as usize);
+  file.take(length).read_to_end(&mut bytes)?;
+  Ok(bytes)
+}
+
 #[tauri::command]
 fn read_range(path: String, offset: u64, length: u64) -> Result<tauri::ipc::Response, String> {
-  use std::io::{Read, Seek, SeekFrom};
-  let mut file = std::fs::File::open(path).map_err(|e| e.to_string())?;
-  file.seek(SeekFrom::Start(offset)).map_err(|e| e.to_string())?;
-  let mut bytes = Vec::with_capacity(length.min(64 * 1024 * 1024) as usize);
-  file.take(length).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
-  Ok(tauri::ipc::Response::new(bytes))
+  read_stretch(&path, offset, length).map(tauri::ipc::Response::new).map_err(|e| e.to_string())
 }
 
 // A file the reader opened and changed (a text, a spreadsheet), saved back where it came from. It is written beside
@@ -51,11 +55,57 @@ fn read_range(path: String, offset: u64, length: u64) -> Result<tauri::ipc::Resp
 fn write_path(request: tauri::ipc::Request) -> Result<(), String> {
   let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("nothing to write".into()) };
   let path = request.headers().get("path").and_then(|v| v.to_str().ok()).map(percent_decode).ok_or("no path given")?;
-  let target = std::path::Path::new(&path);
+  write_back(&path, bytes)
+}
+
+fn write_back(path: &str, bytes: &[u8]) -> Result<(), String> {
+  let target = std::path::Path::new(path);
   if !target.is_file() { return Err("The file is not where it was opened from any more.".into()); }
   let fresh = target.with_extension(format!("{}.sidepage-saving", target.extension().and_then(|e| e.to_str()).unwrap_or("")));
   std::fs::write(&fresh, bytes).map_err(|e| e.to_string())?;
   std::fs::rename(&fresh, target).map_err(|e| { let _ = std::fs::remove_file(&fresh); e.to_string() })
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  fn scratch(name: &str, bytes: &[u8]) -> String {
+    let path = std::env::temp_dir().join(format!("sidepage-test-{}-{name}", std::process::id()));
+    std::fs::write(&path, bytes).unwrap();
+    path.to_string_lossy().into_owned()
+  }
+
+  #[test]
+  fn reads_a_stretch_and_stops_at_the_end() {
+    let path = scratch("range.bin", &(0u8..=255).collect::<Vec<_>>());
+    assert_eq!(read_stretch(&path, 10, 4).unwrap(), vec![10, 11, 12, 13]);
+    assert_eq!(read_stretch(&path, 250, 100).unwrap(), vec![250, 251, 252, 253, 254, 255]);
+    assert!(read_stretch(&path, 1000, 10).unwrap().is_empty());
+    std::fs::remove_file(path).unwrap();
+  }
+
+  #[test]
+  fn writes_back_in_place_and_leaves_nothing_beside_it() {
+    let path = scratch("notes.txt", b"before");
+    write_back(&path, b"after, and longer").unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), b"after, and longer");
+    assert!(!std::path::Path::new(&format!("{path}.sidepage-saving")).exists());
+    assert!(!std::path::Path::new(&path.replace("notes.txt", "notes.txt.sidepage-saving")).exists());
+    std::fs::remove_file(path).unwrap();
+  }
+
+  #[test]
+  fn will_not_write_a_file_that_is_gone() {
+    let missing = std::env::temp_dir().join("sidepage-test-never-there.txt");
+    assert!(write_back(&missing.to_string_lossy(), b"x").is_err());
+    assert!(!missing.exists());
+  }
+
+  #[test]
+  fn reads_a_percent_encoded_path() {
+    assert_eq!(percent_decode("C%3A%5CUsers%5Cme%5Cnotes%20%C3%A9t%C3%A9.txt"), "C:\\Users\\me\\notes été.txt");
+  }
 }
 
 // A recording opened from the computer, played as it is read (seeking included) through the asset protocol, which

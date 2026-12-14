@@ -47,7 +47,11 @@ Every kind of file Sidepage opens, and what you can do with each.
 
 ## Things every file can do
 
-At the top of each file's tab, **⋯** holds what any file can have done to it: **Print** (also Ctrl+P), **Save a copy**, **Share**, **This file alone, full screen**, and its **Checksum**. Sidepage never changes the file itself: edits are saved as a copy.
+At the top of each file's tab, **⋯** holds what any file can have done to it: **Print** (also Ctrl+P), **Save a copy**, **Share**, **This file alone, full screen**, and its **Checksum**. In the desktop app, **Save** in an editor (text, Markdown, code, LaTeX) and **Save into…** for a spreadsheet write your changes back into the file you opened, and **Show in its folder** finds it. Elsewhere (the web app, a phone, a file from an archive or an email) changes are saved as a copy.
+
+## Very large files
+
+In the desktop app, an offline library (`.zim`) of any size opens at once, read a stretch at a time, and films and recordings play while they are read from the disk. Nothing is copied into Sidepage.
 
 ## Convert a document into another kind
 

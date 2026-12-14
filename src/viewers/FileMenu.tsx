@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowRightLeft, Download, Expand, Hash, Info, Lock, MoreHorizontal, Printer, Share2 } from 'lucide-react'
+import { ArrowRightLeft, Download, Expand, FolderOpen, Hash, Info, Lock, MoreHorizontal, Printer, Share2 } from 'lucide-react'
+import { onDisk, pathOf, sizeOnDisk } from '../lib/disk'
 import { WRITES, canConvert, convertFile } from '../lib/convert'
 import { Menu } from '../ui'
 import { PICTURE_EXTENSIONS, extensionOf, saveFileAs } from '../lib/platform'
@@ -62,6 +63,11 @@ export function FileMenu({ file }: { file: File }) {
     void convertFile(file, to, setConverting).then(() => setConverting('Saved.'), error => setConverting(String((error as Error)?.message ?? error)))
   }
   const own = extensionOf(file.name)
+  // A file read where it lies on the computer (a film, an offline library): Sidepage never holds it whole, so it is
+  // shown in its folder rather than copied, printed or summed.
+  const kept = onDisk(file)
+  const where = pathOf(file.name)
+  const showInFolder = () => { if (where) void import('@tauri-apps/plugin-opener').then(({ revealItemInDir }) => revealItemInDir(where)) }
   // A copy locked with a password (age), to keep or send safely.
   const [locking, setLocking] = useState(false)
   const [password, setPassword] = useState('')
@@ -71,10 +77,10 @@ export function FileMenu({ file }: { file: File }) {
   return (
     <Menu icon={MoreHorizontal} label="This file" hint="Print, save a copy, share, full screen, and what this file is" quiet>
       {close => <div className="file-menu">
-        <div className="file-menu-head"><span className="any-icon small">{kind.slice(0, 5) || '?'}</span><div><b>{file.name}</b><small>{sizeOf(file.size)}{file.lastModified ? ` · ${new Date(file.lastModified).toLocaleDateString()}` : ''}</small></div></div>
-        <button onClick={() => { close(); void printFile(file) }}><Printer size={16} />Print<kbd>Ctrl P</kbd></button>
-        <button onClick={() => { close(); void file.arrayBuffer().then(bytes => saveFileAs(file.name, new Uint8Array(bytes))) }}><Download size={16} />Save a copy</button>
-        <button onClick={() => { close(); void shareFile(file).catch(() => {}) }}><Share2 size={16} />Share</button>
+        <div className="file-menu-head"><span className="any-icon small">{kind.slice(0, 5) || '?'}</span><div><b>{file.name}</b><small>{sizeOf(sizeOnDisk(file))}{file.lastModified ? ` · ${new Date(file.lastModified).toLocaleDateString()}` : ''}</small></div></div>
+        {!kept && <button onClick={() => { close(); void printFile(file) }}><Printer size={16} />Print<kbd>Ctrl P</kbd></button>}
+        {!kept && <button onClick={() => { close(); void file.arrayBuffer().then(bytes => saveFileAs(file.name, new Uint8Array(bytes))) }}><Download size={16} />Save a copy</button>}
+        {!kept && <button onClick={() => { close(); void shareFile(file).catch(() => {}) }}><Share2 size={16} />Share</button>}
         <button onClick={() => { close(); alone() }}><Expand size={16} />This file alone, full screen</button>
         {canConvert(file.name) && <label className="file-menu-convert"><ArrowRightLeft size={16} />
           <select className="stay" value="" aria-label="Convert to" onChange={e => { if (e.target.value) convertTo(e.target.value as (typeof WRITES)[number]['to']) }}>
@@ -88,9 +94,10 @@ export function FileMenu({ file }: { file: File }) {
           <button className="stay" disabled={password.length < 4}>Save locked copy</button>
           <small>{lockState || 'Anyone with the password, and any age program, can open it. Lost, it cannot be recovered.'}</small>
         </form>}
-        <button className="stay" onClick={() => void checksum()}><Hash size={16} />{hash ? 'SHA-256' : 'Checksum (SHA-256)'}</button>
+        {!kept && <button className="stay" onClick={() => void checksum()}><Hash size={16} />{hash ? 'SHA-256' : 'Checksum (SHA-256)'}</button>}
         {hash && <code className="file-menu-hash" onClick={() => void navigator.clipboard?.writeText(hash)} title="Copy">{hash}</code>}
-        <p className="file-menu-note"><Info size={13} />Opened in Sidepage; the file itself is never changed.</p>
+        {where && <button onClick={() => { close(); showInFolder() }}><FolderOpen size={16} />Show in its folder</button>}
+        <p className="file-menu-note"><Info size={13} />{kept ? 'Read where it lies on this computer, never copied.' : where ? 'Edits are saved back into this file when you press Save.' : 'Opened in Sidepage; the file itself is never changed.'}</p>
       </div>}
     </Menu>
   )

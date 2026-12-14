@@ -371,6 +371,10 @@ export const FRENCH: Record<string, string> = {
   'Edit cells': 'Modifier les cellules',
   'Done editing': 'Fin des modifications',
   'Type into the cells; Save as keeps the changes': 'Écrivez dans les cellules ; Enregistrer sous garde les modifications',
+  'Show in its folder': 'Afficher dans son dossier',
+  'Read where it lies on this computer, never copied.': 'Lu là où il se trouve sur cet ordinateur, jamais copié.',
+  'Edits are saved back into this file when you press Save.': 'Les modifications sont enregistrées dans ce fichier quand vous appuyez sur Enregistrer.',
+  'Could not save it there.': 'Impossible de l’enregistrer là.',
   // ── More kinds of file (viewers/MoreViews.tsx), SQL, the searchable copy ──
   'Offline Wikipedia': 'Wikipédia hors ligne',
   'Wikipedia, Wiktionary, Gutenberg and the rest of the Kiwix library as one .zim file: search and read with no internet': 'Wikipédia, Wiktionnaire, Gutenberg et le reste de la bibliothèque Kiwix en un fichier .zim : chercher et lire sans internet',

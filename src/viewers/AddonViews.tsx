@@ -194,6 +194,9 @@ export function SheetView({ file }: { file: File }) {
     copy.querySelectorAll('[data-v], [data-t]').forEach(cell => { cell.removeAttribute('data-v'); cell.removeAttribute('data-t') })
     read.Sheets[names[shown]] = XLSX.utils.table_to_sheet(copy, { raw: false })
   }
+  // On a computer, a workbook Sidepage can write in its own kind is saved back into the file it came from.
+  const [canSaveHere, setCanSaveHere] = useState(false)
+  useEffect(() => { void import('../lib/disk').then(({ canSaveBack }) => setCanSaveHere(canSaveBack(file.name) && ['xlsx', 'xlsm', 'ods', 'csv', 'xls'].includes(extensionOf(file.name)))) }, [file])
   useEffect(() => { const host = sheetHost.current; if (host) host.contentEditable = editingCells ? 'true' : 'false' }, [editingCells, html])
   // SQL over the shown sheet (DuckDB), in a second surface kept away until asked for. A CSV is read where it lies.
   const [asking, setAsking] = useAsideOpen('sheet-sql', false)
@@ -209,6 +212,13 @@ export function SheetView({ file }: { file: File }) {
       {names.length > 0 && <Tool quiet icon={PenLine} label={editingCells ? 'Done editing' : 'Edit cells'} hint="Type into the cells; Save as keeps the changes" on={editingCells} onClick={() => { keepEdits(); setEditingCells(!editingCells) }} />}
       {names.length > 0 && <Menu icon={Download} label="Save as" hint="Save as Excel, OpenDocument or CSV" quiet>
         <div className="picture-menu">
+          {canSaveHere && <button onClick={() => {
+            keepEdits()
+            const XLSX = lib.current, read = book.current, type = extensionOf(file.name)
+            if (!XLSX || !read) return
+            const bytes = new Uint8Array(XLSX.write(read, { bookType: type, type: 'array' }) as ArrayBuffer)
+            void import('../lib/disk').then(({ saveBack }) => saveBack(file.name, bytes)).then(done => { setState(done ? 'Saved.' : 'Could not save it there.'); setTimeout(() => setState(''), 3000) }, error => setState(String(error)))
+          }}><Download size={16} />Save into {file.name}</button>}
           {([['xlsx', 'Excel workbook (.xlsx)'], ['ods', 'OpenDocument (.ods)'], ['csv', 'This sheet as CSV'], ['html', 'This sheet as a web page']] as const).map(([type, name]) =>
             <button key={type} onClick={() => {
               keepEdits()
