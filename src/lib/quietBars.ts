@@ -27,8 +27,13 @@ const inUse = (viewer: HTMLElement) => {
     || !!viewer.querySelector('.zim-hits, .crop-layer, .unlock')
 }
 
+// When each bar was last woken: a pointer moving sends dozens of events a second, and the bar needs waking once.
+const woken = new WeakMap<HTMLElement, number>()
 function wake(viewer: HTMLElement, ms = IDLE) {
-  viewer.dataset.awake = 'true'
+  const now = Date.now()
+  if (viewer.dataset.awake === 'true' && now - (woken.get(viewer) ?? 0) < 400) return
+  woken.set(viewer, now)
+  if (viewer.dataset.awake !== 'true') viewer.dataset.awake = 'true'
   clearTimeout(timers.get(viewer))
   timers.set(viewer, window.setTimeout(() => rest(viewer), ms))
 }
@@ -42,6 +47,8 @@ const INTERACTIVE = 'a, button, input, select, textarea, label, [contenteditable
 function take(viewer: HTMLElement) {
   if (known.has(viewer)) return
   known.add(viewer)
+  // A web page is a layer of its own above the app: nothing may float over it, so its bar stays a strip.
+  if (viewer.classList.contains('web-viewer')) return
   viewer.classList.add('quiet-bars')
   // Shown on opening, so it is found.
   wake(viewer, 3800)
@@ -64,8 +71,16 @@ function take(viewer: HTMLElement) {
     const bind = () => { try { frame.contentDocument?.addEventListener('pointermove', () => wake(viewer)) } catch { /* another site's page */ } }
     if (!(frame as HTMLIFrameElement & { quietBound?: boolean }).quietBound) { (frame as HTMLIFrameElement & { quietBound?: boolean }).quietBound = true; frame.addEventListener('load', bind) ; bind() }
   })
-  new MutationObserver(frames).observe(viewer, { childList: true, subtree: true })
+  // Frames and the editor, looked for only among what was just added or taken away (once a frame at most).
+  let looking = 0
+  const editing = () => { const on = !!viewer.querySelector('.editor'); if (viewer.classList.contains('editing') !== on) viewer.classList.toggle('editing', on) }
+  new MutationObserver(records => {
+    if (looking) return
+    const matters = records.some(record => [...record.addedNodes, ...record.removedNodes].some(node => node instanceof Element && (node.matches('iframe, .editor') || !!node.querySelector?.('iframe, .editor'))))
+    if (matters) looking = requestAnimationFrame(() => { looking = 0; frames(); editing() })
+  }).observe(viewer, { childList: true, subtree: true })
   frames()
+  editing()
   // A thin band along the edge where the pill waits catches the pointer coming to it.
   const edge = document.createElement('div')
   edge.className = 'bar-edge'
@@ -73,18 +88,33 @@ function take(viewer: HTMLElement) {
   viewer.appendChild(edge)
 }
 
+// Set only when it changes: a write on the page's root makes the whole page work its styles out again.
+const setRoot = (key: 'bars' | 'form', value: string) => { if (document.documentElement.dataset[key] !== value) document.documentElement.dataset[key] = value }
 function apply() {
   const always = barsAlways()
-  document.documentElement.dataset.bars = always ? 'always' : 'quiet'
-  document.documentElement.dataset.form = form()
+  setRoot('bars', always ? 'always' : 'quiet')
+  setRoot('form', form())
   if (always) return
   for (const bar of document.querySelectorAll<HTMLElement>('.viewer > .viewer-bar')) take(bar.parentElement as HTMLElement)
 }
 
+// New viewers are taken as they come (only what was just added is looked at, not the whole page on every change).
+const fresh = new Set<HTMLElement>()
 let queued = 0
-new MutationObserver(() => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; apply() }) }).observe(document.body, { childList: true, subtree: true })
+new MutationObserver(records => {
+  for (const record of records) for (const node of record.addedNodes) {
+    if (!(node instanceof Element)) continue
+    if (node.matches('.viewer')) fresh.add(node as HTMLElement)
+    else if (node.firstElementChild) node.querySelectorAll<HTMLElement>('.viewer').forEach(viewer => fresh.add(viewer))
+  }
+  if (fresh.size && !queued) queued = requestAnimationFrame(() => {
+    queued = 0
+    if (!barsAlways()) fresh.forEach(viewer => { if (viewer.querySelector(':scope > .viewer-bar')) take(viewer) })
+    fresh.clear()
+  })
+}).observe(document.body, { childList: true, subtree: true })
 // The device's form (computer, tablet, phone) follows the app's own.
-const followForm = () => { document.documentElement.dataset.form = form() }
+const followForm = () => setRoot('form', form())
 addEventListener('resize', followForm)
 const watchApp = () => { const app = document.querySelector('.app'); if (app) new MutationObserver(followForm).observe(app, { attributes: true, attributeFilter: ['class'] }); else requestAnimationFrame(watchApp) }
 watchApp()

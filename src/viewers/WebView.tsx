@@ -59,31 +59,34 @@ export default function WebView({ file }: { file: File }) {
     if (parts.length) void keepWords(file.name, parts.map((part, i) => ({ place: `section=${i}`, text: part })))
   }
 
-  // The live page: opened once its tab has a place, then kept over the tab wherever the tab goes.
+  // The live page: opened once its tab has a place, then kept over the tab wherever the tab goes. It is placed
+  // again only when something may have moved it or covered it (the tab resized, the window resized, a menu or a
+  // dialog opened, full screen), and looked at twice a second besides: not on every frame, which kept the app busy.
+  const replace = useRef(() => {})
   useEffect(() => {
     if (!live || !url) return
     let frame = 0, last = ''
     const place = () => {
-      frame = requestAnimationFrame(place)
+      frame = 0
       const el = host.current
       if (!el) return
       const r = full.current ? new DOMRect(0, 0, window.innerWidth, window.innerHeight) : el.getBoundingClientRect()
       // Sidepage's full screen: the page draws the button that leaves it (Sidepage's own would lie under the page).
       const focusNow = !!document.querySelector('.app.focus')
       if (opened.current && focusNow !== focused.current) { focused.current = focusNow; webTab.focusButton(label.current, focusNow) }
-      // Shown only when the tab is in front and nothing of Sidepage's lies over any of it.
-      // (A grid of points: a menu narrower than the tab, in a corner, still counts.)
+      // Shown only when the tab is in front and nothing of Sidepage's lies over any of it (a few points across it).
       const points: number[][] = []
-      for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) points.push([r.left + 4 + (r.width - 8) * i / 4, r.top + 4 + (r.height - 8) * j / 4])
-      // The clear sheet behind an open menu (it only catches the click that closes the menu) does not count.
-      // Nor does the divider beside the tab: on a touch screen it is wide enough to reach over the tab's edge.
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) points.push([r.left + 4 + (r.width - 8) * i / 2, r.top + 4 + (r.height - 8) * j / 2])
+      // The clear sheet behind an open menu (it only catches the click that closes the menu) does not count, nor the
+      // divider beside the tab (on a touch screen it reaches over the tab's edge), nor the tab's own bar.
       const topAt = (x: number, y: number) => document.elementsFromPoint(x, y).find(node => !node.classList.contains('menu-backdrop') && !node.closest('.dv-sash'))
-      // An open menu (it comes with that sheet) over any of the tab, however small, counts too.
+      // An open menu over any of the tab, however small, counts.
       const menuOver = [...document.querySelectorAll('.menu-backdrop')].some(sheet => {
         const m = sheet.nextElementSibling?.getBoundingClientRect()
         return !!m && m.width > 0 && m.left < r.right && m.right > r.left && m.top < r.bottom && m.bottom > r.top
       })
-      const free = full.current || !menuOver && r.width > 20 && r.height > 20 && points.every(([x, y]) => { const top = topAt(x, y); return !!top && el.contains(top) })
+      const viewer = el.closest('.viewer')
+      const free = full.current || !menuOver && r.width > 20 && r.height > 20 && points.every(([x, y]) => { const top = topAt(x, y); return !!top && (el.contains(top) || !!viewer?.contains(top)) })
       const shown = free && !reader
       const now = shown ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}` : 'hidden'
       if (now === last) return
@@ -96,14 +99,28 @@ export default function WebView({ file }: { file: File }) {
       }
       webTab.place(label.current, r, shown)
     }
-    frame = requestAnimationFrame(place)
-    return () => cancelAnimationFrame(frame)
+    const soon = () => { if (!frame) frame = requestAnimationFrame(place) }
+    replace.current = soon
+    const sized = new ResizeObserver(soon)
+    if (host.current) sized.observe(host.current)
+    sized.observe(document.documentElement)
+    // Menus and dialogs come and go as children of the page or of the app.
+    const covers = new MutationObserver(soon)
+    covers.observe(document.body, { childList: true })
+    const app = document.querySelector('.app')
+    if (app) covers.observe(app, { childList: true, attributes: true, attributeFilter: ['class'] })
+    window.addEventListener('resize', soon)
+    window.addEventListener('pointerup', soon, true)
+    window.addEventListener('keyup', soon, true)
+    const every = window.setInterval(soon, 500)
+    soon()
+    return () => { cancelAnimationFrame(frame); sized.disconnect(); covers.disconnect(); window.removeEventListener('resize', soon); window.removeEventListener('pointerup', soon, true); window.removeEventListener('keyup', soon, true); clearInterval(every); replace.current = () => {} }
   }, [url, reader])
   useEffect(() => () => { if (live) webTab.close(label.current) }, [])
   useEffect(() => {
     if (!live) return
     // On a computer the page itself fills the window in full screen; on Android a screen of its own does.
-    const stop = hear(news => { if (news.kind === 'fullscreen' && news.label === label.current) full.current = news.on })
+    const stop = hear(news => { if (news.kind === 'fullscreen' && news.label === label.current) { full.current = news.on; replace.current() } })
     // Escape pressed while Sidepage itself has the keys still brings the page back from full screen.
     const keys = (e: KeyboardEvent) => { if (e.key === 'Escape' && full.current) webTab.go(label.current, 'leave-fullscreen') }
     window.addEventListener('keydown', keys, true)

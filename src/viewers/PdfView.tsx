@@ -111,6 +111,12 @@ export default function PdfView({ file }: { file: File }) {
   const [page, setPage] = useState(() => Number(localStorage.getItem(`sidepage:place:${file.name}`)) || 1)
   const [pages, setPages] = useState(0)
   const [camera, setCamera] = useState(0)
+  const overlayWanted = useRef(false)
+  const cameraFrame = useRef(0)
+  const cameraMoved = useRef(() => {
+    if (!overlayWanted.current || cameraFrame.current) return
+    cameraFrame.current = requestAnimationFrame(() => { cameraFrame.current = 0; setCamera(n => n + 1) })
+  })
   const [busy, setBusyNow] = useState('')
   const setBusy = (text: string, ms = 0) => { setBusyNow(text); if (ms) setTimeout(() => setBusyNow(now => (now === text ? '' : now)), ms) }
   const bookmarks = useBookmarks(file.name)
@@ -173,8 +179,10 @@ export default function PdfView({ file }: { file: File }) {
         const count = stage.getPageCount()
         setProgress(file.name, count > 1 ? (number - 1) / (count - 1) : 1)
       })
-      stage.onCameraChanged(() => setCamera(n => n + 1))
-      stage.onViewportChanged(() => setCamera(n => n + 1))
+      // The pages moving: Sidepage's layer over them follows, at most once a frame, and only when there is something
+      // on it (a whole re-render of this viewer on every frame of a scroll made reading lag).
+      stage.onCameraChanged(() => cameraMoved.current())
+      stage.onViewportChanged(() => cameraMoved.current())
       tellPlace({ book: file.name, place: `page=${stage.getCurrentPageIndex() + 1}` })
       // Highlights, drawings and notes made on the pages are kept in a copy of the PDF, beside the notes.
       const annotations = viewer.get('annotation')
@@ -246,14 +254,15 @@ export default function PdfView({ file }: { file: File }) {
   const wordsNow = useRef(new Map<number, Word[]>())
   const picturesNow = useRef(new Map<number, Box[]>())
   const sizes = useRef(new Map<number, { w: number; h: number }>())
+  // (Read when the page changes, not on every frame of a scroll; a page's words only when something asks for them.)
   useEffect(() => {
     if (!doc) return
     for (const number of visiblePages()) {
       if (!sizes.current.has(number)) void doc.getPage(number).then(p => { sizes.current.set(number, { w: p.view[2] - p.view[0], h: p.view[3] - p.view[1] }); setCamera(n => n + 1) })
-      if (!wordsNow.current.has(number)) void wordsOf(doc, number).then(words => { wordsNow.current.set(number, words); setCamera(n => n + 1) })
-      if (theme !== 'light' && !picturesNow.current.has(number)) void picturesOf(doc, number).then(boxes => { picturesNow.current.set(number, boxes); setCamera(n => n + 1) }).catch(() => {})
+      if (theme === 'dark' && !picturesNow.current.has(number)) void picturesOf(doc, number).then(boxes => { picturesNow.current.set(number, boxes); setCamera(n => n + 1) }).catch(() => {})
     }
-  }, [camera, doc, theme]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [page, doc, theme]) // eslint-disable-line react-hooks/exhaustive-deps
+  const wordsAsked = useRef(new Set<number>())
 
   // ── Highlights: those made in the viewer are mirrored into Sidepage's list (flashcards, the highlights view, the
   // page map); those made before EmbedPDF are still shown, laid over their pages. ──
@@ -489,6 +498,8 @@ export default function PdfView({ file }: { file: File }) {
   const textAt = (x: number, y: number) => {
     const at = pageAt(x, y)
     const words = at && wordsNow.current.get(at.page)
+    // A page's words are read the first time they are wanted here.
+    if (at && !words && doc && !wordsAsked.current.has(at.page)) { wordsAsked.current.add(at.page); void wordsOf(doc, at.page).then(found => { wordsNow.current.set(at.page, found) }) }
     if (!at || !words) return null
     const hit = words.find(w => at.x >= w.x - 1 && at.x <= w.x + w.w + 1 && at.y >= w.y - 1 && at.y <= w.y + w.h + 1)
     if (!hit) return null
@@ -635,6 +646,7 @@ export default function PdfView({ file }: { file: File }) {
 
   // ── What Sidepage lays over the pages: old highlights, the lit sentence, the pacer's shade, dark and sepia pages ──
   void camera
+  overlayWanted.current = theme === 'dark' || !!speaking || !!pacer.word || highlights.some(mark => !!mark.rects?.length)
   const overlay = () => {
     const view = stageRect()
     const outer = wrap.current?.getBoundingClientRect()

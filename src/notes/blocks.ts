@@ -48,8 +48,13 @@ function listen() {
     button.disabled = false
   }, true)
   // Geometry boards are made live when they come on screen (see drawGeometry).
-  new MutationObserver(() => { for (const board of document.querySelectorAll<HTMLElement>('.geometry-live:not(.mounted)')) void mountGeometry(board) })
-    .observe(document.body, { childList: true, subtree: true })
+  // (Only what was just added is looked at, once a frame at most: the page changes many times a second.)
+  let queued = 0
+  new MutationObserver(records => {
+    if (queued) return
+    const any = records.some(record => [...record.addedNodes].some(node => node instanceof Element && (node.matches('.geometry-live') || !!node.querySelector?.('.geometry-live'))))
+    if (any) queued = requestAnimationFrame(() => { queued = 0; for (const board of document.querySelectorAll<HTMLElement>('.geometry-live:not(.mounted)')) void mountGeometry(board) })
+  }).observe(document.body, { childList: true, subtree: true })
 }
 
 // Python, through Pyodide (CPython built for the web), fetched once from its CDN the first time it runs.
