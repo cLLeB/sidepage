@@ -48,6 +48,8 @@ export default function WebView({ file }: { file: File }) {
       const body = rest.join('\n')
       setArticle(body)
       remember(body)
+      // Opened at once, without its article: read in now, in the background, for search, the guide and Ask AI.
+      if (!body.trim() && first.trim()) void import('../lib/webpage').then(({ articleFrom }) => articleFrom(first.trim())).then(page => page.text()).then(text => { setArticle(a => a || text); remember(text) }).catch(() => {})
     })
   }, [file]) // eslint-disable-line react-hooks/exhaustive-deps
   const remember = (body: string) => {

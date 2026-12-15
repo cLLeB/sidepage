@@ -329,8 +329,9 @@ export default function App() {
   const importReaderHighlights = async () => {
     try { const said = await (await import('./lib/importHighlights')).importHighlights(); if (said) setNotice(said) } catch (error) { setNotice(String((error as Error)?.message ?? error)) }
   }
-  const readWebPage = async (address: string) => {
-    setAsking({ address, busy: true, problem: '' })
+  // A link clicked (quiet) opens at once, with no box in between; the box is only for an address typed in it.
+  const readWebPage = async (address: string, quiet = false) => {
+    if (!quiet) setAsking({ address, busy: true, problem: '' })
     try {
       const { articleFrom } = await import('./lib/webpage')
       const { webFile } = await import('./viewers/WebView')
@@ -338,17 +339,17 @@ export default function App() {
       // In the app the page opens live in a tab of its own, its article read in beside for search and Ask AI
       // (a page with no article to read still opens). In the web version, the article.
       const { liveWeb } = await import('./lib/webTabs')
+      // The live page opens straight away; its article is read in by the tab itself, in the background.
       if (liveWeb) {
-        const article = await articleFrom(url).catch(() => null)
-        const text = article ? await article.text() : ''
         setAsking(null)
-        void openFile(webFile(url, article ? article.name.replace(/\.md$/, '') : new URL(url).hostname, text))
+        void openFile(webFile(url, new URL(url).hostname.replace(/^www\./, ''), ''))
         return
       }
       const article = await articleFrom(url)
       setAsking(null)
       void openFile(webFile(url, article.name.replace(/\.md$/, ''), await article.text()))
     } catch (error) {
+      if (quiet) { setNotice('That page could not be read here. Open it in your browser.'); return }
       setAsking({ address, busy: false, problem: isTauriApp ? String((error as Error)?.message ?? error) : 'In the browser version, most sites do not let other pages read them. The installed app can.' })
     }
   }
@@ -360,7 +361,7 @@ export default function App() {
   useEffect(() => {
     // A link straight to a file (a PDF, slides, an e-book) opens as a book; any other link as a web page.
     const isFile = (url: string) => { try { return /\.(pdf|epub|djvu|docx|pptx|mobi|azw3|fb2|cbz)$/i.test(new URL(url).pathname) } catch { return false } }
-    const open = (e: Event) => { const url = (e as CustomEvent<string>).detail; if (isTauriApp && isFile(url)) void fetchBook(url); else void readWebPageNow.current(url) }
+    const open = (e: Event) => { const url = (e as CustomEvent<string>).detail; if (isTauriApp && isFile(url)) void fetchBook(url); else void readWebPageNow.current(url, true) }
     window.addEventListener('sidepage:open-web', open)
     let stop = () => {}
     let gone = false

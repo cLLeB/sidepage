@@ -45,6 +45,27 @@ export default function SourcesView() {
 
 // ── Project Gutenberg, through Gutendex (garethbjohnson/gutendex) ──
 type GBook = { id: number; title: string; authors: { name: string }[]; formats: Record<string, string>; download_count: number; languages: string[]; summaries?: string[] }
+// Gutendex first (it has summaries); when it is slow or down, Project Gutenberg's own catalogue feed (OPDS).
+async function gutenberg(query: string): Promise<GBook[]> {
+  const q = encodeURIComponent(query)
+  try {
+    const data = await Promise.race([
+      fetchSome(`https://gutendex.com/books/?search=${q}`).then(r => r.json()),
+      new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), 3000)),
+    ])
+    if (Array.isArray(data?.results)) return data.results
+  } catch { /* the feed below */ }
+  const xml = new DOMParser().parseFromString(await (await fetchSome(`https://www.gutenberg.org/ebooks/search.opds/?query=${q}`)).text(), 'application/xml')
+  return [...xml.querySelectorAll('entry')].flatMap(entry => {
+    const n = Number(/\/ebooks\/(\d+)\.opds$/.exec(entry.querySelector('id')?.textContent ?? '')?.[1])
+    if (!n) return []
+    const author = entry.querySelector('content')?.textContent?.trim() ?? ''
+    return [{
+      id: n, title: entry.querySelector('title')?.textContent?.trim() ?? '', authors: author ? [{ name: author }] : [], download_count: 0, languages: [],
+      formats: { 'application/epub+zip': `https://www.gutenberg.org/ebooks/${n}.epub3.images`, 'image/jpeg': `https://www.gutenberg.org/cache/epub/${n}/pg${n}.cover.medium.jpg` },
+    }]
+  })
+}
 function FreeBooks() {
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<GBook[] | null>(null)
@@ -52,8 +73,7 @@ function FreeBooks() {
   const search = async () => {
     setBusy('Searching Project Gutenberg…')
     try {
-      const data = await (await fetchSome(`https://gutendex.com/books/?search=${encodeURIComponent(query)}`)).json()
-      setFound(data.results ?? [])
+      setFound(await gutenberg(query))
       setBusy('')
     } catch (error) { setBusy(addonProblem(error)) }
   }

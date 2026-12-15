@@ -197,10 +197,22 @@ export function FirstTip({ ext, features, onMore }: { ext: string; features: Fea
   const [gone, setGone] = useState<string[]>([])
   const kind = kindName(ext)
   const these = useMemo(() => features.filter(feature => feature.kinds && feature.kinds.includes(ext)).slice(0, 4), [features, ext])
-  if (!kind || !these.length || gone.includes(ext) || toldAbout(ext)) return null
+  // Shown the first time a kind of file is opened, and never again (it is marked told at once, so another tab of
+  // the same kind does not bring it back); it goes by itself after a few seconds unless the pointer rests on it.
+  const [fresh, setFresh] = useState<string[]>([])
+  const first = !!kind && !!these.length && !toldAbout(ext)
+  useEffect(() => { if (first) { tell(ext); setFresh(f => f.includes(ext) ? f : [...f, ext]) } }, [first, ext])
+  const showing = fresh.includes(ext) && !gone.includes(ext)
+  const [held, setHeld] = useState(false)
+  useEffect(() => {
+    if (!showing || held) return
+    const t = window.setTimeout(() => setGone(g => [...g, ext]), 7000)
+    return () => clearTimeout(t)
+  }, [showing, ext, held])
+  if (!showing) return null
   const close = () => { tell(ext); setGone([...gone, ext]) }
   return (
-    <aside className="first-tip" role="status">
+    <aside className="first-tip" role="status" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}>
       <header><b>{`You opened ${kind}`}</b><button className="menu-x" aria-label="Close" onClick={close}><X size={15} aria-hidden /></button></header>
       <p className="menu-note">A few things you can do with it:</p>
       {these.map(feature => <Row key={feature.id} feature={feature} blocked={false} onRun={() => run(feature, close)} />)}
