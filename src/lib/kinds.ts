@@ -45,6 +45,16 @@ export const KINDS = {
   subtitles: ['srt', 'vtt', 'ass', 'ssa', 'sbv'],
   references: ['bib', 'bibtex', 'ris'],
   locked: ['age'],
+  // Programs and installers for Windows: their Properties, never run.
+  program: ['exe', 'dll', 'sys', 'ocx', 'cpl', 'scr', 'msi'],
+  // Shortcuts from Windows, Mac and Linux.
+  shortcut: ['lnk', 'url', 'webloc', 'desktop'],
+  savedPage: ['mhtml', 'mht'],
+  torrent: ['torrent'],
+  plist: ['plist'],
+  numpy: ['npy', 'npz'],
+  // Pages and Keynote files (a .key that is a key for a website's certificate opens as text).
+  iwork: ['pages', 'key'],
   gerber: ['gbr', 'ger', 'gtl', 'gbl', 'gto', 'gbo', 'gts', 'gbs', 'gtp', 'gbp', 'gko', 'gm1', 'gml', 'drl', 'xln'],
 }
 export const ADDON_EXTENSIONS = Object.values(KINDS).flat()

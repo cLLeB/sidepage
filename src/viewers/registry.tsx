@@ -58,6 +58,13 @@ export function viewerFor(name: string) {
   if (KINDS.calendar.includes(ext)) return CalendarView
   if (KINDS.subtitles.includes(ext)) return SubtitleView
   if (KINDS.references.includes(ext)) return ReferencesView
+  if (KINDS.program.includes(ext)) return ProgramView
+  if (KINDS.shortcut.includes(ext)) return ShortcutView
+  if (KINDS.savedPage.includes(ext)) return SavedPageView
+  if (KINDS.torrent.includes(ext)) return TorrentView
+  if (KINDS.plist.includes(ext)) return PlistView
+  if (KINDS.numpy.includes(ext)) return NumpyView
+  if (KINDS.iwork.includes(ext)) return IworkView
   // Source code, configuration and text last, so no other kind's ending is taken (and files known by their whole name, such as Makefile).
   if (languageOf(name)) return CodeView
   return null
@@ -66,6 +73,10 @@ export function viewerFor(name: string) {
 const structuredView = <K extends string>(name: K) => lazy(() => import('./StructuredViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
 const DiagramView = structuredView('DiagramView'), DxfView = structuredView('DxfView'), MidiView = structuredView('MidiView'), SqliteView = structuredView('SqliteView'),
   ContactsView = structuredView('ContactsView'), CalendarView = structuredView('CalendarView'), SubtitleView = structuredView('SubtitleView'), ReferencesView = structuredView('ReferencesView')
+
+const smallView = <K extends string>(name: K) => lazy(() => import('./SmallViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
+const ProgramView = smallView('ProgramView'), ShortcutView = smallView('ShortcutView'), SavedPageView = smallView('SavedPageView'), TorrentView = smallView('TorrentView'),
+  PlistView = smallView('PlistView'), NumpyView = smallView('NumpyView'), IworkView = smallView('IworkView')
 
 // Every file opens: one Sidepage has no viewer for shows what it is and what is inside it.
 export const viewerOrAny = (name: string) => viewerFor(name) ?? FileView

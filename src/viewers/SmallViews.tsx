@@ -1,0 +1,751 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ChevronRight, Copy, ExternalLink, FolderOpen, Link as LinkIcon, Magnet, Package, SquareArrowOutUpRight } from 'lucide-react'
+import { Tool } from '../ui'
+import { Frame, sizeOf } from './MoreViews'
+import { addon, addonProblem, fromNpm } from '../lib/addons'
+import { baseName, extensionOf, isTauri, openOutside } from '../lib/platform'
+import { isWebLink, openLink } from '../lib/links'
+
+// Small kinds of file, each shown as its own app or the system shows it: a program's properties, a shortcut's
+// target, a saved web page, a torrent, a property list, NumPy arrays, and the preview inside Pages and Keynote files.
+
+const AnyFile = lazy(() => import('./MoreViews').then(m => ({ default: m.FileView })))
+const openInSidepage = (file: File) => window.dispatchEvent(new CustomEvent('sidepage:open-file', { detail: file }))
+const copy = (text: string) => void navigator.clipboard?.writeText(text)
+const latin = (bytes: Uint8Array) => new TextDecoder('latin1').decode(bytes)
+const utf16 = (bytes: Uint8Array) => new TextDecoder('utf-16le').decode(bytes)
+const cString = (bytes: Uint8Array, at: number) => { let end = at; while (end < bytes.length && bytes[end]) end++; return latin(bytes.subarray(at, end)) }
+
+// A list of any length, drawing only the rows on screen.
+const ROW = 30
+function Rows<T>({ items, row, className }: { items: T[]; row: (item: T, index: number) => ReactNode; className?: string }) {
+  const host = useRef<HTMLDivElement>(null)
+  const [from, setFrom] = useState(0)
+  const [shown, setShown] = useState(40)
+  useEffect(() => {
+    const el = host.current
+    if (!el) return
+    const measure = () => setShown(Math.ceil(el.clientHeight / ROW) + 10)
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [])
+  const onScroll = () => {
+    const next = Math.max(0, Math.floor(host.current!.scrollTop / ROW) - 5)
+    if (next !== from) setFrom(next)
+  }
+  return (
+    <div ref={host} className={`small-rows ${className ?? ''}`} onScroll={onScroll}>
+      <div style={{ height: items.length * ROW, position: 'relative' }}>
+        {items.slice(from, from + shown).map((item, i) => (
+          <div key={from + i} className="small-row" style={{ top: (from + i) * ROW }}>{row(item, from + i)}</div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// A sheet of facts, as a Properties window shows them.
+function Facts({ rows }: { rows: [string, ReactNode][] }) {
+  return <dl className="small-facts">{rows.filter(([, v]) => v !== '' && v !== undefined && v !== null).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+}
+function Card({ badge, icon, title, sub, children }: { badge: string; icon?: string; title: string; sub: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="any-card">
+      {icon ? <img className="small-icon" src={icon} alt="" /> : <div className="any-icon">{badge}</div>}
+      <div><h3>{title}</h3><p>{sub}</p>{children}</div>
+    </div>
+  )
+}
+function useBytes(file: File, limit = Infinity) {
+  const [bytes, setBytes] = useState<Uint8Array | null>(null)
+  useEffect(() => {
+    let gone = false
+    setBytes(null)
+    void (file.size > limit ? file.slice(0, limit) : file).arrayBuffer().then(b => { if (!gone) setBytes(new Uint8Array(b)) })
+    return () => { gone = true }
+  }, [file, limit])
+  return bytes
+}
+const Fallback = ({ file }: { file: File }) => <Suspense fallback={null}><AnyFile file={file} /></Suspense>
+
+// ── Programs for Windows (exe, dll, sys…): the Properties sheet, read from the program's own header and resources ──
+type Pe = { bytes: Uint8Array; view: DataView; sections: { rva: number; size: number; raw: number }[]; dirs: { rva: number; size: number }[] }
+const fileOffset = (pe: Pe, rva: number) => {
+  for (const s of pe.sections) if (rva >= s.rva && rva < s.rva + s.size) return rva - s.rva + s.raw
+  return -1
+}
+// Every resource of one type, the first language of each.
+function resources(pe: Pe, type: number): { id: number; data: Uint8Array }[] {
+  const root = fileOffset(pe, pe.dirs[2]?.rva ?? 0)
+  if (root < 0 || !pe.dirs[2]?.size) return []
+  const v = pe.view
+  const entries = (at: number) => {
+    const count = v.getUint16(at + 12, true) + v.getUint16(at + 14, true)
+    return Array.from({ length: count }, (_, i) => ({ name: v.getUint32(at + 16 + i * 8, true), to: v.getUint32(at + 20 + i * 8, true) }))
+  }
+  const leaf = (to: number): number => (to & 0x80000000) ? leaf(entries(root + (to & 0x7fffffff))[0]?.to ?? 0) : to
+  const out: { id: number; data: Uint8Array }[] = []
+  for (const kind of entries(root)) {
+    if (kind.name !== type || !(kind.to & 0x80000000)) continue
+    for (const item of entries(root + (kind.to & 0x7fffffff))) {
+      const entry = root + leaf(item.to)
+      const at = fileOffset(pe, v.getUint32(entry, true)), size = v.getUint32(entry + 4, true)
+      if (at >= 0) out.push({ id: item.name & 0x7fffffff, data: pe.bytes.subarray(at, at + size) })
+    }
+  }
+  return out
+}
+// The version resource: its strings (company, description, version…) and the fixed version numbers.
+function versionInfo(data: Uint8Array) {
+  const v = new DataView(data.buffer, data.byteOffset, data.byteLength)
+  const strings: Record<string, string> = {}
+  let fixed = ''
+  const block = (at: number, end: number, depth: number) => {
+    while (at + 6 < end) {
+      const length = v.getUint16(at, true), valueLength = v.getUint16(at + 2, true), text = v.getUint16(at + 4, true)
+      if (!length) break
+      let keyEnd = at + 6
+      while (keyEnd + 1 < data.length && (data[keyEnd] || data[keyEnd + 1])) keyEnd += 2
+      const key = utf16(data.subarray(at + 6, keyEnd))
+      let value = (keyEnd + 2 + 3) & ~3
+      if (depth === 0 && valueLength >= 52 && v.getUint32(value, true) === 0xfeef04bd) {
+        const ms = v.getUint32(value + 8, true), ls = v.getUint32(value + 12, true)
+        fixed = `${ms >>> 16}.${ms & 0xffff}.${ls >>> 16}.${ls & 0xffff}`
+      }
+      if (depth === 3 && text) strings[key] = utf16(data.subarray(value, value + valueLength * 2)).replace(/\0+$/, '')
+      value += text ? valueLength * 2 : valueLength
+      value = (value + 3) & ~3
+      if (depth < 3) block(value, at + length, depth + 1)
+      at = (at + length + 3) & ~3
+    }
+  }
+  block(0, data.length, 0)
+  return { strings, fixed }
+}
+// The program's largest icon, made into an .ico a picture can show.
+function iconOf(pe: Pe): string {
+  const group = resources(pe, 14)[0]?.data
+  if (!group || group.length < 6) return ''
+  const icons = new Map(resources(pe, 3).map(r => [r.id, r.data]))
+  const g = new DataView(group.buffer, group.byteOffset, group.byteLength)
+  let best: { entry: Uint8Array; data: Uint8Array; area: number } | null = null
+  for (let i = 0; i < g.getUint16(4, true); i++) {
+    const at = 6 + i * 14
+    const data = icons.get(g.getUint16(at + 12, true))
+    const area = (group[at] || 256) * (group[at + 1] || 256) * 64 + g.getUint16(at + 6, true)
+    if (data && (!best || area > best.area)) best = { entry: group.subarray(at, at + 12), data, area }
+  }
+  if (!best) return ''
+  const ico = new Uint8Array(22 + best.data.length)
+  ico.set([0, 0, 1, 0, 1, 0])
+  ico.set(best.entry, 6)
+  new DataView(ico.buffer).setUint32(14, best.data.length, true)
+  new DataView(ico.buffer).setUint32(18, 22, true)
+  ico.set(best.data, 22)
+  return URL.createObjectURL(new Blob([ico], { type: 'image/x-icon' }))
+}
+const MACHINES: Record<number, string> = { 0x14c: 'x86 (32-bit)', 0x8664: 'x64 (64-bit)', 0xaa64: 'ARM64', 0x1c0: 'ARM', 0x1c4: 'ARM (Thumb-2)', 0x200: 'Itanium' }
+const SUBSYSTEMS: Record<number, string> = { 1: 'Driver', 2: 'Windows app', 3: 'Console app', 9: 'Windows CE app', 10: 'EFI app', 11: 'EFI boot driver', 12: 'EFI driver', 16: 'Windows boot app' }
+function readPe(bytes: Uint8Array) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const at = view.getUint32(0x3c, true)
+  if (at + 24 > bytes.length || latin(bytes.subarray(at, at + 4)) !== 'PE\0\0') return null
+  const coff = at + 4, opt = coff + 20
+  const machine = view.getUint16(coff, true), count = view.getUint16(coff + 2, true), stamp = view.getUint32(coff + 4, true)
+  const optSize = view.getUint16(coff + 16, true), flags = view.getUint16(coff + 18, true)
+  const wide = view.getUint16(opt, true) === 0x20b
+  const subsystem = view.getUint16(opt + 68, true)
+  const dirAt = opt + (wide ? 112 : 96)
+  const dirCount = Math.min(16, view.getUint32(dirAt - 4, true))
+  const dirs = Array.from({ length: dirCount }, (_, i) => ({ rva: view.getUint32(dirAt + i * 8, true), size: view.getUint32(dirAt + i * 8 + 4, true) }))
+  const sections = Array.from({ length: count }, (_, i) => {
+    const s = opt + optSize + i * 40
+    return { name: cString(bytes.subarray(s, s + 8), 0), rva: view.getUint32(s + 12, true), size: Math.max(view.getUint32(s + 8, true), view.getUint32(s + 16, true)), raw: view.getUint32(s + 20, true) }
+  })
+  const pe: Pe = { bytes, view, sections, dirs }
+  const version = resources(pe, 16)[0]
+  // A program built to come out the same every time keeps a hash where the date would be: then there is no date.
+  const debug = fileOffset(pe, dirs[6]?.rva ?? 0)
+  let repeatable = false
+  if (debug >= 0 && dirs[6]?.size) for (let i = 0; i * 28 < dirs[6].size && debug + i * 28 + 16 <= bytes.length; i++) if (view.getUint32(debug + i * 28 + 12, true) === 16) repeatable = true
+  return {
+    machine: MACHINES[machine] ?? `Machine 0x${machine.toString(16)}`, wide, dll: !!(flags & 0x2000), subsystem: SUBSYSTEMS[subsystem] ?? '',
+    built: !repeatable && stamp > 0x2c000000 && stamp < Date.now() / 1000 ? new Date(stamp * 1000) : null,
+    dotnet: !!dirs[14]?.size, signed: !!dirs[4]?.size, sections: sections.map(s => s.name),
+    version: version ? versionInfo(version.data) : { strings: {}, fixed: '' }, icon: iconOf(pe),
+  }
+}
+// Windows Installer packages: the summary the installer shows (product, maker, platform), read from the package.
+type Cfb = { read(data: Uint8Array, options: { type: 'array' }): unknown; find(cfb: unknown, path: string): { content: Uint8Array } | null }
+async function installerSummary(bytes: Uint8Array) {
+  const CFB = await addon<Cfb>(fromNpm('cfb@1.2.2'))
+  const stream = CFB.find(CFB.read(bytes, { type: 'array' }), '\u0005SummaryInformation')?.content
+  if (!stream) return null
+  const data = Uint8Array.from(stream)
+  const v = new DataView(data.buffer)
+  const section = v.getUint32(44, true)
+  const out: Record<number, string> = {}
+  for (let i = 0; i < v.getUint32(section + 4, true); i++) {
+    const id = v.getUint32(section + 8 + i * 8, true), at = section + v.getUint32(section + 12 + i * 8, true)
+    const type = v.getUint32(at, true)
+    if (type === 30) out[id] = latin(data.subarray(at + 8, at + 8 + v.getUint32(at + 4, true))).replace(/\0+$/, '')
+    else if (type === 3) out[id] = String(v.getInt32(at + 4, true))
+    else if (type === 64) {
+      const ticks = v.getUint32(at + 8, true) * 2 ** 32 + v.getUint32(at + 4, true)
+      if (ticks) out[id] = new Date(ticks / 10000 - 11644473600000).toLocaleString()
+    }
+  }
+  return out
+}
+export function ProgramView({ file }: { file: File }) {
+  const bytes = useBytes(file, 64 * 1024 * 1024)
+  const [msi, setMsi] = useState<Record<number, string> | null | 'reading'>('reading')
+  const program = useMemo(() => bytes && bytes[0] === 0x4d && bytes[1] === 0x5a ? (() => { try { return readPe(bytes) } catch { return null } })() : null, [bytes])
+  const isMsi = !!bytes && bytes[0] === 0xd0 && bytes[1] === 0xcf
+  useEffect(() => {
+    if (!isMsi || !bytes) return
+    void installerSummary(bytes).then(setMsi).catch(() => setMsi(null))
+  }, [bytes, isMsi])
+  useEffect(() => () => { if (program?.icon) URL.revokeObjectURL(program.icon) }, [program])
+  if (!bytes) return <Frame state="Opening…"><span /></Frame>
+  if (isMsi) {
+    if (msi === 'reading') return <Frame state="Reading the installer…"><span /></Frame>
+    const [platform, language] = (msi?.[7] ?? '').split(';')
+    return (
+      <Frame state="">
+        <div className="any-file small-sheet">
+          <Card badge="MSI" title={msi?.[3] || baseName(file.name)} sub={`Windows Installer package · ${sizeOf(file.size)}`} />
+          <Facts rows={[['Product', msi?.[3]], ['Made by', msi?.[4]], ['Title', msi?.[2]], ['Description', msi?.[6]], ['Keywords', msi?.[5]],
+            ['For', platform?.replace('Intel64', 'x64').replace('Intel', 'x86')], ['Languages', language], ['Package code', msi?.[9]], ['Made with', msi?.[18]], ['Made on', msi?.[12]]]} />
+          <p className="small-note">Sidepage shows what an installer is; it never runs it.</p>
+        </div>
+      </Frame>
+    )
+  }
+  if (!program) return <Fallback file={file} />
+  const s = program.version.strings
+  return (
+    <Frame state="">
+      <div className="any-file small-sheet">
+        <Card badge={extensionOf(file.name).toUpperCase()} icon={program.icon} title={s.FileDescription || s.ProductName || baseName(file.name)}
+          sub={`${program.dll ? 'Library' : program.subsystem || 'Program'} for Windows · ${sizeOf(file.size)}`} />
+        <Facts rows={[
+          ['Description', s.FileDescription], ['Product', s.ProductName], ['Made by', s.CompanyName], ['Version', s.FileVersion || program.version.fixed],
+          ['Product version', s.ProductVersion !== s.FileVersion ? s.ProductVersion : ''], ['Copyright', s.LegalCopyright], ['Original name', s.OriginalFilename],
+          ['Runs on', `${program.machine}${program.dotnet ? ', .NET' : ''}`], ['Kind', program.dll ? 'Library (DLL)' : program.subsystem],
+          ['Built', program.built?.toLocaleString() ?? ''], ['Signature', program.signed ? 'Signed by its maker (not checked here)' : ''],
+          ['Sections', program.sections.join(', ')],
+        ]} />
+        <p className="small-note">Sidepage shows what a program is; it never runs it.</p>
+      </div>
+    </Frame>
+  )
+}
+
+// ── Shortcuts (Windows .lnk and .url, Mac .webloc, Linux .desktop): where they lead, and a way to go there ──
+type Target = { title: string; target: string; facts: [string, string][] }
+function readLnk(b: Uint8Array): Target {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength)
+  if (v.getUint32(0, true) !== 0x4c) throw new Error('This is not a Windows shortcut.')
+  const flags = v.getUint32(0x14, true), unicode = !!(flags & 0x80)
+  let at = 0x4c
+  if (flags & 0x1) at += 2 + v.getUint16(at, true)
+  let target = ''
+  if (flags & 0x2) {
+    const size = v.getUint32(at, true), header = v.getUint32(at + 4, true), infoFlags = v.getUint32(at + 8, true)
+    const local = v.getUint32(at + 16, true), network = v.getUint32(at + 20, true), suffix = v.getUint32(at + 24, true)
+    const wideLocal = header >= 0x24 ? v.getUint32(at + 28, true) : 0
+    const end = (o: number) => { let e = at + o; while (b[e] || b[e + 1]) e += 2; return e }
+    if (infoFlags & 1) target = wideLocal ? utf16(b.subarray(at + wideLocal, end(wideLocal))) : cString(b, at + local)
+    else if (infoFlags & 2) target = cString(b, at + network + v.getUint32(at + network + 8, true))
+    const tail = cString(b, at + suffix)
+    if (tail) target = target.replace(/\\?$/, '\\') + tail
+    at += size
+  }
+  const strings: string[] = []
+  for (const bit of [0x4, 0x8, 0x10, 0x20, 0x40]) {
+    if (!(flags & bit)) { strings.push(''); continue }
+    const count = v.getUint16(at, true)
+    const length = unicode ? count * 2 : count
+    strings.push(unicode ? utf16(b.subarray(at + 2, at + 2 + length)) : latin(b.subarray(at + 2, at + 2 + length)))
+    at += 2 + length
+  }
+  const [comment, relative, folder, args, icon] = strings
+  return { title: comment || '', target: target || relative, facts: [['Arguments', args], ['Starts in', folder], ['Icon', icon], ['Comment', comment]] }
+}
+const iniValue = (text: string, key: string) => text.match(new RegExp(`^\\s*${key}\\s*=\\s*(.*)$`, 'mi'))?.[1]?.trim() ?? ''
+async function readShortcut(file: File): Promise<Target> {
+  const ext = extensionOf(file.name)
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  if (ext === 'lnk') return readLnk(bytes)
+  if (ext === 'webloc') {
+    const found = readPlist(bytes) as Record<string, unknown>
+    return { title: '', target: String(found?.URL ?? ''), facts: [] }
+  }
+  const text = new TextDecoder().decode(bytes)
+  if (ext === 'url') return { title: '', target: iniValue(text, 'URL'), facts: [['Icon', iniValue(text, 'IconFile')]] }
+  const type = iniValue(text, 'Type')
+  return {
+    title: iniValue(text, 'Name'), target: type === 'Link' ? iniValue(text, 'URL') : iniValue(text, 'Exec').replace(/\s%[fFuUdDnNickvm]/g, ''),
+    facts: [['Kind', type === 'Application' ? 'Starts an app' : type === 'Link' ? 'Opens a web address' : type], ['Comment', iniValue(text, 'Comment')],
+      ['Icon', iniValue(text, 'Icon')], ['Starts in', iniValue(text, 'Path')], ['In a terminal', /^true$/i.test(iniValue(text, 'Terminal')) ? 'Yes' : '']],
+  }
+}
+export function ShortcutView({ file }: { file: File }) {
+  const [found, setFound] = useState<Target | null>(null)
+  const [state, setState] = useState('Opening…')
+  useEffect(() => {
+    let gone = false
+    void readShortcut(file).then(t => { if (!gone) { setFound(t); setState('') } }).catch(error => { if (!gone) setState(`This shortcut could not be read. ${addonProblem(error)}`) })
+    return () => { gone = true }
+  }, [file])
+  const target = found?.target ?? ''
+  const web = isWebLink(target), local = /^([a-z]:\\|\\\\|\/)/i.test(target)
+  const goLocal = async () => {
+    try { const { fileAt } = await import('../lib/disk'); openInSidepage(await fileAt(target)) } catch (error) { setState(`It could not be opened. ${addonProblem(error)}`) }
+  }
+  return (
+    <Frame state={state}>
+      {found && (
+        <div className="any-file small-sheet">
+          <Card badge={extensionOf(file.name).toUpperCase()} title={found.title || baseName(file.name)} sub={web ? 'A shortcut to a web page' : 'A shortcut'} />
+          <div className="small-target">
+            <LinkIcon size={16} />
+            <code>{target || 'It leads nowhere.'}</code>
+            {target && <button onClick={() => copy(target)} title="Copy"><Copy size={15} /></button>}
+          </div>
+          <div className="small-actions">
+            {web && <button className="primary" onClick={() => openLink(target)}><SquareArrowOutUpRight size={15} /> Open in Sidepage</button>}
+            {web && <button onClick={() => void openOutside(target)}><ExternalLink size={15} /> Open in the browser</button>}
+            {local && isTauri && <button className="primary" onClick={() => void goLocal()}><FolderOpen size={15} /> Open what it leads to</button>}
+          </div>
+          <Facts rows={found.facts} />
+        </div>
+      )}
+    </Frame>
+  )
+}
+
+// ── Saved web pages (.mhtml, .mht): the page as it was saved, every picture and style from inside the file ──
+type Part = { headers: Record<string, string>; body: Uint8Array }
+const headerOf = (block: string) => {
+  const out: Record<string, string> = {}
+  for (const line of block.replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/)) {
+    const at = line.indexOf(':')
+    if (at > 0) out[line.slice(0, at).trim().toLowerCase()] = line.slice(at + 1).trim()
+  }
+  return out
+}
+const param = (value: string, name: string) => value.match(new RegExp(`${name}\\s*=\\s*"?([^";]+)"?`, 'i'))?.[1] ?? ''
+function decodePart(part: Part) {
+  const how = (part.headers['content-transfer-encoding'] ?? '').toLowerCase()
+  if (how === 'base64') { const s = atob(latin(part.body).replace(/[^A-Za-z0-9+/=]/g, '')); return Uint8Array.from(s, c => c.charCodeAt(0)) }
+  if (how === 'quoted-printable') {
+    const s = latin(part.body).replace(/=\r?\n/g, '')
+    const out: number[] = []
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === '=' && /^[0-9A-Fa-f]{2}$/.test(s.slice(i + 1, i + 3))) { out.push(parseInt(s.slice(i + 1, i + 3), 16)); i += 2 } else out.push(s.charCodeAt(i))
+    }
+    return Uint8Array.from(out)
+  }
+  return part.body
+}
+function splitMime(bytes: Uint8Array) {
+  const text = latin(bytes)
+  const headEnd = text.search(/\r?\n\r?\n/)
+  const top = headerOf(text.slice(0, headEnd))
+  const boundary = param(top['content-type'] ?? '', 'boundary')
+  if (!boundary) return { top, parts: [{ headers: top, body: bytes.subarray(text.indexOf('\n', headEnd + 1) + 1) }] }
+  const parts: Part[] = []
+  const mark = `--${boundary}`
+  let at = text.indexOf(mark)
+  while (at >= 0) {
+    const start = text.indexOf('\n', at) + 1
+    const next = text.indexOf(mark, start)
+    if (next < 0 || text.startsWith('--', at + mark.length)) break
+    const chunk = text.slice(start, next)
+    const split = chunk.search(/\r?\n\r?\n/)
+    const bodyStart = start + split + (chunk[split] === '\r' ? 4 : 2)
+    parts.push({ headers: headerOf(chunk.slice(0, split)), body: bytes.subarray(bodyStart, next).subarray(0, -(text[next - 2] === '\r' ? 2 : 1)) })
+    at = next
+  }
+  return { top, parts }
+}
+async function savedPage(file: File) {
+  const { top, parts } = splitMime(new Uint8Array(await file.arrayBuffer()))
+  const typeOf = (p: Part) => (p.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase()
+  const root = parts.find(p => typeOf(p) === 'text/html') ?? parts[0]
+  if (!root) throw new Error('No page was found inside.')
+  const dataUrl = (p: Part) => {
+    const body = decodePart(p)
+    let s = ''
+    for (let i = 0; i < body.length; i += 0x8000) s += String.fromCharCode(...body.subarray(i, i + 0x8000))
+    return `data:${typeOf(p) || 'application/octet-stream'};base64,${btoa(s)}`
+  }
+  const textOf = (p: Part) => new TextDecoder(param(p.headers['content-type'] ?? '', 'charset') || 'utf-8').decode(decodePart(p))
+  const links = new Map<string, string>()
+  const others = parts.filter(p => p !== root)
+  // Pictures and fonts first, then the styles that use them.
+  for (const p of others.filter(p => typeOf(p) !== 'text/css')) {
+    const url = dataUrl(p)
+    if (p.headers['content-location']) links.set(p.headers['content-location'], url)
+    if (p.headers['content-id']) links.set(`cid:${p.headers['content-id'].replace(/[<>]/g, '')}`, url)
+  }
+  const swap = (text: string) => text.replace(/(url\(\s*['"]?)([^'")]+)(['"]?\s*\))/g, (m, a, u, b) => links.has(u) ? a + links.get(u) + b : m)
+  for (const p of others.filter(p => typeOf(p) === 'text/css')) {
+    const url = `data:text/css;charset=utf-8,${encodeURIComponent(swap(textOf(p)))}`
+    if (p.headers['content-location']) links.set(p.headers['content-location'], url)
+    if (p.headers['content-id']) links.set(`cid:${p.headers['content-id'].replace(/[<>]/g, '')}`, url)
+  }
+  let html = swap(textOf(root)).replace(/(\s(?:src|href|background|poster)\s*=\s*)(["'])([^"']+)\2/gi, (m, a, q, u) => links.has(u) ? `${a}${q}${links.get(u)}${q}` : m)
+  html = html.replace(/<script\b[\s\S]*?<\/script>/gi, '')
+  const base = root.headers['content-location']
+  if (base && isWebLink(base)) html = html.replace(/<head[^>]*>/i, h => `${h}<base href="${base.replace(/"/g, '&quot;')}" target="_blank">`)
+  return { html, subject: top.subject ?? '', from: base ?? top['snapshot-content-location'] ?? '', date: top.date ?? '' }
+}
+export function SavedPageView({ file }: { file: File }) {
+  const [page, setPage] = useState<Awaited<ReturnType<typeof savedPage>> | null>(null)
+  const [state, setState] = useState('Opening the saved page…')
+  useEffect(() => {
+    let gone = false
+    void savedPage(file).then(p => { if (!gone) { setPage(p); setState('') } }).catch(error => { if (!gone) setState(`This page could not be opened. ${addonProblem(error)}`) })
+    return () => { gone = true }
+  }, [file])
+  return (
+    <Frame state={state} bar={page && <>
+      <span className="file-facts"><b>{page.subject || baseName(file.name)}</b>{page.date && <span>Saved {new Date(page.date).toLocaleDateString()}</span>}</span>
+      <span className="grow" />
+      {isWebLink(page.from) && <Tool quiet icon={SquareArrowOutUpRight} label="Open the page as it is now" onClick={() => openLink(page.from)} />}
+    </>}>
+      {page && <iframe className="small-page" title={page.subject || file.name} sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={page.html} />}
+    </Frame>
+  )
+}
+
+// ── Torrents: what they hold, how big, and the magnet link ──
+type Bencoded = number | Uint8Array | Bencoded[] | { [key: string]: Bencoded }
+function bdecode(b: Uint8Array) {
+  let at = 0, infoFrom = -1, infoTo = -1
+  const read = (depth: number): Bencoded => {
+    const c = b[at]
+    if (c === 0x69) { const end = b.indexOf(0x65, at); const n = Number(latin(b.subarray(at + 1, end))); at = end + 1; return n }
+    if (c === 0x6c) { at++; const list: Bencoded[] = []; while (b[at] !== 0x65) { if (at >= b.length) throw new Error('The torrent is cut short.'); list.push(read(depth + 1)) } at++; return list }
+    if (c === 0x64) {
+      at++
+      const dict: { [key: string]: Bencoded } = {}
+      while (b[at] !== 0x65) {
+        if (at >= b.length) throw new Error('The torrent is cut short.')
+        const key = new TextDecoder().decode(read(depth + 1) as Uint8Array)
+        if (depth === 0 && key === 'info') infoFrom = at
+        dict[key] = read(depth + 1)
+        if (depth === 0 && key === 'info') infoTo = at
+      }
+      at++
+      return dict
+    }
+    const colon = b.indexOf(0x3a, at)
+    const length = Number(latin(b.subarray(at, colon)))
+    if (!(colon > at) || Number.isNaN(length)) throw new Error('This is not a torrent.')
+    at = colon + 1 + length
+    return b.subarray(colon + 1, at)
+  }
+  const value = read(0)
+  return { value, info: infoFrom >= 0 ? b.subarray(infoFrom, infoTo) : null }
+}
+const str = (v: Bencoded | undefined) => v instanceof Uint8Array ? new TextDecoder().decode(v) : typeof v === 'number' ? String(v) : ''
+async function readTorrent(file: File) {
+  const { value, info: infoBytes } = bdecode(new Uint8Array(await file.arrayBuffer()))
+  const t = value as Record<string, Bencoded>
+  const info = (t.info ?? {}) as Record<string, Bencoded>
+  const name = str(info['name.utf-8'] ?? info.name)
+  const files: { path: string; size: number }[] = []
+  if (Array.isArray(info.files)) {
+    for (const f of info.files as Record<string, Bencoded>[]) {
+      const parts = (f['path.utf-8'] ?? f.path) as Bencoded[]
+      if (!str(f.attr).includes('p')) files.push({ path: (parts ?? []).map(str).join('/'), size: Number(f.length) || 0 })
+    }
+  } else if (info['file tree']) {
+    const walk = (node: Record<string, Bencoded>, path: string[]) => {
+      for (const [key, child] of Object.entries(node)) {
+        if (key === '') files.push({ path: path.join('/'), size: Number((child as Record<string, Bencoded>).length) || 0 })
+        else walk(child as Record<string, Bencoded>, [...path, key])
+      }
+    }
+    walk(info['file tree'] as Record<string, Bencoded>, [])
+  } else files.push({ path: name, size: Number(info.length) || 0 })
+  const trackers = [...new Set([str(t.announce), ...((t['announce-list'] as Bencoded[][] | undefined) ?? []).flat().map(str)].filter(Boolean))]
+  const hash = infoBytes ? [...new Uint8Array(await crypto.subtle.digest('SHA-1', Uint8Array.from(infoBytes)))].map(x => x.toString(16).padStart(2, '0')).join('') : ''
+  const magnet = hash ? `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(name)}${trackers.slice(0, 8).map(tr => `&tr=${encodeURIComponent(tr)}`).join('')}` : ''
+  return {
+    name, files, trackers, hash, magnet, total: files.reduce((n, f) => n + f.size, 0), piece: Number(info['piece length']) || 0,
+    comment: str(t['comment.utf-8'] ?? t.comment), by: str(t['created by']), date: typeof t['creation date'] === 'number' ? new Date(t['creation date'] * 1000) : null,
+    private: info.private === 1, pieces: info.pieces instanceof Uint8Array ? info.pieces.length / 20 : 0,
+  }
+}
+export function TorrentView({ file }: { file: File }) {
+  const [t, setT] = useState<Awaited<ReturnType<typeof readTorrent>> | null>(null)
+  const [state, setState] = useState('Opening…')
+  useEffect(() => {
+    let gone = false
+    void readTorrent(file).then(found => { if (!gone) { setT(found); setState('') } }).catch(error => { if (!gone) setState(`This torrent could not be read. ${addonProblem(error)}`) })
+    return () => { gone = true }
+  }, [file])
+  return (
+    <Frame state={state} bar={t && <>
+      <span className="file-facts"><Package size={15} /><b>{t.name || baseName(file.name)}</b><span>{t.files.length} {t.files.length === 1 ? 'file' : 'files'} · {sizeOf(t.total)}</span></span>
+      <span className="grow" />
+      {t.magnet && <Tool quiet icon={Magnet} label="Copy the magnet link" onClick={() => copy(t.magnet)} />}
+      {t.magnet && <Tool quiet icon={ExternalLink} label="Open in the torrent app" onClick={() => void openOutside(t.magnet)} />}
+    </>}>
+      {t && (
+        <div className="small-split">
+          <Facts rows={[['Size', sizeOf(t.total)], ['Files', String(t.files.length)], ['Pieces', t.pieces ? `${t.pieces} of ${sizeOf(t.piece)}` : ''],
+            ['Info hash', t.hash && <code>{t.hash}</code>], ['Made', t.date?.toLocaleString() ?? ''], ['Made with', t.by], ['Comment', t.comment],
+            ['Private', t.private ? 'Yes: shared only through its own trackers' : ''], ['Trackers', t.trackers.length ? <>{t.trackers.slice(0, 6).map(tr => <div key={tr}>{tr}</div>)}{t.trackers.length > 6 && <div>and {t.trackers.length - 6} more</div>}</> : '']]} />
+          <Rows className="small-files" items={t.files} row={f => <><span className="small-path">{f.path}</span><span className="small-size">{sizeOf(f.size)}</span></>} />
+        </div>
+      )}
+    </Frame>
+  )
+}
+
+// ── Property lists (Apple .plist, XML or binary): a tree, as Xcode shows them ──
+type PlistValue = string | number | boolean | Date | Uint8Array | null | PlistValue[] | { [key: string]: PlistValue } | { uid: number }
+function readBinaryPlist(b: Uint8Array): PlistValue {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength)
+  const t = b.length - 32
+  const offsetSize = b[t + 6], refSize = b[t + 7]
+  const count = Number(v.getBigUint64(t + 8)), top = Number(v.getBigUint64(t + 16)), table = Number(v.getBigUint64(t + 24))
+  const uint = (at: number, size: number) => { let n = 0; for (let i = 0; i < size; i++) n = n * 256 + b[at + i]; return n }
+  const offsets = Array.from({ length: count }, (_, i) => uint(table + i * offsetSize, offsetSize))
+  const seen = new Set<number>()
+  const object = (ref: number): PlistValue => {
+    if (seen.has(ref)) return null
+    const at = offsets[ref], marker = b[at], kind = marker >> 4, low = marker & 15
+    const length = () => {
+      if (low !== 15) return [low, at + 1]
+      const size = 1 << (b[at + 1] & 15)
+      return [uint(at + 2, size), at + 2 + size]
+    }
+    if (kind === 0) return low === 8 ? false : low === 9 ? true : null
+    if (kind === 1) { const size = 1 << low; return size === 8 ? Number(v.getBigInt64(at + 1)) : uint(at + 1, size) }
+    if (kind === 2) return low === 2 ? v.getFloat32(at + 1) : v.getFloat64(at + 1)
+    if (kind === 3) return new Date(978307200000 + v.getFloat64(at + 1) * 1000)
+    if (kind === 8) return { uid: uint(at + 1, low + 1) }
+    const [n, from] = length()
+    if (kind === 4) return b.subarray(from, from + n)
+    if (kind === 5) return latin(b.subarray(from, from + n))
+    if (kind === 6) return new TextDecoder('utf-16be').decode(b.subarray(from, from + n * 2))
+    seen.add(ref)
+    try {
+      if (kind === 10 || kind === 12) return Array.from({ length: n }, (_, i) => object(uint(from + i * refSize, refSize)))
+      if (kind === 13) {
+        const out: { [key: string]: PlistValue } = {}
+        for (let i = 0; i < n; i++) out[String(object(uint(from + i * refSize, refSize)))] = object(uint(from + (n + i) * refSize, refSize))
+        return out
+      }
+    } finally { seen.delete(ref) }
+    return null
+  }
+  return object(top)
+}
+function readXmlPlist(text: string): PlistValue {
+  const doc = new DOMParser().parseFromString(text, 'application/xml')
+  if (doc.querySelector('parsererror')) throw new Error('This property list is not well formed.')
+  const value = (el: Element): PlistValue => {
+    switch (el.tagName) {
+      case 'dict': {
+        const out: { [key: string]: PlistValue } = {}
+        const kids = [...el.children]
+        for (let i = 0; i < kids.length; i += 2) out[kids[i].textContent ?? ''] = kids[i + 1] ? value(kids[i + 1]) : null
+        return out
+      }
+      case 'array': return [...el.children].map(value)
+      case 'integer': return Number(el.textContent)
+      case 'real': return Number(el.textContent)
+      case 'true': return true
+      case 'false': return false
+      case 'date': return new Date(el.textContent ?? '')
+      case 'data': { const s = atob((el.textContent ?? '').replace(/\s/g, '')); return Uint8Array.from(s, c => c.charCodeAt(0)) }
+      default: return el.textContent ?? ''
+    }
+  }
+  const root = doc.documentElement.tagName === 'plist' ? doc.documentElement.firstElementChild : doc.documentElement
+  return root ? value(root) : null
+}
+export const readPlist = (bytes: Uint8Array) => latin(bytes.subarray(0, 8)) === 'bplist00' ? readBinaryPlist(bytes) : readXmlPlist(new TextDecoder().decode(bytes))
+const kindOfValue = (v: PlistValue) => v === null ? 'Nothing' : Array.isArray(v) ? 'Array' : v instanceof Uint8Array ? 'Data' : v instanceof Date ? 'Date'
+  : typeof v === 'object' ? ('uid' in v && Object.keys(v).length === 1 ? 'UID' : 'Dictionary') : typeof v === 'string' ? 'String' : typeof v === 'number' ? 'Number' : 'Boolean'
+const shownValue = (v: PlistValue) => v === null ? '' : v instanceof Uint8Array ? `${v.length} bytes` : v instanceof Date ? v.toLocaleString()
+  : Array.isArray(v) ? `${v.length} ${v.length === 1 ? 'item' : 'items'}` : typeof v === 'object' ? ('uid' in v && Object.keys(v).length === 1 ? String(v.uid) : `${Object.keys(v).length} ${Object.keys(v).length === 1 ? 'pair' : 'pairs'}`)
+  : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)
+function Branch({ name, value, depth, first }: { name: string; value: PlistValue; depth: number; first?: boolean }) {
+  const [open, setOpen] = useState(!!first)
+  const kind = kindOfValue(value)
+  const nested = kind === 'Array' || kind === 'Dictionary'
+  const kids = nested ? (Array.isArray(value) ? value.map((v, i) => [`Item ${i}`, v] as const) : Object.entries(value as object)) : []
+  return (
+    <>
+      <div className="plist-row" style={{ paddingLeft: 10 + depth * 16 }}>
+        <span className="plist-key">{nested ? <button className={open ? 'open' : ''} onClick={() => setOpen(!open)} aria-label={open ? 'Fold' : 'Unfold'}><ChevronRight size={14} /></button> : <i />}{name}</span>
+        <span className="plist-kind">{kind}</span>
+        <span className="plist-value">{shownValue(value)}</span>
+      </div>
+      {open && kids.slice(0, 2000).map(([k, v]) => <Branch key={k} name={k} value={v as PlistValue} depth={depth + 1} />)}
+      {open && kids.length > 2000 && <div className="plist-row small-note" style={{ paddingLeft: 26 + depth * 16 }}>and {kids.length - 2000} more</div>}
+    </>
+  )
+}
+const asJson = (v: PlistValue): unknown => v instanceof Uint8Array ? `<${v.length} bytes>` : v instanceof Date ? v.toISOString() : Array.isArray(v) ? v.map(asJson)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, asJson(x as PlistValue)])) : v
+export function PlistView({ file }: { file: File }) {
+  const bytes = useBytes(file)
+  const found = useMemo(() => { if (!bytes) return null; try { return { value: readPlist(bytes) } } catch (error) { return { error: addonProblem(error) } } }, [bytes])
+  if (!found) return <Frame state="Opening…"><span /></Frame>
+  if ('error' in found) return <Fallback file={file} />
+  return (
+    <Frame state="" bar={<>
+      <span className="file-facts"><b>{baseName(file.name)}</b><span>Property list{bytes && latin(bytes.subarray(0, 6)) === 'bplist' ? ' (binary)' : ''} · {sizeOf(file.size)}</span></span>
+      <span className="grow" />
+      <Tool quiet icon={Copy} label="Copy as JSON" onClick={() => copy(JSON.stringify(asJson(found.value), null, 2))} />
+    </>}>
+      <div className="plist">
+        <div className="plist-row plist-head"><span className="plist-key">Key</span><span className="plist-kind">Type</span><span className="plist-value">Value</span></div>
+        <Branch name="Root" value={found.value} depth={0} first />
+      </div>
+    </Frame>
+  )
+}
+
+// ── NumPy arrays (.npy, and .npz holding several): a table of the numbers ──
+type NpArray = { name: string; shape: number[]; descr: string; fortran: boolean; values: (i: number) => string; count: number }
+function readNpy(name: string, b: Uint8Array): NpArray {
+  if (latin(b.subarray(1, 6)) !== 'NUMPY') throw new Error('This is not a NumPy array.')
+  const major = b[6]
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength)
+  const headerLength = major === 1 ? v.getUint16(8, true) : v.getUint32(8, true)
+  const start = (major === 1 ? 10 : 12)
+  const header = latin(b.subarray(start, start + headerLength))
+  const descr = header.match(/'descr'\s*:\s*'([^']+)'/)?.[1] ?? ''
+  const fortran = /'fortran_order'\s*:\s*True/.test(header)
+  const shape = (header.match(/'shape'\s*:\s*\(([^)]*)\)/)?.[1] ?? '').split(',').map(s => s.trim()).filter(Boolean).map(Number)
+  const count = shape.reduce((a, n) => a * n, 1)
+  const at = start + headerLength
+  const little = descr[0] !== '>'
+  const kind = descr[1], size = Number(descr.slice(2))
+  const data = new DataView(b.buffer, b.byteOffset + at, b.byteLength - at)
+  const read: Record<string, (o: number) => string> = {
+    b1: o => data.getUint8(o) ? 'True' : 'False',
+    i1: o => String(data.getInt8(o)), i2: o => String(data.getInt16(o, little)), i4: o => String(data.getInt32(o, little)), i8: o => String(data.getBigInt64(o, little)),
+    u1: o => String(data.getUint8(o)), u2: o => String(data.getUint16(o, little)), u4: o => String(data.getUint32(o, little)), u8: o => String(data.getBigUint64(o, little)),
+    f4: o => num(data.getFloat32(o, little)), f8: o => num(data.getFloat64(o, little)), f2: o => num(half(data.getUint16(o, little))),
+    c8: o => complex(data.getFloat32(o, little), data.getFloat32(o + 4, little)), c16: o => complex(data.getFloat64(o, little), data.getFloat64(o + 8, little)),
+  }
+  const one = read[kind + size] ?? (kind === 'U' ? (o: number) => { let s = ''; for (let i = 0; i < size; i++) { const c = data.getUint32(o + i * 4, little); if (!c) break; s += String.fromCodePoint(c) } return s }
+    : kind === 'S' || kind === 'a' ? (o: number) => cString(new Uint8Array(data.buffer, data.byteOffset + o, size), 0) : null)
+  if (!one) throw new Error(descr.includes('O') ? 'This array holds Python objects, which only Python can read.' : `Arrays of ${descr} cannot be shown yet.`)
+  const item = kind === 'U' ? size * 4 : kind === 'b' ? 1 : size
+  if (at + count * item > b.length) throw new Error('This array is cut short.')
+  return { name, shape, descr, fortran, count, values: i => one(i * item) }
+}
+const num = (n: number) => Number.isInteger(n) ? String(n) : Math.abs(n) >= 1e-4 && Math.abs(n) < 1e9 ? String(+n.toPrecision(8)) : n.toExponential(4)
+const complex = (re: number, im: number) => `${num(re)}${im < 0 ? '−' : '+'}${num(Math.abs(im))}j`
+const half = (h: number) => { const e = (h >> 10) & 31, f = h & 1023, s = h >> 15 ? -1 : 1; return e === 0 ? s * 2 ** -14 * (f / 1024) : e === 31 ? (f ? NaN : s * Infinity) : s * 2 ** (e - 15) * (1 + f / 1024) }
+const DTYPES: Record<string, string> = { b: 'true or false', i: 'whole numbers', u: 'whole numbers, never negative', f: 'decimal numbers', c: 'complex numbers', U: 'text', S: 'bytes', a: 'bytes' }
+export function NumpyView({ file }: { file: File }) {
+  const [arrays, setArrays] = useState<NpArray[] | null>(null)
+  const [chosen, setChosen] = useState(0)
+  const [state, setState] = useState('Opening…')
+  useEffect(() => {
+    let gone = false
+    void (async () => {
+      if (file.size > 1024 ** 3) throw new Error('Arrays over 1 GB are not opened here.')
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+        const { default: JSZip } = await import('jszip')
+        const zip = await JSZip.loadAsync(bytes)
+        const out: NpArray[] = []
+        for (const entry of Object.values(zip.files).filter(e => !e.dir && e.name.endsWith('.npy'))) out.push(readNpy(entry.name.replace(/\.npy$/, ''), await entry.async('uint8array')))
+        return out
+      }
+      return [readNpy(baseName(file.name), bytes)]
+    })().then(found => { if (!gone) { setArrays(found); setState(found.length ? '' : 'This file holds no arrays.') } }).catch(error => { if (!gone) setState(`This array could not be read. ${addonProblem(error)}`) })
+    return () => { gone = true }
+  }, [file])
+  const a = arrays?.[chosen]
+  const rows = a ? (a.shape.length ? a.shape[0] : 1) : 0
+  const columns = a ? Math.max(1, a.count / Math.max(1, rows)) : 0
+  const shownColumns = Math.min(columns, 200)
+  const at = (r: number, c: number) => {
+    if (!a!.fortran || a!.shape.length < 2) return r * columns + c
+    // Column-major: the first index moves fastest.
+    const index = [r]
+    let rest = c
+    for (let d = a!.shape.length - 1; d >= 1; d--) { index[d] = rest % a!.shape[d]; rest = Math.floor(rest / a!.shape[d]) }
+    let flat = 0, step = 1
+    for (let d = 0; d < a!.shape.length; d++) { flat += index[d] * step; step *= a!.shape[d] }
+    return flat
+  }
+  return (
+    <Frame state={state} bar={a && <>
+      {arrays!.length > 1
+        ? <select className="small-pick" value={chosen} onChange={e => setChosen(Number(e.target.value))} aria-label="Array">{arrays!.map((x, i) => <option key={x.name} value={i}>{x.name}</option>)}</select>
+        : <span className="file-facts"><b>{a.name}</b></span>}
+      <span className="file-facts"><span>{a.shape.length ? a.shape.join(' × ') : 'One value'} · {DTYPES[a.descr[1]] ?? a.descr} ({a.descr.replace(/^[<>|=]/, '')})</span></span>
+    </>}>
+      {a && (
+        <div className="np-table" style={{ ['--np-columns' as string]: shownColumns }}>
+          <div className="np-head"><span>#</span>{Array.from({ length: shownColumns }, (_, c) => <span key={c}>{c}</span>)}</div>
+          <Rows items={Array.from({ length: rows }, (_, r) => r)} row={r => <><span className="np-index">{r}</span>{Array.from({ length: shownColumns }, (_, c) => <span key={c}>{a.values(at(r, c))}</span>)}</>} />
+          {columns > shownColumns && <p className="small-note">The first 200 of {columns} columns are shown.</p>}
+        </div>
+      )}
+    </Frame>
+  )
+}
+
+// ── Pages and Keynote files: the preview they keep inside, and the pictures in them ──
+const PdfView = lazy(() => import('./PdfView'))
+export function IworkView({ file }: { file: File }) {
+  const [found, setFound] = useState<{ preview?: string; pdf?: File; pictures: { name: string; url: string }[] } | null>(null)
+  const [state, setState] = useState('Opening…')
+  const [notZip, setNotZip] = useState(false)
+  useEffect(() => {
+    let gone = false
+    const made: string[] = []
+    void (async () => {
+      const head = new Uint8Array(await file.slice(0, 2).arrayBuffer())
+      if (head[0] !== 0x50 || head[1] !== 0x4b) { setNotZip(true); return null }
+      const { default: JSZip } = await import('jszip')
+      const zip = await JSZip.loadAsync(file)
+      const pdf = zip.file(/QuickLook\/Preview\.pdf$/i)[0]
+      if (pdf) return { pdf: new File([await pdf.async('uint8array') as BlobPart], `${baseName(file.name)}.pdf`), pictures: [] }
+      const url = async (entry: { async(t: 'blob'): Promise<Blob> }) => { const u = URL.createObjectURL(await entry.async('blob')); made.push(u); return u }
+      const preview = zip.file(/^preview\.jpg$/i)[0] ?? zip.file(/^preview-web\.jpg$/i)[0] ?? zip.file(/QuickLook\/Thumbnail\.jpg$/i)[0]
+      const pictures = await Promise.all(zip.file(/^Data\/.+\.(jpe?g|png|gif|tiff?|heic)$/i).filter(e => !/-small-/.test(e.name)).slice(0, 60)
+        .map(async e => ({ name: e.name.replace(/^Data\//, '').replace(/-\d+(\.\w+)$/, '$1'), url: await url(e) })))
+      return { preview: preview ? await url(preview) : undefined, pictures }
+    })().then(r => { if (!gone && r) { setFound(r); setState(r.preview || r.pdf || r.pictures.length ? '' : 'This file keeps no preview inside.') } })
+      .catch(error => { if (!gone) setState(`This file could not be opened. ${addonProblem(error)}`) })
+    return () => { gone = true; made.forEach(u => URL.revokeObjectURL(u)) }
+  }, [file])
+  if (notZip) return <Fallback file={file} />
+  if (found?.pdf) return <Suspense fallback={null}><PdfView file={found.pdf} /></Suspense>
+  const app = extensionOf(file.name) === 'key' ? 'Keynote' : 'Pages'
+  return (
+    <Frame state={state} bar={found && <span className="file-facts"><b>{baseName(file.name)}</b><span>{app} · the preview kept inside it</span></span>}>
+      {found && (
+        <div className="any-file iwork">
+          {found.preview && <img className="iwork-preview" src={found.preview} alt={`The first ${app === 'Keynote' ? 'slide' : 'page'}`} />}
+          {found.pictures.length > 0 && <>
+            <h4>Pictures in it</h4>
+            <div className="iwork-pictures">{found.pictures.map(p => <img key={p.url} src={p.url} alt={p.name} title={p.name} loading="lazy" />)}</div>
+          </>}
+          <p className="small-note">{app} keeps its {app === 'Keynote' ? 'slides' : 'pages'} in a form only {app} reads; this is the preview it saves alongside.</p>
+        </div>
+      )}
+    </Frame>
+  )
+}

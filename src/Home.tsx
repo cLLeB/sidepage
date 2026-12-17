@@ -20,7 +20,8 @@ const FAMILY_NAMES: [keyof typeof FAMILIES, string][] = [
   ['audio', 'Recordings'], ['midi', 'Recordings'], ['video', 'Videos'], ['picture', 'Pictures'], ['archive', 'Archives'], ['email', 'Email'],
   ['zim', 'Libraries'], ['map', 'Maps'], ['model', '3D models'], ['font', 'Fonts'], ['diagram', 'Diagrams'], ['dxf', 'Diagrams'],
   ['music', 'Music'], ['molecule', 'Molecules'], ['notebook', 'Notebooks'], ['tex', 'Documents'], ['calendar', 'Calendars'], ['contacts', 'Contacts'],
-  ['subtitles', 'Subtitles'], ['references', 'References'], ['kicad', 'Circuit boards'], ['gerber', 'Circuit boards'], ['locked', 'Locked files'], ['code', 'Code'],
+  ['subtitles', 'Subtitles'], ['references', 'References'], ['kicad', 'Circuit boards'], ['gerber', 'Circuit boards'], ['locked', 'Locked files'],
+  ['program', 'Programs'], ['shortcut', 'Shortcuts'], ['savedPage', 'Web pages'], ['torrent', 'Torrents'], ['plist', 'Data'], ['numpy', 'Data'], ['iwork', 'Documents'], ['code', 'Code'],
 ]
 const kindOf = (name: string) => {
   const ext = extensionOf(name)
