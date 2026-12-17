@@ -120,3 +120,43 @@ export async function unpackSingle(file: File): Promise<Unpacked | null> {
 
 // Whether unpacked bytes are a tar, to be opened as the archive it is.
 export const isTar = (bytes: Uint8Array) => bytes.length > 262 && new TextDecoder('latin1').decode(bytes.subarray(257, 262)) === 'ustar'
+
+// XAR archives (macOS installer packages, .pkg and .xar), which libarchive's web build does not read: a table of
+// contents in XML (squeezed with zlib) after a short header, then each file's bytes, each squeezed its own way.
+export type XarItem = { path: string; name: string; size: number; modified?: number; extract(): Promise<File> }
+export const isXar = (head: Uint8Array) => starts(head, 0x78, 0x61, 0x72, 0x21)
+export async function readXar(file: File): Promise<XarItem[]> {
+  const head = new DataView(await file.slice(0, 28).arrayBuffer())
+  const size = head.getUint16(4), packed = Number(head.getBigUint64(8))
+  const toc = new TextDecoder().decode(await stream(new Uint8Array(await file.slice(size, size + packed).arrayBuffer()), 'deflate'))
+  const doc = new DOMParser().parseFromString(toc, 'application/xml')
+  const heap = size + packed
+  const items: XarItem[] = []
+  const child = (el: Element, name: string) => [...el.children].find(c => c.localName === name)
+  const walk = (el: Element, folder: string) => {
+    for (const entry of [...el.children].filter(c => c.localName === 'file')) {
+      const name = child(entry, 'name')?.textContent ?? 'file'
+      const type = child(entry, 'type')?.textContent
+      if (type === 'directory') { walk(entry, `${folder}${name}/`); continue }
+      const data = child(entry, 'data')
+      if (type !== 'file' || !data) continue
+      const offset = Number(child(data, 'offset')?.textContent ?? 0), length = Number(child(data, 'length')?.textContent ?? 0)
+      const style = child(data, 'encoding')?.getAttribute('style') ?? 'application/octet-stream'
+      const mtime = Date.parse(child(entry, 'mtime')?.textContent ?? '')
+      items.push({
+        path: folder, name, size: Number(child(data, 'size')?.textContent ?? length), modified: Number.isNaN(mtime) ? undefined : mtime,
+        extract: async () => {
+          const raw = new Uint8Array(await file.slice(heap + offset, heap + offset + length).arrayBuffer())
+          const bytes = /gzip|zlib/.test(style) ? await stream(raw, 'deflate')
+            : /bzip2/.test(style) ? (await unpackSingle(new File([raw], 'x.bz2')))!.bytes
+              : /xz/.test(style) ? await unxz(raw) : /lzma/.test(style) ? await lzma(raw) : raw
+          return new File([bytes as BlobPart], name)
+        },
+      })
+    }
+  }
+  const root = doc.getElementsByTagName('toc')[0]
+  if (!root) throw new Error('This XAR archive has no table of contents.')
+  walk(root, '')
+  return items
+}

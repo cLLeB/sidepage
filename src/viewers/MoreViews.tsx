@@ -292,6 +292,14 @@ export function ArchiveView({ file }: { file: File }) {
         setItems(all.map(({ file: inner, path }) => ({ path: path.replace(/^\/+/, ''), name: inner.name, size: inner.size, modified: inner.lastModified, extract: () => inner.extract() })))
         setState(all.length ? '' : 'This archive is empty.')
       }
+      // A XAR archive (a macOS installer package) is read here: libarchive's web build does not know it.
+      const { isXar, readXar } = await import('../lib/unpack')
+      if (isXar(new Uint8Array(await file.slice(0, 4).arrayBuffer()))) {
+        const found = await readXar(file).catch(error => { if (!gone) setState(`This archive could not be opened. ${addonProblem(error)}`); return null })
+        if (gone || !found) return
+        setItems(found); setState(found.length ? '' : 'This archive is empty.')
+        return
+      }
       try { await openArchive(file) }
       catch (error) {
         if (gone) return
