@@ -29,7 +29,10 @@ export const KINDS = {
   email: ['eml', 'msg', 'mbox'],
   font: ['ttf', 'otf', 'woff', 'woff2', 'ttc'],
   // Pictures from phones, cameras and design tools.
-  picture: ['heic', 'heif', 'psd', 'tif', 'tiff', 'ico', 'cur', 'tga', 'jxl', 'dng', 'cr2', 'cr3', 'nef', 'nrw', 'arw', 'orf', 'rw2', 'raf', 'pef', 'srw', 'ppm', 'pgm', 'pbm', 'pnm'],
+  picture: ['heic', 'heif', 'psd', 'tif', 'tiff', 'ico', 'cur', 'tga', 'jxl', 'dng', 'cr2', 'cr3', 'nef', 'nrw', 'arw', 'orf', 'rw2', 'raf', 'pef', 'srw', 'ppm', 'pgm', 'pbm', 'pnm',
+    // Camera RAW from more makers, and rarer formats read by ImageMagick.
+    '3fr', 'ari', 'bay', 'crw', 'dcr', 'erf', 'fff', 'iiq', 'kdc', 'mef', 'mos', 'mrw', 'ptx', 'rwl', 'sr2', 'srf', 'x3f',
+    'pcx', 'dcx', 'xbm', 'xpm', 'dds', 'exr', 'hdr', 'qoi', 'jp2', 'j2k', 'jpf', 'jpx', 'sgi', 'ras', 'wbmp', 'pict', 'pct', 'fits', 'fts', 'mng', 'pfm', 'pam', 'dpx', 'cin', 'miff', 'xcf'],
   // Data to query with SQL.
   data: ['parquet', 'jsonl', 'ndjson'],
   // Diagrams written as text or drawn in draw.io and Excalidraw.

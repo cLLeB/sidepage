@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AArrowDown, AArrowUp, ArrowLeft, Bookmark, ArrowRight, Code2, Dices, Download, Forward, Reply, ReplyAll, RotateCw, Copy, Eye, File as FileIcon, FileArchive, FileText, Folder, FolderOpen, Hash, House, Image as ImageIcon, Layers, ListTree, Lock, Mail, Paperclip, Search, SquareArrowOutUpRight, StickyNote, Type } from 'lucide-react'
 import { Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen, useSurface } from './Aside'
@@ -600,7 +600,31 @@ export function FontView({ file }: { file: File }) {
 // HEIC/HEIF by libheif-js (LGPL-3.0), Photoshop by ag-psd (MIT) with its layers, TIFF by UTIF.js (MIT), Targa by
 // tga-js (MIT), JPEG XL by jSquash (Apache-2.0), camera RAW by the full-size preview every camera writes into it,
 // icons by the browser, and Netpbm by a few lines here.
-const RAW = ['dng', 'cr2', 'cr3', 'nef', 'nrw', 'arw', 'orf', 'rw2', 'raf', 'pef', 'srw']
+const RAW = ['dng', 'cr2', 'cr3', 'nef', 'nrw', 'arw', 'orf', 'rw2', 'raf', 'pef', 'srw', '3fr', 'ari', 'bay', 'crw', 'dcr', 'erf', 'fff', 'iiq', 'kdc', 'mef', 'mos', 'mrw', 'ptx', 'rwl', 'sr2', 'srf', 'x3f']
+// Pictures read by ImageMagick (magick-wasm, Apache-2.0), fetched the first time (about 16 MB): by the format each
+// ending names, as some of them carry no mark of their own to be known by.
+const MAGICK: Record<string, string> = {
+  pcx: 'PCX', dcx: 'DCX', xbm: 'XBM', xpm: 'XPM', dds: 'DDS', exr: 'EXR', hdr: 'HDR', qoi: 'QOI', jp2: 'JP2', j2k: 'J2K', jpf: 'JP2', jpx: 'JP2',
+  sgi: 'SGI', ras: 'RAS', wbmp: 'WBMP', pict: 'PICT', pct: 'PICT', fits: 'FITS', fts: 'FITS', mng: 'MNG', pfm: 'PFM', pam: 'PAM', dpx: 'DPX',
+  cin: 'CIN', miff: 'MIFF', xcf: 'XCF',
+}
+type Magick = { initializeImageMagick(wasm: URL): Promise<void>; ImageMagick: { read(data: Uint8Array, format: string, then: (image: { width: number; height: number; write(format: string, done: (data: Uint8Array) => void): void }) => void): void }; MagickFormat: Record<string, string> }
+let magick: Promise<Magick> | null = null
+const MAGICK_WASM = '@imagemagick/magick-wasm@0.0.47'
+async function viaMagick(bytes: Uint8Array, format: string): Promise<{ blob: Blob; width: number; height: number }> {
+  magick ??= (async () => {
+    const m = await addon<Magick>(fromNpm(MAGICK_WASM))
+    await m.initializeImageMagick(new URL(fromNpm(MAGICK_WASM, 'dist/x86/magick.wasm')))
+    return m
+  })()
+  magick.catch(() => { magick = null })
+  const m = await magick
+  return new Promise((resolve, reject) => {
+    try {
+      m.ImageMagick.read(bytes, format, image => image.write(m.MagickFormat.Png, data => resolve({ blob: new Blob([data.slice() as BlobPart], { type: 'image/png' }), width: image.width, height: image.height })))
+    } catch (error) { reject(error) }
+  })
+}
 const canvasOf = (width: number, height: number, rgba?: Uint8ClampedArray) => {
   const canvas = document.createElement('canvas')
   canvas.width = width; canvas.height = height
@@ -684,6 +708,10 @@ export async function decodePicture(file: File): Promise<Decoded> {
     const data = await (m.decode ?? m.default.decode)(bytes.buffer)
     return { canvas: canvasOf(data.width, data.height, data.data), facts: [['Size', `${data.width} × ${data.height}`]] }
   }
+  if (MAGICK[ext]) {
+    const found = await viaMagick(bytes, MAGICK[ext])
+    return { blob: found.blob, facts: [['Size', `${found.width} × ${found.height}`]] }
+  }
   if (RAW.includes(ext)) {
     const blob = rawPreview(bytes)
     if (!blob) throw new Error('This camera file holds no preview to show.')
@@ -694,7 +722,12 @@ export async function decodePicture(file: File): Promise<Decoded> {
 }
 const blobOf = (canvas: HTMLCanvasElement) => new Promise<Blob>(resolve => canvas.toBlob(b => resolve(b!), 'image/png'))
 
+// Pictures with layers (Photoshop) keep their own view with the layers beside them; any other picture, once decoded,
+// is shown by the picture viewer with all its tools (crop, adjust, read text, take the background away…), under its
+// own name so its notes stay its own.
+const FullPicture = lazy(() => import('./ImageView'))
 export function PictureView({ file }: { file: File }) {
+  const [plain, setPlain] = useState<File | null>(null)
   const [state, setState] = useState('Opening the picture…')
   const [url, setUrl] = useState('')
   const [whole, setWhole] = useState('')
@@ -709,7 +742,9 @@ export function PictureView({ file }: { file: File }) {
     const keep = (blob: Blob) => { const u = URL.createObjectURL(blob); made.push(u); return u }
     void decodePicture(file).then(async found => {
       if (gone) return
-      const shown = keep(found.blob ?? await blobOf(found.canvas!))
+      const picture = found.blob ?? await blobOf(found.canvas!)
+      if (!found.layers?.length) { setPlain(new File([picture], file.name, { type: picture.type || 'image/png' })); return }
+      const shown = keep(picture)
       setUrl(shown); setWhole(shown)
       setFacts([...found.facts, ['File', `${extensionOf(file.name).toUpperCase()} · ${sizeOf(file.size)}`]])
       if (found.layers?.length) setLayers(await Promise.all(found.layers.filter(l => l.canvas).map(async l => ({ name: l.name, hidden: l.hidden, url: keep(await blobOf(l.canvas!)) }))))
@@ -736,6 +771,7 @@ export function PictureView({ file }: { file: File }) {
     const png = await turned()
     await saveFileAs(`${baseName(file.name)}.png`, new Uint8Array(await png.arrayBuffer()))
   }
+  if (plain) return <Suspense fallback={null}><FullPicture file={plain} /></Suspense>
   return (
     <Frame state={state} bar={url ? <>
       <span className="file-facts"><ImageIcon size={15} /><b>{baseName(file.name)}</b><span>{facts[0]?.[1]}</span></span>
