@@ -17,7 +17,7 @@ export const KINDS = {
     'avi', 'wmv', 'flv', 'f4v', '3gp', '3g2', 'mpg', 'mpeg', 'm2v', 'mts', 'm2ts', 'vob', 'asf', 'rm', 'rmvb', 'divx', 'ogm', 'dv', 'mxf'],
   notebook: ['ipynb'],
   kicad: ['kicad_sch', 'kicad_pcb'],
-  map: ['gpx', 'kml', 'kmz', 'tcx', 'geojson', 'topojson'],
+  map: ['gpx', 'kml', 'kmz', 'tcx', 'geojson', 'topojson', 'shp'],
   // Source code, configuration and text, shown as a code editor shows them (lib/languages.ts).
   code: Object.keys(LANGUAGE_OF),
   // Whole websites kept offline: Wikipedia and the rest of the Kiwix library.
@@ -55,6 +55,16 @@ export const KINDS = {
   numpy: ['npy', 'npz'],
   // Pages and Keynote files (a .key that is a key for a website's certificate opens as text).
   iwork: ['pages', 'key'],
+  access: ['mdb', 'accdb'],
+  dicom: ['dcm', 'dicom'],
+  // Scientific data: HDF5, and NetCDF (a .nc that is G-code for a machine opens as text).
+  hdf: ['h5', 'hdf5', 'he5', 'nc', 'nc4'],
+  guitar: ['gp', 'gp3', 'gp4', 'gp5'],
+  abc: ['abc'],
+  xps: ['xps', 'oxps'],
+  dwg: ['dwg'],
+  bpmn: ['bpmn'],
+  pgp: ['gpg', 'pgp'],
   gerber: ['gbr', 'ger', 'gtl', 'gbl', 'gto', 'gbo', 'gts', 'gbs', 'gtp', 'gbp', 'gko', 'gm1', 'gml', 'drl', 'xln'],
 }
 export const ADDON_EXTENSIONS = Object.values(KINDS).flat()

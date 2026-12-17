@@ -65,6 +65,15 @@ export function viewerFor(name: string) {
   if (KINDS.plist.includes(ext)) return PlistView
   if (KINDS.numpy.includes(ext)) return NumpyView
   if (KINDS.iwork.includes(ext)) return IworkView
+  if (KINDS.access.includes(ext)) return AccessView
+  if (KINDS.dicom.includes(ext)) return DicomView
+  if (KINDS.hdf.includes(ext)) return DataTreeView
+  if (KINDS.guitar.includes(ext)) return GuitarProView
+  if (KINDS.abc.includes(ext)) return AbcView
+  if (KINDS.xps.includes(ext)) return XpsView
+  if (KINDS.dwg.includes(ext)) return DwgView
+  if (KINDS.bpmn.includes(ext)) return BpmnView
+  if (KINDS.pgp.includes(ext)) return PgpView
   // Source code, configuration and text last, so no other kind's ending is taken (and files known by their whole name, such as Makefile).
   if (languageOf(name)) return CodeView
   return null
@@ -77,6 +86,10 @@ const DiagramView = structuredView('DiagramView'), DxfView = structuredView('Dxf
 const smallView = <K extends string>(name: K) => lazy(() => import('./SmallViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
 const ProgramView = smallView('ProgramView'), ShortcutView = smallView('ShortcutView'), SavedPageView = smallView('SavedPageView'), TorrentView = smallView('TorrentView'),
   PlistView = smallView('PlistView'), NumpyView = smallView('NumpyView'), IworkView = smallView('IworkView')
+
+const readerView = <K extends string>(name: K) => lazy(() => import('./ReaderViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
+const AccessView = readerView('AccessView'), DicomView = readerView('DicomView'), DataTreeView = readerView('DataTreeView'), GuitarProView = readerView('GuitarProView'),
+  AbcView = readerView('AbcView'), XpsView = readerView('XpsView'), DwgView = readerView('DwgView'), BpmnView = readerView('BpmnView'), PgpView = readerView('PgpView')
 
 // Every file opens: one Sidepage has no viewer for shows what it is and what is inside it.
 export const viewerOrAny = (name: string) => viewerFor(name) ?? FileView

@@ -446,6 +446,7 @@ const toVtt = (srt: string) => `WEBVTT\n\n${srt.replace(/\r/g, '').replace(/(\d\
 type Chapter = { title: string; from: number }
 // An .mts can be a video from a camera (AVCHD) or a TypeScript module: the camera's is a transport stream, its
 // packets starting with the sync byte 0x47.
+const GuitarScore = lazy(() => import('./ReaderViews').then(m => ({ default: m.GuitarProView })))
 const TypeScriptModule = lazy(() => import('./CodeView'))
 export function MediaView({ file }: { file: File }) {
   const [code, setCode] = useState(false)
@@ -910,9 +911,21 @@ const distance = (metres: number) => metres >= 1000 ? `${(metres / 1000).toFixed
 const duration = (seconds: number) => { const h = Math.floor(seconds / 3600), m = Math.round(seconds % 3600 / 60); return h ? `${h} h ${m} min` : `${m} min` }
 const about = (place: Place) => [place.metres ? distance(place.metres) : '', place.climb >= 1 ? `↑ ${Math.round(place.climb)} m` : '', place.seconds ? duration(place.seconds) : ''].filter(Boolean).join(' · ')
 
+// A Guitar Pro 6 score shares the .gpx ending with GPS tracks: it is known by its first bytes.
+const GUITAR_PRO = 'A Guitar Pro score'
 async function readMap(file: File): Promise<Geo> {
   const ext = extensionOf(file.name)
   if (ext === 'geojson') return JSON.parse(await file.text()) as Geo
+  if (ext === 'gpx' && /^BCF[SZ]/.test(await file.slice(0, 4).text())) throw new Error(GUITAR_PRO)
+  if (ext === 'shp') {
+    // Shapefiles (shpjs, MIT), with the names and fields (.dbf) and the projection (.prj) kept beside them on the computer.
+    const shp = await addon<O3D>(fromNpm('shpjs@6.2.0'))
+    const { besideIt } = await import('../lib/disk')
+    const [table, projection] = await Promise.all([besideIt(file.name, 'dbf'), besideIt(file.name, 'prj')])
+    const shapes = shp.parseShp(await file.arrayBuffer(), projection ? new TextDecoder().decode(projection) : undefined) as unknown[]
+    const fields = table ? shp.parseDbf(table.buffer, (await besideIt(file.name, 'cpg')) ?? undefined) as Record<string, unknown>[] : []
+    return { type: 'FeatureCollection', features: shapes.map((geometry, i) => ({ type: 'Feature', geometry, properties: fields[i] ?? {} })) } as Geo
+  }
   if (ext === 'topojson') {
     const topology = JSON.parse(await file.text()) as { objects: Record<string, unknown> }
     const topojson = await addon<O3D>(fromNpm('topojson-client@3.1.0'))
@@ -957,6 +970,7 @@ export function MapView({ file }: { file: File }) {
   const [places, setPlaces] = useState<Place[]>([])
   const [chosen, setChosen] = useState<Place | null>(null)
   const [base, setBase] = useState<keyof typeof TILES>('streets')
+  const [guitar, setGuitar] = useState(false)
   useEffect(() => {
     let gone = false
     const shown = layers.current
@@ -986,7 +1000,7 @@ export function MapView({ file }: { file: File }) {
         setChosen(found.length === 1 ? found[0] : null)
         setState('')
         remember(file.name, found.map(place => [place.name, place.feature.properties?.description ?? place.feature.properties?.desc ?? ''].join('\n')))
-      } catch (error) { if (!gone) setState(error instanceof SyntaxError ? 'This file is not well-formed GeoJSON.' : addonProblem(error)) }
+      } catch (error) { if (!gone) { if ((error as Error)?.message === GUITAR_PRO) setGuitar(true); else setState(error instanceof SyntaxError ? 'This file is not well-formed GeoJSON.' : addonProblem(error)) } }
     })()
     return () => { gone = true; map.current?.remove(); map.current = null; shown.clear() }
   }, [file])
@@ -1043,6 +1057,7 @@ export function MapView({ file }: { file: File }) {
   const details = chosen ? Object.entries(chosen.feature.properties ?? {})
     .filter(([key, value]) => !HIDDEN_KEYS.includes(key) && value !== null && value !== '' && typeof value !== 'object').slice(0, 12) : []
   const total = places.reduce((sum, place) => sum + place.metres, 0)
+  if (guitar) return <Suspense fallback={null}><GuitarScore file={file} /></Suspense>
   return (
     <Frame state={state} bar={<>
       <span className="viewer-pos">{places.length ? `${places.length} ${places.length === 1 ? 'shape' : 'shapes'}${total ? ` · ${distance(total)}` : ''}` : ''}</span>

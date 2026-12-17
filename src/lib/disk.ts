@@ -9,6 +9,16 @@ export const onComputer = isTauri && !isMobile
 const KEY = (name: string) => `sidepage:path:${name}`
 export const rememberPath = (name: string, path: string) => { try { localStorage.setItem(KEY(name), path) } catch { /* not remembered */ } }
 export const pathOf = (name: string): string | null => (onComputer ? localStorage.getItem(KEY(name)) : null)
+// A file lying beside one opened from the computer, with the same name and another ending (a shapefile's .dbf and
+// .prj), when there is one.
+export async function besideIt(name: string, ending: string): Promise<Uint8Array | null> {
+  const path = pathOf(name)
+  if (!path) return null
+  for (const end of [ending.toLowerCase(), ending.toUpperCase()]) {
+    try { return new Uint8Array(await invoke<ArrayBuffer>('read_path', { path: path.replace(/\.[^.\\/]+$/, `.${end}`) })) } catch { /* not there */ }
+  }
+  return null
+}
 
 // Kinds read a stretch at a time, or streamed, rather than loaded whole.
 const STREAMED = ['zim', 'mp4', 'm4v', 'webm', 'mov', 'mkv', 'ogv', 'mp3', 'm4a', 'm4b', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wav', 'weba',

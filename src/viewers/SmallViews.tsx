@@ -46,6 +46,23 @@ function Rows<T>({ items, row, className }: { items: T[]; row: (item: T, index: 
   )
 }
 
+// A table of any size (an array, a database table), drawing only the rows on screen and at most 200 columns.
+export function ArrayTable({ heads, rows, cell, index = true }: { heads: string[]; rows: number; cell: (row: number, column: number) => string; index?: boolean }) {
+  const shown = Math.min(heads.length, 200)
+  const items = useMemo(() => Array.from({ length: rows }, (_, r) => r), [rows])
+  return (
+    <div className={`np-table${index ? '' : ' np-plain'}`} style={{ ['--np-columns' as string]: shown }}>
+      <div className="np-head">{index && <span>#</span>}{heads.slice(0, shown).map((h, c) => <span key={c} title={h}>{h}</span>)}</div>
+      <Rows items={items} row={r => <>{index && <span className="np-index">{r}</span>}{Array.from({ length: shown }, (_, c) => <span key={c}>{cell(r, c)}</span>)}</>} />
+      {heads.length > shown && <p className="small-note">The first 200 of {heads.length} columns are shown.</p>}
+    </div>
+  )
+}
+export const showValue = (v: unknown): string => v === null || v === undefined ? '' : typeof v === 'number' ? num(v) : typeof v === 'bigint' ? String(v)
+  : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v instanceof Date ? v.toLocaleString() : v instanceof Uint8Array ? `${v.length} bytes`
+  : ArrayBuffer.isView(v) ? `[${Array.from(v as unknown as ArrayLike<number>).slice(0, 8).map(x => typeof x === 'number' ? num(x) : String(x)).join(', ')}${(v as unknown as ArrayLike<number>).length > 8 ? ', …' : ''}]`
+  : Array.isArray(v) ? (v.length <= 8 ? `[${v.map(showValue).join(', ')}]` : `[${v.slice(0, 8).map(showValue).join(', ')}, …]`) : typeof v === 'object' ? JSON.stringify(v) : String(v)
+
 // A sheet of facts, as a Properties window shows them.
 function Facts({ rows }: { rows: [string, ReactNode][] }) {
   return <dl className="small-facts">{rows.filter(([, v]) => v !== '' && v !== undefined && v !== null).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
@@ -650,7 +667,7 @@ function readNpy(name: string, b: Uint8Array): NpArray {
   if (at + count * item > b.length) throw new Error('This array is cut short.')
   return { name, shape, descr, fortran, count, values: i => one(i * item) }
 }
-const num = (n: number) => Number.isInteger(n) ? String(n) : Math.abs(n) >= 1e-4 && Math.abs(n) < 1e9 ? String(+n.toPrecision(8)) : n.toExponential(4)
+export const num = (n: number) => Number.isInteger(n) ? String(n) : Math.abs(n) >= 1e-4 && Math.abs(n) < 1e9 ? String(+n.toPrecision(8)) : n.toExponential(4)
 const complex = (re: number, im: number) => `${num(re)}${im < 0 ? '−' : '+'}${num(Math.abs(im))}j`
 const half = (h: number) => { const e = (h >> 10) & 31, f = h & 1023, s = h >> 15 ? -1 : 1; return e === 0 ? s * 2 ** -14 * (f / 1024) : e === 31 ? (f ? NaN : s * Infinity) : s * 2 ** (e - 15) * (1 + f / 1024) }
 const DTYPES: Record<string, string> = { b: 'true or false', i: 'whole numbers', u: 'whole numbers, never negative', f: 'decimal numbers', c: 'complex numbers', U: 'text', S: 'bytes', a: 'bytes' }
@@ -677,7 +694,6 @@ export function NumpyView({ file }: { file: File }) {
   const a = arrays?.[chosen]
   const rows = a ? (a.shape.length ? a.shape[0] : 1) : 0
   const columns = a ? Math.max(1, a.count / Math.max(1, rows)) : 0
-  const shownColumns = Math.min(columns, 200)
   const at = (r: number, c: number) => {
     if (!a!.fortran || a!.shape.length < 2) return r * columns + c
     // Column-major: the first index moves fastest.
@@ -695,13 +711,7 @@ export function NumpyView({ file }: { file: File }) {
         : <span className="file-facts"><b>{a.name}</b></span>}
       <span className="file-facts"><span>{a.shape.length ? a.shape.join(' × ') : 'One value'} · {DTYPES[a.descr[1]] ?? a.descr} ({a.descr.replace(/^[<>|=]/, '')})</span></span>
     </>}>
-      {a && (
-        <div className="np-table" style={{ ['--np-columns' as string]: shownColumns }}>
-          <div className="np-head"><span>#</span>{Array.from({ length: shownColumns }, (_, c) => <span key={c}>{c}</span>)}</div>
-          <Rows items={Array.from({ length: rows }, (_, r) => r)} row={r => <><span className="np-index">{r}</span>{Array.from({ length: shownColumns }, (_, c) => <span key={c}>{a.values(at(r, c))}</span>)}</>} />
-          {columns > shownColumns && <p className="small-note">The first 200 of {columns} columns are shown.</p>}
-        </div>
-      )}
+      {a && <ArrayTable heads={Array.from({ length: columns }, (_, c) => String(c))} rows={rows} cell={(r, c) => a.values(at(r, c))} />}
     </Frame>
   )
 }

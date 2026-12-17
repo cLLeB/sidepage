@@ -1,0 +1,655 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Contrast, Copy, FileDown, KeyRound, Lock, Maximize, Minus, Music, Pause, Play, Plus, RotateCcw, Square, Timer } from 'lucide-react'
+import { Tool } from '../ui'
+import { Frame, sizeOf } from './MoreViews'
+import { ArrayTable, showValue } from './SmallViews'
+import { addon, addonProblem, addonScript, fromNpm } from '../lib/addons'
+import { baseName, extensionOf, saveFileAs } from '../lib/platform'
+import type { XpsPage } from '../lib/xps'
+
+// Kinds of file read by an engine fetched the first time one is opened: Access databases, medical scans (DICOM),
+// scientific data (HDF5, NetCDF), Guitar Pro and ABC scores, XPS documents, BPMN process maps, files locked with
+// OpenPGP, and AutoCAD drawings (DWG).
+
+type Any = any // eslint-disable-line @typescript-eslint/no-explicit-any
+const openInSidepage = (file: File) => window.dispatchEvent(new CustomEvent('sidepage:open-file', { detail: file }))
+const CodeView = lazy(() => import('./CodeView'))
+const DxfView = lazy(() => import('./StructuredViews').then(m => ({ default: m.DxfView })))
+
+// Heavy work (turning a document or drawing into another form) in a worker of its own, so the app stays free.
+function inWorker(source: string, input: Uint8Array): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+    const worker = new Worker(url, { type: 'module' })
+    const done = () => { worker.terminate(); URL.revokeObjectURL(url) }
+    worker.onmessage = (e: MessageEvent<{ out?: Uint8Array; error?: string }>) => { done(); if (e.data.error) reject(new Error(e.data.error)); else resolve(e.data.out!) }
+    worker.onerror = e => { done(); reject(new Error(e.message || 'The converter stopped.')) }
+    worker.postMessage(input, [input.buffer])
+  })
+}
+// The engine is fetched inside the handler: one that waits for its WebAssembly as it loads would miss the message.
+const workerSource = (module: string, body: string) => `onmessage = async e => {
+  try { const engine = await import('${module}'); const input = e.data; const out = await (async () => { ${body} })(); postMessage({ out }, [out.buffer]) }
+  catch (error) { postMessage({ error: String(error?.message ?? error) }) }
+}`
+// A file whose bytes are read once it opens.
+function useLoaded<T>(file: File, read: (file: File) => Promise<T>, opening: string) {
+  const [found, setFound] = useState<T | null>(null)
+  const [state, setState] = useState(opening)
+  useEffect(() => {
+    let gone = false
+    setFound(null); setState(opening)
+    read(file).then(r => { if (!gone) { setFound(r); setState('') } }).catch(error => { if (!gone) setState(addonProblem(error)) })
+    return () => { gone = true }
+  }, [file]) // eslint-disable-line react-hooks/exhaustive-deps
+  return [found, state, setState] as const
+}
+
+// ── Access databases (.mdb, .accdb): every table, as Access shows it (mdb-reader, MIT) ──
+type Db = { names: string[]; table(name: string): { heads: string[]; rows: unknown[][] } }
+async function openDb(file: File, password?: string): Promise<Db> {
+  const [{ default: MDBReader }, { Buffer }] = await Promise.all([addon<Any>(fromNpm('mdb-reader@3.2.2')), addon<Any>(fromNpm('buffer@6.0.3'))])
+  const reader = new MDBReader(Buffer.from(await file.arrayBuffer()), password ? { password } : undefined)
+  return {
+    names: reader.getTableNames() as string[],
+    table(name) {
+      const t = reader.getTable(name)
+      const heads = t.getColumnNames() as string[]
+      return { heads, rows: (t.getData() as Record<string, unknown>[]).map(row => heads.map(h => row[h])) }
+    },
+  }
+}
+const csvCell = (v: unknown) => { const s = v instanceof Date ? v.toISOString() : showValue(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
+export function AccessView({ file }: { file: File }) {
+  const [db, setDb] = useState<Db | null>(null)
+  const [state, setState] = useState('Opening the database…')
+  const [locked, setLocked] = useState(false)
+  const [password, setPassword] = useState('')
+  const [chosen, setChosen] = useState('')
+  const [table, setTable] = useState<{ heads: string[]; rows: unknown[][] } | null>(null)
+  const open = async (pw?: string) => {
+    try {
+      const made = await openDb(file, pw)
+      setDb(made); setLocked(false); setState(made.names.length ? '' : 'This database has no tables.')
+      setChosen(made.names[0] ?? '')
+    } catch (error) {
+      if (/password|encrypt/i.test(String(error))) { setLocked(true); setState(pw ? 'That password does not open it.' : '') } else setState(`This database could not be opened. ${addonProblem(error)}`)
+    }
+  }
+  useEffect(() => { setDb(null); setTable(null); void open() }, [file]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (db && chosen) { try { setTable(db.table(chosen)) } catch (error) { setState(addonProblem(error)) } } }, [db, chosen])
+  const saveCsv = () => table && void saveFileAs(`${baseName(file.name)} ${chosen}.csv`, new TextEncoder().encode([table.heads, ...table.rows].map(r => r.map(csvCell).join(',')).join('\r\n')))
+  if (locked) return (
+    <Frame state={state}>
+      <form className="unlock" onSubmit={e => { e.preventDefault(); if (password) void open(password) }}>
+        <Lock size={28} strokeWidth={1.5} />
+        <p><b>{baseName(file.name)}</b> is locked with a password.</p>
+        <input type="password" autoFocus value={password} onChange={e => setPassword(e.target.value)} placeholder="Password" aria-label="Password" />
+        <button type="submit" disabled={!password}>Open</button>
+      </form>
+    </Frame>
+  )
+  return (
+    <Frame state={state} bar={db && <>
+      <select className="small-pick" value={chosen} onChange={e => setChosen(e.target.value)} aria-label="Table">{db.names.map(n => <option key={n}>{n}</option>)}</select>
+      {table && <span className="file-facts"><span>{table.rows.length} {table.rows.length === 1 ? 'row' : 'rows'} · {table.heads.length} fields</span></span>}
+      <span className="grow" />
+      <Tool quiet icon={FileDown} label="Save as CSV" hint="Save this table as a CSV file, for any spreadsheet" onClick={saveCsv} />
+    </>}>
+      {table && <ArrayTable heads={table.heads} rows={table.rows.length} cell={(r, c) => showValue(table.rows[r][c])} index={false} />}
+    </Frame>
+  )
+}
+
+// ── Medical scans (DICOM): the picture with window and level, as a radiology viewer shows it (dicom-parser, MIT) ──
+type Scan = {
+  rows: number; columns: number; frames: number; rgb: boolean; inverted: boolean
+  pixels(frame: number): Promise<ArrayLike<number> | ImageBitmap>
+  center: number; width: number; low: number; high: number
+  facts: Record<string, string>
+}
+const PRESETS: Record<string, [number, number]> = { Brain: [40, 80], 'Soft tissue': [50, 400], Lung: [-600, 1500], Bone: [400, 1800], Liver: [60, 160] }
+async function readScan(file: File): Promise<Scan> {
+  const m = await addon<Any>(fromNpm('dicom-parser@1.8.21'))
+  const dp = m.default ?? m
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  let ds: Any
+  try { ds = dp.parseDicom(bytes) } catch { ds = dp.parseDicom(bytes, { TransferSyntaxUID: '1.2.840.10008.1.2' }) }
+  const pixel = ds.elements.x7fe00010
+  if (!pixel) throw new Error('This DICOM file holds no picture (a report or a list, perhaps).')
+  const rows = ds.uint16('x00280010'), columns = ds.uint16('x00280011')
+  const bits = ds.uint16('x00280100') ?? 16, signed = ds.uint16('x00280103') === 1, samples = ds.uint16('x00280002') ?? 1
+  const frames = parseInt(ds.string('x00280008') ?? '1', 10) || 1
+  const slope = ds.floatString('x00281053') ?? 1, intercept = ds.floatString('x00281052') ?? 0
+  const photometric = (ds.string('x00280004') ?? 'MONOCHROME2').trim()
+  const syntax = ds.string('x00020010') ?? '1.2.840.10008.1.2'
+  const each = rows * columns * samples
+  let pixels: Scan['pixels']
+  if (pixel.encapsulatedPixelData) {
+    if (!['1.2.840.10008.1.2.4.50', '1.2.840.10008.1.2.4.51', '1.2.840.10008.1.2.4.57', '1.2.840.10008.1.2.4.70'].includes(syntax) || bits > 8)
+      throw new Error('This scan is compressed in a way Sidepage cannot show yet.')
+    pixels = async frame => {
+      const data = frames > 1 || pixel.fragments.length === 1 ? dp.readEncapsulatedImageFrame(ds, pixel, frame) : dp.readEncapsulatedPixelDataFromFragments(ds, pixel, 0, pixel.fragments.length)
+      return createImageBitmap(new Blob([Uint8Array.from(data as Uint8Array)], { type: 'image/jpeg' }))
+    }
+  } else {
+    const at = pixel.dataOffset, buffer = bytes.buffer.slice(bytes.byteOffset + at, bytes.byteOffset + at + pixel.length)
+    const all = bits === 8 ? new Uint8Array(buffer) : bits === 32 ? (signed ? new Int32Array(buffer) : new Uint32Array(buffer)) : signed ? new Int16Array(buffer.slice(0, buffer.byteLength & ~1)) : new Uint16Array(buffer.slice(0, buffer.byteLength & ~1))
+    pixels = async frame => all.subarray(frame * each, (frame + 1) * each)
+  }
+  // The range of values, for "Full range" and when the file names no window.
+  let low = Infinity, high = -Infinity
+  const first = await pixels(0)
+  if (!(first instanceof ImageBitmap)) {
+    for (let i = 0; i < first.length; i += Math.max(1, samples)) { const v = first[i] * slope + intercept; if (v < low) low = v; if (v > high) high = v }
+  } else { low = 0; high = 255 }
+  const centers = (ds.string('x00281050') ?? '').split('\\').map(Number), widths = (ds.string('x00281051') ?? '').split('\\').map(Number)
+  const center = Number.isFinite(centers[0]) && ds.string('x00281050') ? centers[0] : (low + high) / 2
+  const width = Number.isFinite(widths[0]) && widths[0] > 0 ? widths[0] : Math.max(1, high - low)
+  const date = (s?: string) => s && /^\d{8}$/.test(s.trim()) ? new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)).toLocaleDateString() : (s ?? '')
+  return {
+    rows, columns, frames, rgb: samples === 3, inverted: photometric === 'MONOCHROME1', low, high, center, width,
+    pixels,
+    facts: {
+      patient: (ds.string('x00100010') ?? '').replace(/\^+/g, ' ').trim(), id: ds.string('x00100020') ?? '', born: date(ds.string('x00100030')),
+      date: date(ds.string('x00080020')), study: ds.string('x00081030') ?? '', series: ds.string('x0008103e') ?? '', modality: ds.string('x00080060') ?? '',
+      place: ds.string('x00080080') ?? '', spacing: ds.string('x00280030') ?? '', slope: String(slope), intercept: String(intercept),
+    },
+  }
+}
+export function DicomView({ file }: { file: File }) {
+  const [scan, state] = useLoaded(file, readScan, 'Opening the scan…')
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [frame, setFrame] = useState(0)
+  const [win, setWin] = useState<[number, number] | null>(null)
+  const [invert, setInvert] = useState(false)
+  const [preset, setPreset] = useState('As saved')
+  const raw = useRef<ArrayLike<number> | ImageBitmap | null>(null)
+  const [ready, setReady] = useState(0)
+  useEffect(() => { if (scan) { setWin([scan.center, scan.width]); setFrame(0); setPreset('As saved') } }, [scan])
+  useEffect(() => {
+    if (!scan) return
+    let gone = false
+    void scan.pixels(frame).then(p => { if (!gone) { raw.current = p; setReady(n => n + 1) } })
+    return () => { gone = true }
+  }, [scan, frame])
+  // Drawn again only when the window, the frame or the inversion changes.
+  useEffect(() => {
+    const c = canvas.current, p = raw.current
+    if (!scan || !c || !p || !win) return
+    c.width = scan.columns; c.height = scan.rows
+    const g = c.getContext('2d')!
+    if (p instanceof ImageBitmap) { g.filter = (scan.inverted !== invert) ? 'invert(1)' : 'none'; g.drawImage(p, 0, 0); return }
+    const out = g.createImageData(scan.columns, scan.rows), d = out.data
+    const slope = Number(scan.facts.slope), intercept = Number(scan.facts.intercept)
+    const [center, width] = win, flip = scan.inverted !== invert
+    const lo = center - 0.5 - (width - 1) / 2, span = Math.max(1, width - 1)
+    for (let i = 0, j = 0; j < d.length; j += 4) {
+      if (scan.rgb) { d[j] = p[i++]; d[j + 1] = p[i++]; d[j + 2] = p[i++]; if (flip) { d[j] = 255 - d[j]; d[j + 1] = 255 - d[j + 1]; d[j + 2] = 255 - d[j + 2] } }
+      else {
+        let v = ((p[i++] * slope + intercept - lo) / span) * 255
+        v = v < 0 ? 0 : v > 255 ? 255 : v
+        if (flip) v = 255 - v
+        d[j] = d[j + 1] = d[j + 2] = v
+      }
+      d[j + 3] = 255
+    }
+    g.putImageData(out, 0, 0)
+  }, [scan, win, invert, ready])
+  // Dragging on the picture changes the window, as in every radiology viewer: across for width, up and down for level.
+  const drag = useRef<{ x: number; y: number; win: [number, number] } | null>(null)
+  const down = (e: React.PointerEvent) => { if (!win) return; drag.current = { x: e.clientX, y: e.clientY, win }; (e.target as Element).setPointerCapture(e.pointerId) }
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current
+    if (!d || !scan) return
+    const step = Math.max(1, (scan.high - scan.low) / 400)
+    setWin([d.win[0] + (e.clientY - d.y) * step, Math.max(1, d.win[1] + (e.clientX - d.x) * step)])
+    setPreset('')
+  }
+  const choose = (name: string) => {
+    if (!scan) return
+    setPreset(name)
+    setWin(name === 'As saved' ? [scan.center, scan.width] : name === 'Full range' ? [(scan.low + scan.high) / 2, Math.max(1, scan.high - scan.low)] : PRESETS[name])
+  }
+  const savePicture = () => canvas.current?.toBlob(b => b && void b.arrayBuffer().then(a => saveFileAs(`${baseName(file.name)}.png`, new Uint8Array(a))), 'image/png')
+  const f = scan?.facts
+  return (
+    <Frame state={state} bar={scan && <>
+      <select className="small-pick" value={preset} onChange={e => choose(e.target.value)} aria-label="Window">
+        {preset === '' && <option value="">Your own</option>}
+        <option>As saved</option><option>Full range</option>
+        {f?.modality === 'CT' && Object.keys(PRESETS).map(p => <option key={p}>{p}</option>)}
+      </select>
+      <Tool quiet icon={Contrast} label="Invert" on={invert} onClick={() => setInvert(!invert)} />
+      <Tool quiet icon={RotateCcw} label="Back as saved" onClick={() => { choose('As saved'); setInvert(false) }} />
+      <span className="grow" />
+      <Tool quiet icon={FileDown} label="Save as picture" onClick={savePicture} />
+    </>}>
+      {scan && (
+        <div className="dicom">
+          <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={() => { drag.current = null }} aria-label="The scan: drag across for width, up and down for level" />
+          <div className="dicom-corner top-left">{f?.patient && <b>{f.patient}</b>}{f?.id && <span>{f.id}</span>}{f?.born && <span>Born {f.born}</span>}</div>
+          <div className="dicom-corner top-right">{f?.place && <span>{f.place}</span>}{f?.study && <span>{f.study}</span>}{f?.series && <span>{f.series}</span>}{f?.date && <span>{f.date}</span>}</div>
+          <div className="dicom-corner bottom-left">{win && <span>W {Math.round(win[1])} L {Math.round(win[0])}</span>}<span>{f?.modality} {scan.columns} × {scan.rows}</span></div>
+          {scan.frames > 1 && (
+            <label className="dicom-frames">
+              <span>{frame + 1} / {scan.frames}</span>
+              <input type="range" min={0} max={scan.frames - 1} value={frame} onChange={e => setFrame(Number(e.target.value))} aria-label="Frame" />
+            </label>
+          )}
+        </div>
+      )}
+    </Frame>
+  )
+}
+
+// ── Scientific data (HDF5, and NetCDF from climate and ocean models): a tree of groups and arrays, as HDFView shows it ──
+type DataNode = { name: string; path: string; children?: DataNode[]; shape?: number[]; type?: string; attrs: [string, string][]; read?: () => { values: ArrayLike<unknown>; shape: number[]; cut: boolean } }
+const LIMIT = 2_000_000
+const product = (shape: number[]) => shape.reduce((a, n) => a * n, 1)
+async function readHdf(file: File): Promise<{ root: DataNode; close(): void }> {
+  if (file.size > 1024 ** 3) throw new Error('Data files over 1 GB are not opened here yet.')
+  const h5 = await addon<Any>(fromNpm('h5wasm@0.11.1', 'dist/esm/hdf5_hl.js'))
+  const Module = await h5.ready
+  const path = `/${Date.now()}-${Math.random().toString(36).slice(2)}.h5`
+  Module.FS.writeFile(path, new Uint8Array(await file.arrayBuffer()))
+  const f = new h5.File(path, 'r')
+  const attrsOf = (obj: Any): [string, string][] => { try { return Object.entries(obj.attrs ?? {}).map(([k, a]) => [k, showValue((a as Any).value)]) } catch { return [] } }
+  const build = (obj: Any, name: string, at: string): DataNode => {
+    if (obj instanceof h5.Group) return { name, path: at || '/', attrs: attrsOf(obj), children: (obj.keys() as string[]).map(k => { try { return build(obj.get(k), k, `${at}/${k}`) } catch { return { name: k, path: `${at}/${k}`, attrs: [] } } }) }
+    if (obj instanceof h5.Dataset) {
+      const shape = (obj.shape ?? []) as number[]
+      return {
+        name, path: at, shape, type: typeof obj.dtype === 'string' ? obj.dtype : JSON.stringify(obj.dtype), attrs: attrsOf(obj),
+        read: () => {
+          if (product(shape) <= LIMIT || !shape.length) { const v = obj.value; return { values: (v && typeof v === 'object' && 'length' in v) ? v : [v], shape, cut: false } }
+          const keep = Math.max(1, Math.floor(LIMIT / product(shape.slice(1))))
+          return { values: obj.slice([[0, keep]]), shape: [keep, ...shape.slice(1)], cut: true }
+        },
+      }
+    }
+    return { name, path: at, attrs: [], type: 'Link' }
+  }
+  return { root: build(f, baseName(file.name), ''), close: () => { try { f.close(); Module.FS.unlink(path) } catch { /* already gone */ } } }
+}
+async function readNetcdf(file: File): Promise<{ root: DataNode; close(): void }> {
+  const { NetCDFReader } = await addon<Any>(fromNpm('netcdfjs@4.0.0'))
+  const r = new NetCDFReader(await file.arrayBuffer())
+  const dims = r.dimensions as { name: string; size: number }[]
+  const records = r.recordDimension?.length ?? 0
+  const children: DataNode[] = (r.variables as Any[]).map(v => {
+    const shape = (v.dimensions as number[]).map(i => dims[i].size || records)
+    return {
+      name: v.name, path: `/${v.name}`, shape, type: v.type, attrs: (v.attributes as Any[]).map(a => [a.name, showValue(a.value)] as [string, string]),
+      read: () => { const data = r.getDataVariable(v.name); const flat = Array.isArray(data) ? data.flat(Infinity) : [data]; return { values: flat, shape, cut: false } },
+    }
+  })
+  const attrs: [string, string][] = [...(r.globalAttributes as Any[]).map(a => [a.name, showValue(a.value)] as [string, string]), ['Dimensions', dims.map(d => `${d.name} ${d.size || `${records} (grows)`}`).join(', ')]]
+  return { root: { name: baseName(file.name), path: '/', attrs, children }, close: () => {} }
+}
+function TreeItem({ node, depth, chosen, onChoose }: { node: DataNode; depth: number; chosen: DataNode | null; onChoose(n: DataNode): void }) {
+  const [open, setOpen] = useState(depth < 1)
+  return (
+    <>
+      <button className={`data-node${chosen === node ? ' on' : ''}`} style={{ paddingLeft: 10 + depth * 14 }} onClick={() => { onChoose(node); if (node.children) setOpen(!open || chosen !== node) }}>
+        <span className="data-node-mark">{node.children ? (open ? '▾' : '▸') : '·'}</span>
+        <span className="data-node-name">{node.name}</span>
+        {node.shape && <span className="data-node-shape">{node.shape.length ? node.shape.join('×') : '1'}</span>}
+      </button>
+      {open && node.children?.map(child => <TreeItem key={child.path} node={child} depth={depth + 1} chosen={chosen} onChoose={onChoose} />)}
+    </>
+  )
+}
+export function DataTreeView({ file }: { file: File }) {
+  const [kind, setKind] = useState<'hdf' | 'cdf' | 'text' | null>(null)
+  const [data, setData] = useState<{ root: DataNode; close(): void } | null>(null)
+  const [chosen, setChosen] = useState<DataNode | null>(null)
+  const [state, setState] = useState('Opening the data…')
+  useEffect(() => {
+    let gone = false, made: { close(): void } | null = null
+    void (async () => {
+      const head = new Uint8Array(await file.slice(0, 8).arrayBuffer())
+      const found = head[0] === 0x89 && head[1] === 0x48 && head[2] === 0x44 && head[3] === 0x46 ? 'hdf' : head[0] === 0x43 && head[1] === 0x44 && head[2] === 0x46 ? 'cdf' : extensionOf(file.name) === 'nc' ? 'text' : 'hdf'
+      if (gone) return
+      setKind(found)
+      if (found === 'text') return
+      const opened = await (found === 'hdf' ? readHdf(file) : readNetcdf(file))
+      if (gone) { opened.close(); return }
+      made = opened
+      setData(opened); setChosen(opened.root.children?.find(c => c.read) ?? opened.root); setState('')
+    })().catch(error => { if (!gone) setState(`This data could not be opened. ${addonProblem(error)}`) })
+    return () => { gone = true; made?.close() }
+  }, [file])
+  const [values, setValues] = useState<ReturnType<NonNullable<DataNode['read']>> | null>(null)
+  useEffect(() => { setValues(null); if (chosen?.read) { try { setValues(chosen.read()) } catch (error) { setState(addonProblem(error)) } } }, [chosen])
+  // G-code (for machines that cut and print) also ends in .nc.
+  if (kind === 'text') return <Suspense fallback={null}><CodeView file={file} /></Suspense>
+  const rows = values ? (values.shape.length ? values.shape[0] : 1) : 0
+  const columns = values ? Math.max(1, Math.round(product(values.shape) / Math.max(1, rows))) : 0
+  return (
+    <Frame state={state} bar={data && <span className="file-facts"><b>{baseName(file.name)}</b><span>{kind === 'hdf' ? 'HDF5' : 'NetCDF'} · {sizeOf(file.size)}</span></span>}>
+      {data && (
+        <div className="data-tree">
+          <nav className="data-nodes" aria-label="Groups and arrays"><TreeItem node={data.root} depth={0} chosen={chosen} onChoose={setChosen} /></nav>
+          <section className="data-detail">
+            {chosen && (
+              <dl className="small-facts">
+                <div><dt>Path</dt><dd><code>{chosen.path}</code></dd></div>
+                {chosen.shape && <div><dt>Shape</dt><dd>{chosen.shape.length ? chosen.shape.join(' × ') : 'One value'}</dd></div>}
+                {chosen.type && <div><dt>Type</dt><dd>{chosen.type}</dd></div>}
+                {chosen.children && <div><dt>Holds</dt><dd>{chosen.children.length} {chosen.children.length === 1 ? 'item' : 'items'}</dd></div>}
+                {chosen.attrs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+              </dl>
+            )}
+            {values && (
+              <div className="data-values">
+                <ArrayTable heads={Array.from({ length: columns }, (_, c) => String(c))} rows={rows} cell={(r, c) => showValue(values.values[r * columns + c])} />
+                {values.cut && <p className="small-note">The first {rows} rows are shown.</p>}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+    </Frame>
+  )
+}
+
+// ── Guitar Pro scores (.gp, .gp3, .gp4, .gp5, .gpx): notation and tab with playback (alphaTab, MPL-2.0) ──
+const ALPHATAB = fromNpm('@coderline/alphatab@1.9.0', 'dist/')
+export function GuitarProView({ file }: { file: File }) {
+  const host = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const api = useRef<Any>(null)
+  const [state, setState] = useState('Fetching the score viewer…')
+  const [score, setScore] = useState<{ title: string; artist: string; tracks: { index: number; name: string }[]; tempo: number } | null>(null)
+  const [track, setTrack] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [ready, setReady] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const [metronome, setMetronome] = useState(false)
+  useEffect(() => {
+    let gone = false
+    void (async () => {
+      const at = await addon<Any>(`${ALPHATAB}alphaTab.mjs`)
+      if (gone || !host.current) return
+      const s = new at.Settings()
+      s.core.fontDirectory = `${ALPHATAB}font/`
+      s.core.scriptFile = `${ALPHATAB}alphaTab.mjs`
+      s.player.enablePlayer = true
+      s.player.soundFont = `${ALPHATAB}soundfont/sonivox.sf2`
+      s.player.scrollElement = scroller.current
+      const made = new at.AlphaTabApi(host.current, s)
+      api.current = made
+      setState('Opening the score…')
+      made.error.on((e: Any) => { if (!gone) setState(`This score could not be opened. ${addonProblem(e?.error ?? e)}`) })
+      made.scoreLoaded.on((sc: Any) => { if (!gone) setScore({ title: sc.title, artist: sc.artist, tempo: sc.tempo, tracks: sc.tracks.map((t: Any) => ({ index: t.index, name: t.name || `Track ${t.index + 1}` })) }) })
+      made.renderFinished.on(() => { if (!gone) setState('') })
+      made.playerReady.on(() => { if (!gone) setReady(true) })
+      made.playerStateChanged.on((e: Any) => { if (!gone) setPlaying(e.state === 1) })
+      made.load(await file.arrayBuffer())
+    })().catch(error => { if (!gone) setState(`This score could not be opened. ${addonProblem(error)}`) })
+    return () => { gone = true; api.current?.destroy(); api.current = null }
+  }, [file])
+  const chooseTrack = (index: number) => { setTrack(index); const a = api.current; if (a?.score) a.renderTracks([a.score.tracks[index]]) }
+  useEffect(() => { if (api.current) api.current.playbackSpeed = speed }, [speed])
+  useEffect(() => { if (api.current) api.current.metronomeVolume = metronome ? 1 : 0 }, [metronome])
+  return (
+    <Frame state={state} bar={score && <>
+      <Tool icon={playing ? Pause : Play} label={playing ? 'Pause' : 'Play'} disabled={!ready} hint={ready ? undefined : 'The sounds are still coming'} onClick={() => api.current?.playPause()} />
+      <Tool quiet icon={Square} label="Stop" disabled={!ready} onClick={() => api.current?.stop()} />
+      {score.tracks.length > 1 && <select className="small-pick" value={track} onChange={e => chooseTrack(Number(e.target.value))} aria-label="Track">{score.tracks.map(t => <option key={t.index} value={t.index}>{t.name}</option>)}</select>}
+      <select className="small-pick" value={speed} onChange={e => setSpeed(Number(e.target.value))} aria-label="Speed">{[0.5, 0.75, 1, 1.25, 1.5].map(v => <option key={v} value={v}>{v === 1 ? 'Speed' : `${v * 100}%`}</option>)}</select>
+      <Tool quiet icon={Timer} label="Metronome" on={metronome} onClick={() => setMetronome(!metronome)} />
+      <span className="grow" />
+      <span className="file-facts"><span>{[score.title, score.artist].filter(Boolean).join(' · ')}</span></span>
+    </>}>
+      <div ref={scroller} className="score-paper"><div ref={host} /></div>
+    </Frame>
+  )
+}
+
+// ── ABC music notation: the tune engraved, played, transposed and saved as MIDI (abcjs, MIT) ──
+export function AbcView({ file }: { file: File }) {
+  const host = useRef<HTMLDivElement>(null)
+  const [text, state, setState] = useLoaded(file, f => f.text(), 'Opening the tune…')
+  const [abcjs, setAbcjs] = useState<Any>(null)
+  const [tune, setTune] = useState(0)
+  const [shift, setShift] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const playback = useRef<{ synth: Any; timing: Any } | null>(null)
+  const visual = useRef<Any>(null)
+  const tunes = text ? text.split(/(?=^X:)/m).filter(t => /^X:/m.test(t)) : []
+  const titles = tunes.map((t, i) => t.match(/^T:(.*)$/m)?.[1]?.trim() || `Tune ${i + 1}`)
+  useEffect(() => { void addon<Any>(fromNpm('abcjs@6.7.3')).then(m => setAbcjs(m.default ?? m)).catch(error => setState(addonProblem(error))) }, [setState])
+  const stop = () => {
+    playback.current?.synth.stop(); playback.current?.timing.stop(); playback.current = null; setPlaying(false)
+    host.current?.querySelectorAll('.abc-playing').forEach(el => el.classList.remove('abc-playing'))
+  }
+  useEffect(() => {
+    if (!abcjs || !host.current || !tunes.length) return
+    stop()
+    visual.current = abcjs.renderAbc(host.current, tunes[tune] ?? tunes[0], { responsive: 'resize', add_classes: true, visualTranspose: shift, paddingtop: 16, paddingbottom: 16 })[0]
+  }, [abcjs, text, tune, shift]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => stop(), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const play = async () => {
+    if (playing) { stop(); return }
+    if (!abcjs.synth.supportsAudio()) { setState('This device cannot play sound here.'); return }
+    setPlaying(true)
+    try {
+      const synth = new abcjs.synth.CreateSynth()
+      await synth.init({ visualObj: visual.current })
+      await synth.prime()
+      let last: Element[] = []
+      const timing = new abcjs.TimingCallbacks(visual.current, {
+        eventCallback: (ev: Any) => {
+          last.forEach(el => el.classList.remove('abc-playing'))
+          if (!ev) { stop(); return }
+          last = (ev.elements ?? []).flat()
+          last.forEach(el => el.classList.add('abc-playing'))
+        },
+      })
+      playback.current = { synth, timing }
+      synth.start(); timing.start()
+    } catch (error) { setPlaying(false); setState(addonProblem(error)) }
+  }
+  const saveMidi = () => {
+    const midi = abcjs.synth.getMidiFile(tunes[tune], { midiOutputType: 'binary', midiTranspose: shift })[0] as Uint8Array
+    void saveFileAs(`${titles[tune] || baseName(file.name)}.mid`, Uint8Array.from(midi))
+  }
+  return (
+    <Frame state={state} bar={abcjs && tunes.length > 0 && <>
+      <Tool icon={playing ? Square : Play} label={playing ? 'Stop' : 'Play'} onClick={() => void play()} />
+      {tunes.length > 1 && <select className="small-pick" value={tune} onChange={e => setTune(Number(e.target.value))} aria-label="Tune">{titles.map((t, i) => <option key={i} value={i}>{t}</option>)}</select>}
+      <span className="abc-shift">
+        <Tool quiet icon={Minus} label="Down a semitone" onClick={() => setShift(shift - 1)} />
+        <span title="Transposed by">{shift > 0 ? `+${shift}` : shift}</span>
+        <Tool quiet icon={Plus} label="Up a semitone" onClick={() => setShift(shift + 1)} />
+      </span>
+      <span className="grow" />
+      <Tool quiet icon={Music} label="Save as MIDI" onClick={saveMidi} />
+    </>}>
+      {text !== null && !tunes.length && <pre className="any-text">{text}</pre>}
+      <div className="score-paper abc-paper"><div ref={host} /></div>
+    </Frame>
+  )
+}
+
+// ── XPS documents (.xps, .oxps): every page as it was laid out, drawn as it scrolls into view (lib/xps.ts) ──
+function XpsPageView({ page, zoom }: { page: XpsPage; zoom: number }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [svg, setSvg] = useState('')
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    let gone = false
+    const watch = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      watch.disconnect()
+      void page.render().then(s => { if (!gone) setSvg(s) })
+    }, { rootMargin: '600px 0px' })
+    watch.observe(el)
+    return () => { gone = true; watch.disconnect() }
+  }, [page])
+  // At 1, the page fits the width it has (never more than half again its own size); larger and smaller from there.
+  return <div ref={box} className="xps-page" style={{ width: `calc(min(100%, ${Math.round(page.width * 1.5)}px) * ${zoom})`, aspectRatio: `${page.width} / ${page.height}` }} dangerouslySetInnerHTML={{ __html: svg }} />
+}
+export function XpsView({ file }: { file: File }) {
+  const [doc, setDoc] = useState<{ pages: XpsPage[]; close(): void } | null>(null)
+  const [state, setState] = useState('Opening the document…')
+  const [zoom, setZoom] = useState(1)
+  useEffect(() => {
+    let gone = false, made: { close(): void } | null = null
+    setZoom(1)
+    void import('../lib/xps').then(m => m.openXps(file)).then(d => {
+      if (gone) { d.close(); return }
+      made = d; setDoc(d); setState(d.pages.length ? '' : 'This document has no pages.')
+    }).catch(error => { if (!gone) setState(`This document could not be opened. ${addonProblem(error)}`) })
+    return () => { gone = true; made?.close() }
+  }, [file])
+  return (
+    <Frame state={state} bar={doc && <>
+      <span className="file-facts"><b>{baseName(file.name)}</b><span>{doc.pages.length} {doc.pages.length === 1 ? 'page' : 'pages'}</span></span>
+      <span className="grow" />
+      {zoom !== 1 && <Tool quiet icon={Maximize} label="Fit" onClick={() => setZoom(1)} />}
+      <Tool quiet icon={Minus} label="Smaller" onClick={() => setZoom(z => Math.max(0.2, z / 1.2))} />
+      <Tool quiet icon={Plus} label="Larger" onClick={() => setZoom(z => Math.min(5, z * 1.2))} />
+    </>}>
+      <div className="xps-pages">{doc?.pages.map((p, i) => <XpsPageView key={i} page={p} zoom={zoom} />)}</div>
+    </Frame>
+  )
+}
+
+// ── AutoCAD drawings (.dwg): made into DXF on the device (LibreDWG, GPL), then shown by the drawing viewer ──
+const LIBREDWG = fromNpm('@mlightcad/libredwg-web@0.9.12', 'wasm/libredwg-web.js')
+export function DwgView({ file }: { file: File }) {
+  const [dxf, state] = useLoaded(file, async f => {
+    const out = await inWorker(workerSource(LIBREDWG, `
+      const made = await engine.default()
+      made.FS.writeFile('in.dwg', input)
+      const code = made.dwg_write_dxf('in.dwg', 'out.dxf')
+      let dxf = null
+      try { dxf = made.FS.readFile('out.dxf') } catch {}
+      if (!dxf || !dxf.length) throw new Error(code ? 'This drawing could not be read (it may be from a newer AutoCAD, or damaged).' : 'This drawing is empty.')
+      return dxf`), new Uint8Array(await f.arrayBuffer()))
+    return new File([out as BlobPart], f.name)
+  }, 'Opening the drawing…')
+  if (dxf) return <Suspense fallback={null}><DxfView file={dxf} /></Suspense>
+  return <Frame state={state}><span /></Frame>
+}
+
+// ── BPMN process maps: the diagram, to pan, zoom and save as a picture (bpmn-js, bpmn.io licence) ──
+const BPMN = 'bpmn-js@18.33.1'
+export function BpmnView({ file }: { file: File }) {
+  const host = useRef<HTMLDivElement>(null)
+  const viewer = useRef<Any>(null)
+  const [state, setState] = useState('Fetching the process viewer…')
+  useEffect(() => {
+    let gone = false
+    void (async () => {
+      for (const sheet of ['dist/assets/diagram-js.css', 'dist/assets/bpmn-js.css']) {
+        const href = fromNpm(BPMN, sheet)
+        if (!document.querySelector(`link[href="${href}"]`)) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }))
+      }
+      await addonScript(fromNpm(BPMN, 'dist/bpmn-navigated-viewer.production.min.js'))
+      if (gone || !host.current) return
+      const made = new (window as Any).BpmnJS({ container: host.current })
+      viewer.current = made
+      await made.importXML(await file.text())
+      if (gone) return
+      made.get('canvas').zoom('fit-viewport', 'auto')
+      setState('')
+    })().catch(error => { if (!gone) setState(`This process map could not be opened. ${addonProblem(error)}`) })
+    return () => { gone = true; viewer.current?.destroy(); viewer.current = null }
+  }, [file])
+  const saveSvg = async () => { const { svg } = await viewer.current.saveSVG(); void saveFileAs(`${baseName(file.name)}.svg`, new TextEncoder().encode(svg)) }
+  return (
+    <Frame state={state} bar={!state && <>
+      <Tool quiet icon={Maximize} label="Fit" onClick={() => viewer.current?.get('canvas').zoom('fit-viewport', 'auto')} />
+      <span className="grow" />
+      <Tool quiet icon={FileDown} label="Save as picture" hint="Save the diagram as an SVG picture" onClick={() => void saveSvg()} />
+    </>}>
+      <div ref={host} className="bpmn-host" />
+    </Frame>
+  )
+}
+
+// ── Files locked with OpenPGP (.gpg, .pgp): unlocked with a password or a private key; keys shown for what they are (OpenPGP.js, LGPL) ──
+type PgpFound = { kind: 'keys'; keys: { users: string[]; fingerprint: string; created: Date; algorithm: string; secret: boolean; expires: string }[] } | { kind: 'message'; message: Any; toKeys: boolean }
+async function readPgp(file: File): Promise<PgpFound> {
+  const pgp = await addon<Any>(fromNpm('openpgp@6.3.3', 'dist/openpgp.min.mjs'))
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const armored = new TextDecoder().decode(bytes.subarray(0, 40)).includes('-----BEGIN PGP')
+  const text = armored ? new TextDecoder().decode(bytes) : ''
+  if (!armored || /BEGIN PGP (PUBLIC|PRIVATE) KEY/.test(text)) {
+    try {
+      const keys: Any[] = await pgp.readKeys(armored ? { armoredKeys: text } : { binaryKeys: bytes })
+      return {
+        kind: 'keys', keys: await Promise.all(keys.map(async k => {
+          const expiry = await k.getExpirationTime().catch(() => null)
+          const info = k.getAlgorithmInfo()
+          return { users: k.getUserIDs(), fingerprint: k.getFingerprint().toUpperCase(), created: k.getCreationTime(), secret: k.isPrivate(),
+            algorithm: `${info.algorithm}${info.bits ? ` ${info.bits}` : info.curve ? ` (${info.curve})` : ''}`, expires: expiry instanceof Date ? expiry.toLocaleDateString() : 'Never' }
+        })),
+      }
+    } catch { /* not keys: a message */ }
+  }
+  const message = await pgp.readMessage(armored ? { armoredMessage: text } : { binaryMessage: bytes })
+  return { kind: 'message', message, toKeys: message.getEncryptionKeyIDs().length > 0 }
+}
+export function PgpView({ file }: { file: File }) {
+  const [found, state, setState] = useLoaded(file, readPgp, 'Opening…')
+  const [password, setPassword] = useState('')
+  const [keyFile, setKeyFile] = useState<File | null>(null)
+  const unlock = async () => {
+    if (!found || found.kind !== 'message') return
+    setState('Unlocking…')
+    try {
+      const pgp = await addon<Any>(fromNpm('openpgp@6.3.3', 'dist/openpgp.min.mjs'))
+      let options: Any = { message: found.message, format: 'binary', passwords: [password] }
+      if (found.toKeys) {
+        if (!keyFile) { setState('Choose the private key this file was locked for.'); return }
+        const keyBytes = new Uint8Array(await keyFile.arrayBuffer())
+        const keyText = new TextDecoder().decode(keyBytes)
+        let privateKey = await pgp.readPrivateKey(keyText.includes('-----BEGIN PGP') ? { armoredKey: keyText } : { binaryKey: keyBytes })
+        if (!privateKey.isDecrypted()) privateKey = await pgp.decryptKey({ privateKey, passphrase: password })
+        options = { message: found.message, format: 'binary', decryptionKeys: privateKey }
+      }
+      const { data, filename } = await pgp.decrypt(options)
+      // The name it was locked under, kept inside it; otherwise its own name without the ending.
+      const name = (typeof filename === 'string' && filename.trim() && !/[\\/]/.test(filename) ? filename.trim() : '') || file.name.replace(/\.(gpg|pgp)$/i, '')
+      openInSidepage(new File([data as BlobPart], name))
+      setState('Unlocked: it opens in a tab of its own. Nothing unlocked is kept.')
+    } catch (error) { setState(/passphrase|decrypt|session key|password|Incorrect key/i.test(String(error)) ? (found.toKeys ? 'That key or its password does not open it.' : 'That password does not open it.') : addonProblem(error)) }
+  }
+  if (found?.kind === 'keys') return (
+    <Frame state={state}>
+      <div className="any-file small-sheet">
+        {found.keys.map(k => (
+          <div key={k.fingerprint} className="pgp-key">
+            <div className="any-card"><div className="any-icon"><KeyRound size={22} /></div><div><h3>{k.users[0] || 'A key with no name'}</h3><p>{k.secret ? 'Private key' : 'Public key'} · {k.algorithm}</p></div></div>
+            <dl className="small-facts">
+              {k.users.slice(1).map(u => <div key={u}><dt>Also</dt><dd>{u}</dd></div>)}
+              <div><dt>Fingerprint</dt><dd><code>{k.fingerprint.replace(/(.{4})/g, '$1 ').trim()}</code> <button className="pgp-copy" onClick={() => void navigator.clipboard?.writeText(k.fingerprint)} title="Copy"><Copy size={14} /></button></dd></div>
+              <div><dt>Made</dt><dd>{k.created.toLocaleDateString()}</dd></div>
+              <div><dt>Ends</dt><dd>{k.expires}</dd></div>
+            </dl>
+          </div>
+        ))}
+      </div>
+    </Frame>
+  )
+  return (
+    <Frame state={state}>
+      {found?.kind === 'message' && (
+        <form className="unlock" onSubmit={e => { e.preventDefault(); void unlock() }}>
+          <Lock size={28} strokeWidth={1.5} />
+          <p><b>{file.name.replace(/\.(gpg|pgp)$/i, '')}</b> is locked {found.toKeys ? 'for someone’s key' : 'with a password'}.</p>
+          {found.toKeys && <label className="pgp-pick"><KeyRound size={15} /> {keyFile ? keyFile.name : 'Choose the private key'}<input type="file" hidden onChange={e => setKeyFile(e.target.files?.[0] ?? null)} /></label>}
+          <input type="password" autoFocus value={password} onChange={e => setPassword(e.target.value)} placeholder={found.toKeys ? 'The key’s password, if it has one' : 'Password'} aria-label="Password" />
+          <button type="submit" disabled={!found.toKeys && !password}>Unlock</button>
+        </form>
+      )}
+    </Frame>
+  )
+}
+
