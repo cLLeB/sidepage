@@ -11,7 +11,9 @@ export const rememberPath = (name: string, path: string) => { try { localStorage
 export const pathOf = (name: string): string | null => (onComputer ? localStorage.getItem(KEY(name)) : null)
 
 // Kinds read a stretch at a time, or streamed, rather than loaded whole.
-const STREAMED = ['zim', 'mp4', 'm4v', 'webm', 'mov', 'mkv', 'ogv', 'mp3', 'm4a', 'm4b', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wav', 'weba']
+const STREAMED = ['zim', 'mp4', 'm4v', 'webm', 'mov', 'mkv', 'ogv', 'mp3', 'm4a', 'm4b', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wav', 'weba',
+  'avi', 'wmv', 'flv', 'f4v', '3gp', '3g2', 'mpg', 'mpeg', 'm2v', 'm2ts', 'vob', 'asf', 'rm', 'rmvb', 'divx', 'ogm', 'dv', 'mxf',
+  'wma', 'amr', 'ape', 'wv', 'aiff', 'aif', 'aifc', 'au', 'snd', 'mka', 'ac3', 'mp2', 'ra', 'tta', 'caf', 'spx', 'mpc']
 const ext = (name: string) => name.split('.').pop()?.toLowerCase() ?? ''
 
 // Files left on the disk: an empty File stands for them in the app, with their real size kept here.

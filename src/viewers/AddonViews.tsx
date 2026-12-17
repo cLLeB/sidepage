@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Menu, Tool } from '../ui'
@@ -444,7 +444,20 @@ const clock = (seconds: number) => {
 }
 const toVtt = (srt: string) => `WEBVTT\n\n${srt.replace(/\r/g, '').replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g, '$1.$2')}`
 type Chapter = { title: string; from: number }
+// An .mts can be a video from a camera (AVCHD) or a TypeScript module: the camera's is a transport stream, its
+// packets starting with the sync byte 0x47.
+const TypeScriptModule = lazy(() => import('./CodeView'))
 export function MediaView({ file }: { file: File }) {
+  const [code, setCode] = useState(false)
+  useEffect(() => {
+    if (extensionOf(file.name) !== 'mts' || !file.size) return
+    void file.slice(0, 8).arrayBuffer().then(buffer => { const b = new Uint8Array(buffer); if (b[0] !== 0x47 && b[4] !== 0x47) setCode(true) })
+  }, [file])
+  if (code) return <Suspense fallback={null}><TypeScriptModule file={file} /></Suspense>
+  return <Recording file={file} />
+}
+
+function Recording({ file }: { file: File }) {
   const video = VIDEO_EXTENSIONS.includes(extensionOf(file.name))
   const player = useRef<HTMLVideoElement & HTMLAudioElement>(null)
   const [url, setUrl] = useState('')
@@ -455,6 +468,33 @@ export function MediaView({ file }: { file: File }) {
   const [speed, setSpeed] = useState(1)
   const [busy, setBusy] = useState('')
   const placeKey = `sidepage:media-at:${file.name}`
+  // What the player could not play is made playable on this device (lib/media.ts): rewrapped first, which is quick,
+  // then made again if that is not enough. Each step is tried once.
+  const tried = useRef<'player' | 'copy' | 'encode'>('player')
+  const made = useRef('')
+  useEffect(() => { tried.current = 'player'; return () => { if (made.current) URL.revokeObjectURL(made.current); made.current = '' } }, [file])
+  const unplayable = async () => {
+    const next = tried.current === 'player' ? (video ? 'copy' : 'encode') : tried.current === 'copy' ? 'encode' : null
+    if (!next) { setBusy('This recording could not be played, even made again.'); return }
+    tried.current = next
+    try {
+      const disk = await import('../lib/disk')
+      const size = disk.sizeOnDisk(file)
+      if (size > 1.5 * 1024 ** 3) { setBusy('The player cannot play this recording, and it is too large to make playable here.'); return }
+      const source = disk.onDisk(file) ? new Blob([await disk.sourceOf(file).read(0, size) as BlobPart]) : file
+      const { makePlayable } = await import('../lib/media')
+      const blob = await makePlayable(source, file.name, video, next, setBusy)
+      if (made.current) URL.revokeObjectURL(made.current)
+      made.current = URL.createObjectURL(blob)
+      setUrl(made.current)
+      setBusy(next === 'copy' ? '' : 'Made playable on this device.')
+      if (next === 'encode') setTimeout(() => setBusy(now => now === 'Made playable on this device.' ? '' : now), 4000)
+    } catch (error) {
+      // Pictures and sound that cannot go into an MP4 as they are (an old codec) are made again instead.
+      if (next === 'copy') return void unplayable()
+      setBusy(addonProblem(error))
+    }
+  }
   useEffect(() => {
     // A recording on the computer is streamed from where it lies (a film of many gigabytes plays at once).
     let made = '', gone = false
@@ -646,7 +686,7 @@ export function MediaView({ file }: { file: File }) {
       <div className={video ? 'media-host video' : 'media-host audio'}>
         {!video && (cover ? <img className="media-cover" src={cover} alt="" /> : <div className="media-cover blank">{title.slice(0, 1)}</div>)}
         {!video && <h2 className="media-title">{title}</h2>}
-        {url && <Player ref={player} src={url} controls preload="metadata" playsInline>
+        {url && <Player ref={player} src={url} controls preload="metadata" playsInline onError={() => void unplayable()}>
           {subs && <track kind="subtitles" src={subs} default label="Subtitles" />}
         </Player>}
         {wave && <div className="media-wave"><div ref={waveHost} />

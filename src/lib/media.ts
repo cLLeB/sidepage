@@ -19,6 +19,15 @@ async function ffmpeg(onStep?: (step: string) => void): Promise<Engine> {
   return engine
 }
 
+// A job that broke FFmpeg itself (a damaged or unusual file can) leaves it unusable: it is let go, and a fresh one
+// is started for the next job.
+async function forget(error: unknown) {
+  if (!/RuntimeError|memory|abort|unreachable/i.test(String((error as Error)?.message ?? error))) return
+  const broken = engine
+  engine = null
+  try { (await broken)?.terminate() } catch { /* already gone */ }
+}
+
 export type Job = { id: string; name: string; ext: string; video?: boolean; args: (stretch: string[]) => string[] }
 // What can be made, for sound and for video.
 export const SOUND_JOBS: Job[] = [
@@ -45,11 +54,38 @@ export async function convert(source: Blob, name: string, job: Job, stretch: { f
   const progress = ({ progress }: { progress: number }) => onStep(`Converting… ${Math.max(0, Math.min(100, Math.round(progress * 100)))}%`)
   made.on('progress', progress)
   try {
-    const failed = await made.exec([...job.args(cut), output])
+    const failed = await made.exec([...job.args(cut), output]).catch(async error => { await forget(error); throw error })
     if (failed) throw new Error('The converter could not make this file.')
     const bytes = await made.readFile(output) as Uint8Array
     const part = stretch.from !== undefined ? ` ${Math.round(stretch.from)}s–${Math.round(stretch.to ?? 0)}s` : ''
     await saveFileAs(`${baseName(name)}${part}${job.id === 'small' ? ' (smaller)' : ''}.${job.ext}`, bytes)
+  } finally {
+    made.off('progress', progress)
+    await made.deleteFile(input).catch(() => {})
+    await made.deleteFile(output).catch(() => {})
+  }
+}
+
+// A recording the player cannot play (an AVI, a WMV, a RealMedia file, an old phone's 3GP, a WMA, an APE…) made
+// playable on this device. First the cheap way: its pictures and sound copied as they are into an MP4, which is
+// enough when only the wrapping is foreign (AVCHD's .mts, Flash video, many 3GP files). Then, if the player still
+// cannot play that, the real way: made again as an MP4 (H.264, AAC) or, for sound alone, an MP3.
+export async function makePlayable(source: Blob, name: string, video: boolean, how: 'copy' | 'encode', onStep: (step: string) => void): Promise<Blob> {
+  const made = await ffmpeg(onStep)
+  const input = `in.${extensionOf(name) || 'bin'}`
+  const output = video ? 'out.mp4' : 'out.mp3'
+  onStep(how === 'copy' ? 'Rewrapping it for the player…' : 'Reading the recording…')
+  await made.writeFile(input, new Uint8Array(await source.arrayBuffer()))
+  const args = video
+    ? how === 'copy' ? ['-i', input, '-map', '0:v:0?', '-map', '0:a:0?', '-c', 'copy', '-movflags', '+faststart', output]
+      : ['-i', input, '-map', '0:v:0?', '-map', '0:a:0?', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '26', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', output]
+    : ['-i', input, '-vn', '-c:a', 'libmp3lame', '-q:a', '3', output]
+  const progress = ({ progress }: { progress: number }) => { if (how === 'encode' || !video) onStep(`Making it playable… ${Math.max(0, Math.min(100, Math.round(progress * 100)))}%`) }
+  made.on('progress', progress)
+  try {
+    if (await made.exec(args).catch(async error => { await forget(error); throw error })) throw new Error('This recording could not be made playable.')
+    const bytes = await made.readFile(output) as Uint8Array
+    return new Blob([bytes as BlobPart], { type: video ? 'video/mp4' : 'audio/mpeg' })
   } finally {
     made.off('progress', progress)
     await made.deleteFile(input).catch(() => {})

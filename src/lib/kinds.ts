@@ -10,8 +10,11 @@ export const KINDS = {
   tex: ['tex', 'latex'],
   music: ['musicxml', 'mxl'],
   molecule: ['pdb', 'cif', 'mmcif', 'mol', 'mol2', 'sdf', 'xyz', 'pqr', 'gro', 'cube'],
-  audio: ['mp3', 'm4a', 'm4b', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wav', 'weba'],
-  video: ['mp4', 'm4v', 'webm', 'mov', 'mkv', 'ogv'],
+  audio: ['mp3', 'm4a', 'm4b', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wav', 'weba',
+    // Played when the player knows them, otherwise made playable on the device (lib/media.ts).
+    'wma', 'amr', 'ape', 'wv', 'aiff', 'aif', 'aifc', 'au', 'snd', 'mka', 'ac3', 'mp2', 'ra', 'tta', 'caf', 'spx', 'mpc'],
+  video: ['mp4', 'm4v', 'webm', 'mov', 'mkv', 'ogv',
+    'avi', 'wmv', 'flv', 'f4v', '3gp', '3g2', 'mpg', 'mpeg', 'm2v', 'mts', 'm2ts', 'vob', 'asf', 'rm', 'rmvb', 'divx', 'ogm', 'dv', 'mxf'],
   notebook: ['ipynb'],
   kicad: ['kicad_sch', 'kicad_pcb'],
   map: ['gpx', 'kml', 'kmz', 'tcx', 'geojson', 'topojson'],
