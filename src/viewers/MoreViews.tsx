@@ -264,10 +264,22 @@ export function ArchiveView({ file }: { file: File }) {
   useEffect(() => {
     let gone = false
     void (async () => {
-      try {
+      // An archive opens in libarchive. One file squeezed on its own (note.txt.gz) is unpacked instead and shown as the
+      // one file it holds; a tar inside one (.tar.Z, .tar.lz) then opens as the archive it is.
+      const single = async (): Promise<boolean> => {
+        const { unpackSingle, isTar } = await import('../lib/unpack')
+        const inner = await unpackSingle(file).catch(() => null)
+        if (!inner || gone) return false
+        const made = new File([inner.bytes as BlobPart], inner.name)
+        if (isTar(inner.bytes)) { await openArchive(made); return true }
+        setItems([{ path: '', name: inner.name, size: inner.bytes.length, extract: async () => made }])
+        setState('')
+        return true
+      }
+      const openArchive = async (source: File) => {
         const { Archive } = await import('libarchive.js')
         Archive.init({ workerUrl: new URL('libarchive/worker-bundle.js', document.baseURI).href })
-        const archive = await Archive.open(file)
+        const archive = await Archive.open(source)
         if (await archive.hasEncryptedData()) {
           setState('')
           const given = await new Promise<string>(resolve => setLocked({ give: resolve }))
@@ -276,9 +288,16 @@ export function ArchiveView({ file }: { file: File }) {
         }
         const all = (await archive.getFilesArray()) as unknown as { file: { name: string; size: number; lastModified?: number; extract(): Promise<File> }; path: string }[]
         if (gone) return
+        if (!all.length && await single()) return
         setItems(all.map(({ file: inner, path }) => ({ path: path.replace(/^\/+/, ''), name: inner.name, size: inner.size, modified: inner.lastModified, extract: () => inner.extract() })))
         setState(all.length ? '' : 'This archive is empty.')
-      } catch (error) { if (!gone) setState(/password|encrypt/i.test(String(error)) ? 'That password did not open it.' : `This archive could not be opened. ${addonProblem(error)}`) }
+      }
+      try { await openArchive(file) }
+      catch (error) {
+        if (gone) return
+        if (/password|encrypt/i.test(String(error))) { setState('That password did not open it.'); return }
+        if (!(await single())) setState(`This archive could not be opened. ${addonProblem(error)}`)
+      }
     })()
     return () => { gone = true }
   }, [file])

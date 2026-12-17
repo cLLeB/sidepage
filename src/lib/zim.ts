@@ -212,8 +212,7 @@ export class Zim {
       const { decompress } = await addon<{ decompress(input: Uint8Array): Uint8Array }>(fromNpm('fzstd@0.1.1'))
       data = decompress(raw.subarray(1))
     } else if (kind === 4) {
-      const { XzReadableStream } = await addon<{ XzReadableStream: new (input: ReadableStream<Uint8Array>) => ReadableStream<Uint8Array> }>(fromNpm('xz-decompress@0.2.3'))
-      data = new Uint8Array(await new Response(new XzReadableStream(new Blob([raw.subarray(1) as BlobPart]).stream())).arrayBuffer())
+      data = await (await import('./unpack')).unxz(raw.subarray(1))
     } else throw new Error('This ZIM file is packed in a way Sidepage cannot unpack yet.')
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
     const size = wide ? 8 : 4

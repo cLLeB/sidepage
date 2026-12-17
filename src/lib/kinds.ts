@@ -1,8 +1,12 @@
 import { LANGUAGE_OF } from './languages'
 // Kinds of file opened by add-on viewers (viewers/AddonViews.tsx): known here without loading those viewers.
 export const KINDS = {
+  // Word processor documents and their templates (macro-enabled ones are shown, never run).
+  document: ['docx', 'docm', 'dotx', 'dotm', 'doc', 'rtf', 'odt', 'ott'],
+  // Slide decks, shows and templates.
+  slides: ['pptx', 'pptm', 'ppsx', 'ppsm', 'potx', 'potm', 'ppt', 'pps', 'pot'],
   model: ['stl', 'obj', 'gltf', 'glb', '3mf', 'ply', 'off', '3ds', 'fbx', 'dae', 'step', 'stp', 'iges', 'igs', 'brep', 'brp', '3dm', 'ifc', 'wrl', 'amf', 'fcstd', 'bim'],
-  sheet: ['xlsx', 'xlsm', 'xlsb', 'xls', 'ods', 'fods', 'csv', 'tsv', 'numbers'],
+  sheet: ['xlsx', 'xlsm', 'xlsb', 'xls', 'ods', 'fods', 'csv', 'tsv', 'numbers', 'xltx', 'xltm', 'xlt', 'dbf', 'dif', 'slk', 'sylk', 'prn', 'wk1', 'wk3', 'wk4', 'wks', '123', 'qpw', 'et', 'ett'],
   tex: ['tex', 'latex'],
   music: ['musicxml', 'mxl'],
   molecule: ['pdb', 'cif', 'mmcif', 'mol', 'mol2', 'sdf', 'xyz', 'pqr', 'gro', 'cube'],
@@ -16,7 +20,9 @@ export const KINDS = {
   // Whole websites kept offline: Wikipedia and the rest of the Kiwix library.
   zim: ['zim'],
   // Archives, opened like a folder.
-  archive: ['zip', '7z', 'rar', 'tar', 'gz', 'tgz', 'bz2', 'tbz2', 'xz', 'txz', 'zst', 'lz4', 'iso', 'cab', 'lzh', 'lha', 'arj', 'cpio', 'ar', 'deb', 'rpm', 'jar', 'war', 'apk', 'xpi', 'crx', 'whl', 'nupkg', 'vsix'],
+  archive: ['zip', '7z', 'rar', 'tar', 'gz', 'tgz', 'bz2', 'tbz2', 'xz', 'txz', 'zst', 'lz4', 'iso', 'cab', 'lzh', 'lha', 'arj', 'cpio', 'ar', 'deb', 'rpm', 'jar', 'war', 'apk', 'xpi', 'crx', 'whl', 'nupkg', 'vsix',
+    // App packages (iPhone, Android, Windows), Java and Python and Ruby packages, and more compressions.
+    'ipa', 'aab', 'xapk', 'appx', 'msix', 'appxbundle', 'msixbundle', 'ear', 'sar', 'egg', 'gem', 'lzma', 'lz', 'z', 'taz', 'tlz', 'xar', 'pkg'],
   email: ['eml', 'msg', 'mbox'],
   font: ['ttf', 'otf', 'woff', 'woff2', 'ttc'],
   // Pictures from phones, cameras and design tools.

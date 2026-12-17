@@ -2,19 +2,32 @@ import { useEffect, useState } from 'react'
 import { uiLocale } from './lib/language'
 import { Ellipsis, Folders, Globe, BookOpenText, CalendarCheck, CalendarClock, Clock, Flame, FolderOpen, LayoutGrid, FolderPlus, Library, NotebookText, Pencil, Quote, Star, Target, Trash2, X } from 'lucide-react'
 import { usePref } from './lib/prefs'
-import { baseName, extensionOf, loadNote, type Shelved } from './lib/platform'
+import { baseName, extensionOf, loadNote, PICTURE_EXTENSIONS, type Shelved } from './lib/platform'
+import { KINDS as FAMILIES } from './lib/kinds'
 import { asTime, planToday, progressOf, readingDays, readingStats, setPlan, spentOn, timeLeft, type Plan } from './lib/reading'
 import { folders } from './lib/folders'
 import { Menu, Tool } from './ui'
 import { isFresh, markTried, type Feature } from './lib/features'
 
-// What a book is, said plainly, and the shelves it can be filtered into.
-const KINDS: Record<string, string> = {
+// What a book is, said plainly, and the shelves it can be filtered into: from the same families of endings the
+// viewers use (lib/kinds.ts), so every kind of file is named for what it is.
+const BOOKS: Record<string, string> = {
   pdf: 'PDFs', epub: 'Books', mobi: 'Books', azw: 'Books', azw3: 'Books', kf8: 'Books', fb2: 'Books', fbz: 'Books', djvu: 'Books', djv: 'Books',
-  cbz: 'Comics', cbr: 'Comics', cb7: 'Comics', cbt: 'Comics', docx: 'Documents', doc: 'Documents', rtf: 'Documents', odt: 'Documents',
-  txt: 'Documents', md: 'Documents', markdown: 'Documents', html: 'Documents', htm: 'Documents', pptx: 'Slides', ppt: 'Slides', pps: 'Slides',
+  cbz: 'Comics', cbr: 'Comics', cb7: 'Comics', cbt: 'Comics', txt: 'Documents', md: 'Documents', markdown: 'Documents', html: 'Documents', htm: 'Documents',
 }
-const kindOf = (name: string) => KINDS[extensionOf(name)] ?? 'Pictures'
+const FAMILY_NAMES: [keyof typeof FAMILIES, string][] = [
+  ['document', 'Documents'], ['slides', 'Slides'], ['sheet', 'Spreadsheets'], ['data', 'Spreadsheets'], ['sqlite', 'Spreadsheets'],
+  ['audio', 'Recordings'], ['midi', 'Recordings'], ['video', 'Videos'], ['picture', 'Pictures'], ['archive', 'Archives'], ['email', 'Email'],
+  ['zim', 'Libraries'], ['map', 'Maps'], ['model', '3D models'], ['font', 'Fonts'], ['diagram', 'Diagrams'], ['dxf', 'Diagrams'],
+  ['music', 'Music'], ['molecule', 'Molecules'], ['notebook', 'Notebooks'], ['tex', 'Documents'], ['calendar', 'Calendars'], ['contacts', 'Contacts'],
+  ['subtitles', 'Subtitles'], ['references', 'References'], ['kicad', 'Circuit boards'], ['gerber', 'Circuit boards'], ['locked', 'Locked files'], ['code', 'Code'],
+]
+const kindOf = (name: string) => {
+  const ext = extensionOf(name)
+  if (BOOKS[ext]) return BOOKS[ext]
+  if (PICTURE_EXTENSIONS.includes(ext)) return 'Pictures'
+  return FAMILY_NAMES.find(([family]) => (FAMILIES[family] as readonly string[]).includes(ext))?.[1] ?? 'Files'
+}
 
 // A book with no cover of its own gets a cloth binding in a colour that is always the same for that title.
 const BINDINGS = ['#3d5a80', '#7a4b3a', '#4a6b52', '#8a6d2f', '#5b5f6b', '#2f6b73', '#8a4a55']

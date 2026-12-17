@@ -41,11 +41,11 @@ export default function OfficeView({ file }: { file: File }) {
         RTFJS.loggingEnabled(false)
         const parts = await new RTFJS.Document(await file.arrayBuffer(), {}).render()
         if (!cancelled) page().append(...parts)
-      } else if (kind === 'doc') {
+      } else if (kind === 'doc' || kind === 'dot') {
         const { parseMsDocToHtml, mountMsDoc } = await import('@file-viewer/doc')
         const rendered = await parseMsDocToHtml(await file.arrayBuffer())
         if (!cancelled) mountMsDoc(page(), rendered)
-      } else if (kind === 'odt') {
+      } else if (kind === 'odt' || kind === 'ott') {
         const [{ odtToHtml }, { default: purify }] = await Promise.all([import('odf-kit/odt/to-html'), import('dompurify')])
         const html = odtToHtml(new Uint8Array(await file.arrayBuffer()), { fragment: true })
         if (!cancelled) page().innerHTML = purify.sanitize(html)

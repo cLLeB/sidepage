@@ -28,8 +28,8 @@ export function viewerFor(name: string) {
   if (ext === 'pdf') return PdfView
   if (PICTURE_EXTENSIONS.includes(ext)) return ImageView
   if (['epub', 'mobi', 'azw', 'azw3', 'kf8', 'fb2', 'fbz', 'cbz', 'cbr', 'cb7', 'cbt'].includes(ext)) return BookView
-  if (['docx', 'doc', 'rtf', 'odt'].includes(ext)) return OfficeView
-  if (['pptx', 'ppt', 'pps'].includes(ext)) return PptView
+  if (KINDS.document.includes(ext)) return OfficeView
+  if (KINDS.slides.includes(ext)) return PptView
   if (ext === 'djvu' || ext === 'djv') return DjvuView
   if (['txt', 'md', 'markdown', 'html', 'htm'].includes(ext)) return TextView
   if (ext === 'web') return WebView

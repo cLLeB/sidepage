@@ -53,6 +53,8 @@ const ExcalidrawShow = lazy(() => import('@excalidraw/excalidraw').then(m => {
     initialData={{ elements: data.elements ?? [], appState: { ...(data.appState ?? {}), viewBackgroundColor: data.appState?.viewBackgroundColor ?? '#ffffff', scrollToContent: true }, files: data.files ?? {} }} /> }
 }))
 
+const WordDocument = lazy(() => import('./OfficeView'))
+
 export function DiagramView({ file }: { file: File }) {
   const ext = extensionOf(file.name)
   const [state, setState] = useState('Drawing the diagram…')
@@ -60,6 +62,7 @@ export function DiagramView({ file }: { file: File }) {
   const [source, setSource] = useState('')
   const [excalidraw, setExcalidraw] = useState<Anything | null>(null)
   const [showSource, setShowSource] = useState(false)
+  const [wordTemplate, setWordTemplate] = useState(false)
   const host = useRef<HTMLDivElement>(null)
   const drawio = useRef<HTMLDivElement>(null)
   const { zoom, onWheel, tools } = useZoom()
@@ -68,7 +71,8 @@ export function DiagramView({ file }: { file: File }) {
     void (async () => {
       try {
         const head = new Uint8Array(await file.slice(0, 4).arrayBuffer())
-        if (ext === 'dot' && head[0] === 0xd0 && head[1] === 0xcf) { setState('This .dot file is a Word template, not a Graphviz graph. Save it as .doc to read it here.'); return }
+        // A .dot can be a Word 97 to 2003 template rather than a Graphviz graph: then it is shown as the document it is.
+        if (ext === 'dot' && head[0] === 0xd0 && head[1] === 0xcf) { setWordTemplate(true); return }
         const text = await file.text()
         if (gone) return
         setSource(text)
@@ -104,6 +108,7 @@ export function DiagramView({ file }: { file: File }) {
   const saveSvg = () => { const s = svgNow(); if (s) void saveFileAs(`${baseName(file.name)}.svg`, new TextEncoder().encode(new XMLSerializer().serializeToString(s))) }
   // An Excalidraw drawing can be carried on in Sidepage's own canvas.
   const editInCanvas = () => window.dispatchEvent(new CustomEvent('sidepage:canvas-import', { detail: { name: baseName(file.name), data: source } }))
+  if (wordTemplate) return <Suspense fallback={null}><WordDocument file={file} /></Suspense>
   const kind = ext === 'excalidraw' ? 'Excalidraw' : ext === 'drawio' || ext === 'dio' ? 'draw.io' : ext === 'dot' || ext === 'gv' ? 'Graphviz' : 'Mermaid'
   return (
     <Frame state={state} bar={<>

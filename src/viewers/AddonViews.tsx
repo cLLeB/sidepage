@@ -106,6 +106,20 @@ export function ModelView({ file }: { file: File }) {
   )
 }
 
+// A PRN file (Lotus 1-2-3, Excel "formatted text") lines its columns up with spaces. Its columns are cut where every
+// line is blank at the same place, as a spreadsheet program imports it; numbers stay numbers.
+function fixedWidth(XLSX: O3D, text: string) {
+  const lines = text.replace(/\r/g, '').split('\n').filter(line => line.trim())
+  const width = Math.max(0, ...lines.map(line => line.length))
+  const blank = Array.from({ length: width }, (_, i) => lines.every(line => i >= line.length || line[i] === ' '))
+  const cuts: [number, number][] = []
+  for (let i = 0; i < width; i++) if (!blank[i] && (i === 0 || blank[i - 1])) { let end = i; while (end < width && !blank[end]) end++; cuts.push([i, end]) }
+  const rows = lines.map(line => cuts.map(([a, b]) => { const cell = line.slice(a, b).trim(); return cell !== '' && !isNaN(Number(cell)) ? Number(cell) : cell }))
+  const book = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), 'Sheet1')
+  return book
+}
+
 // ── Spreadsheets: SheetJS (MIT/Apache-2.0) ──
 export function SheetView({ file }: { file: File }) {
   const [state, setState] = useState('Fetching the spreadsheet reader…')
@@ -122,6 +136,7 @@ export function SheetView({ file }: { file: File }) {
       const ext = extensionOf(file.name)
       const read = ext === 'csv' || ext === 'tsv'
         ? XLSX.read(await file.text(), { type: 'string', FS: ext === 'tsv' ? '\t' : undefined })
+        : ext === 'prn' ? fixedWidth(XLSX, await file.text())
         : XLSX.read(await file.arrayBuffer(), { cellDates: true })
       book.current = read
       setNames(read.SheetNames)
