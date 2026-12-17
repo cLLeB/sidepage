@@ -251,6 +251,8 @@ const saveCopy = async (file: File) => saveFileAs(file.name, new Uint8Array(awai
 type Anything = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
 // ── Archives: zip, 7z, rar, tar and the rest, by libarchive.js (nika-begiashvili/libarchivejs, MIT) ──
+// Disk images and other kinds only 7-Zip reads here, opened by it straight away.
+const SEVEN_FIRST = ['dmg', 'vhd', 'vhdx', 'vmdk', 'vdi', 'qcow', 'qcow2', 'qcow2c', 'wim', 'swm', 'esd', 'squashfs', 'sfs', 'hfs', 'hfsx', 'apfs', 'udf', 'img', 'chi', 'chw', 'nsis']
 type Packed = { path: string; name: string; size: number; modified?: number; extract(): Promise<File> }
 export function ArchiveView({ file }: { file: File }) {
   const [state, setState] = useState('Opening the archive…')
@@ -262,7 +264,7 @@ export function ArchiveView({ file }: { file: File }) {
   const [password, setPassword] = useState('')
   const [open, setOpen] = useAsideOpen('archive', true)
   useEffect(() => {
-    let gone = false
+    let gone = false, closeSeven: (() => void) | null = null
     void (async () => {
       // An archive opens in libarchive. One file squeezed on its own (note.txt.gz) is unpacked instead and shown as the
       // one file it holds; a tar inside one (.tar.Z, .tar.lz) then opens as the archive it is.
@@ -292,6 +294,26 @@ export function ArchiveView({ file }: { file: File }) {
         setItems(all.map(({ file: inner, path }) => ({ path: path.replace(/^\/+/, ''), name: inner.name, size: inner.size, modified: inner.lastModified, extract: () => inner.extract() })))
         setState(all.length ? '' : 'This archive is empty.')
       }
+      // 7-Zip reads what libarchive's web build does not (disk images, CHM, NSIS…), in a worker, the file left where it is.
+      const bySeven = async (): Promise<boolean> => {
+        const { openSeven } = await import('../lib/sevenzip')
+        const seven = await openSeven(file).catch(() => null)
+        if (!seven) return false
+        if (gone) { seven.close(); return true }
+        closeSeven = seven.close
+        const files = seven.items.filter(i => !i.folder)
+        setItems(files.map(i => ({ path: i.path, name: i.name, size: i.size, modified: i.modified, extract: async () => {
+          const got = (await seven.extract([i.path + i.name])).get(i.path + i.name)
+          if (!got) throw new Error(`${i.name} could not be taken out.`)
+          return new File([got as BlobPart], i.name)
+        } })))
+        setState(files.length ? '' : 'This archive is empty.')
+        return true
+      }
+      if (SEVEN_FIRST.includes(extensionOf(file.name))) {
+        if (!(await bySeven()) && !gone) setState('This disk image could not be opened. It may be encrypted, or of a kind not read here.')
+        return
+      }
       // A XAR archive (a macOS installer package) is read here: libarchive's web build does not know it.
       const { isXar, readXar } = await import('../lib/unpack')
       if (isXar(new Uint8Array(await file.slice(0, 4).arrayBuffer()))) {
@@ -304,10 +326,10 @@ export function ArchiveView({ file }: { file: File }) {
       catch (error) {
         if (gone) return
         if (/password|encrypt/i.test(String(error))) { setState('That password did not open it.'); return }
-        if (!(await single())) setState(`This archive could not be opened. ${addonProblem(error)}`)
+        if (!(await single()) && !(await bySeven()) && !gone) setState(`This archive could not be opened. ${addonProblem(error)}`)
       }
     })()
-    return () => { gone = true }
+    return () => { closeSeven?.(); gone = true }
   }, [file])
   // What is in the open folder: its folders, then its files.
   const inFolder = items.filter(item => item.path.startsWith(folder))
@@ -734,8 +756,11 @@ const blobOf = (canvas: HTMLCanvasElement) => new Promise<Blob>(resolve => canva
 // is shown by the picture viewer with all its tools (crop, adjust, read text, take the background away…), under its
 // own name so its notes stay its own.
 const FullPicture = lazy(() => import('./ImageView'))
+const DevelopRaw = lazy(() => import('./ReaderViews').then(m => ({ default: m.RawView })))
 export function PictureView({ file }: { file: File }) {
   const [plain, setPlain] = useState<File | null>(null)
+  // Camera RAW: the camera's own picture first, developed on the device when asked (or at once if it keeps none).
+  const [raw, setRaw] = useState<{ preview: File | null } | null>(null)
   const [state, setState] = useState('Opening the picture…')
   const [url, setUrl] = useState('')
   const [whole, setWhole] = useState('')
@@ -748,8 +773,11 @@ export function PictureView({ file }: { file: File }) {
     let gone = false
     const made: string[] = []
     const keep = (blob: Blob) => { const u = URL.createObjectURL(blob); made.push(u); return u }
+    setRaw(null); setPlain(null)
+    const isRaw = RAW.includes(extensionOf(file.name))
     void decodePicture(file).then(async found => {
       if (gone) return
+      if (isRaw && found.blob) { setRaw({ preview: new File([found.blob], file.name, { type: found.blob.type || 'image/jpeg' }) }); return }
       const picture = found.blob ?? await blobOf(found.canvas!)
       if (!found.layers?.length) { setPlain(new File([picture], file.name, { type: picture.type || 'image/png' })); return }
       const shown = keep(picture)
@@ -757,7 +785,7 @@ export function PictureView({ file }: { file: File }) {
       setFacts([...found.facts, ['File', `${extensionOf(file.name).toUpperCase()} · ${sizeOf(file.size)}`]])
       if (found.layers?.length) setLayers(await Promise.all(found.layers.filter(l => l.canvas).map(async l => ({ name: l.name, hidden: l.hidden, url: keep(await blobOf(l.canvas!)) }))))
       setState('')
-    }).catch(error => { if (!gone) setState(`This picture could not be opened. ${addonProblem(error)}`) })
+    }).catch(error => { if (gone) return; if (isRaw) setRaw({ preview: null }); else setState(`This picture could not be opened. ${addonProblem(error)}`) })
     return () => { gone = true; made.forEach(u => URL.revokeObjectURL(u)) }
   }, [file])
   const toNotes = async () => {
@@ -779,6 +807,7 @@ export function PictureView({ file }: { file: File }) {
     const png = await turned()
     await saveFileAs(`${baseName(file.name)}.png`, new Uint8Array(await png.arrayBuffer()))
   }
+  if (raw) return <Suspense fallback={null}><DevelopRaw file={file} preview={raw.preview} /></Suspense>
   if (plain) return <Suspense fallback={null}><FullPicture file={plain} /></Suspense>
   return (
     <Frame state={state} bar={url ? <>

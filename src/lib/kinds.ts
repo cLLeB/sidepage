@@ -25,7 +25,10 @@ export const KINDS = {
   // Archives, opened like a folder.
   archive: ['zip', '7z', 'rar', 'tar', 'gz', 'tgz', 'bz2', 'tbz2', 'xz', 'txz', 'zst', 'lz4', 'iso', 'cab', 'lzh', 'lha', 'arj', 'cpio', 'ar', 'deb', 'rpm', 'jar', 'war', 'apk', 'xpi', 'crx', 'whl', 'nupkg', 'vsix',
     // App packages (iPhone, Android, Windows), Java and Python and Ruby packages, and more compressions.
-    'ipa', 'aab', 'xapk', 'appx', 'msix', 'appxbundle', 'msixbundle', 'ear', 'sar', 'egg', 'gem', 'lzma', 'lz', 'z', 'taz', 'tlz', 'xar', 'pkg'],
+    'ipa', 'aab', 'xapk', 'appx', 'msix', 'appxbundle', 'msixbundle', 'ear', 'sar', 'egg', 'gem', 'lzma', 'lz', 'z', 'taz', 'tlz', 'xar', 'pkg',
+    // Disk images, read by 7-Zip.
+    'dmg', 'vhd', 'vhdx', 'vmdk', 'vdi', 'qcow', 'qcow2', 'wim', 'swm', 'esd', 'squashfs', 'sfs', 'hfs', 'hfsx', 'apfs', 'udf', 'img'],
+  chm: ['chm'],
   email: ['eml', 'msg', 'mbox'],
   font: ['ttf', 'otf', 'woff', 'woff2', 'ttc'],
   // Pictures from phones, cameras and design tools.

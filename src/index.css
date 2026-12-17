@@ -2607,3 +2607,15 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .xps-pages { position: absolute; inset: 0; overflow: auto; display: grid; justify-items: center; grid-template-columns: 100%; align-content: start; gap: 18px; padding: 24px 12px 90px; background: var(--panel); }
 .xps-page { background: #fff; justify-self: safe center; box-shadow: 0 1px 3px rgba(0,0,0,.14), 0 6px 20px rgba(0,0,0,.08); max-width: none; }
 .xps-page text { user-select: text; }
+
+/* Help files and camera RAW developing (viewers/ReaderViews.tsx). */
+.chm-search { width: 100%; box-sizing: border-box; padding: 8px 10px; margin-bottom: 8px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 13.5px; }
+.chm-topics { display: grid; margin: 0 -12px; }
+.raw-main { position: relative; }
+.raw-main > .viewer, .raw-main > .addon-viewer { position: absolute; inset: 0; }
+.raw-develop { display: grid; gap: 14px; font-size: 13.5px; }
+.raw-develop label { display: grid; gap: 6px; color: var(--muted); }
+.raw-develop label output { float: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.raw-develop .raw-check { display: flex; align-items: center; gap: 8px; color: var(--text); }
+.raw-develop input[type=range] { width: 100%; accent-color: var(--accent); }
+.raw-back { justify-self: start; border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; font-size: 13px; }

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Contrast, Copy, FileDown, KeyRound, Lock, Maximize, Minus, Music, Pause, Play, Plus, RotateCcw, Square, Timer } from 'lucide-react'
+import { Aperture, Contrast, Copy, FileDown, House, KeyRound, ListTree, Lock, Maximize, Minus, Music, Pause, Play, Plus, RotateCcw, Square, Timer } from 'lucide-react'
+import { Aside, WithAside, useAsideOpen } from './Aside'
 import { Tool } from '../ui'
 import { Frame, sizeOf } from './MoreViews'
 import { ArrayTable, showValue } from './SmallViews'
@@ -653,3 +654,222 @@ export function PgpView({ file }: { file: File }) {
   )
 }
 
+
+// ── Help files (.chm): contents beside the page, as Windows Help shows them, read by 7-Zip (lib/sevenzip.ts) ──
+type Topic = { name: string; local: string; children: Topic[] }
+function readSitemap(html: string): Topic[] {
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const list = (ul: Element): Topic[] => [...ul.children].flatMap(li => {
+    if (li.tagName !== 'LI') return li.tagName === 'UL' ? list(li) : []
+    const object = li.querySelector(':scope > object')
+    const param = (n: string) => object?.querySelector(`param[name="${n}" i]`)?.getAttribute('value') ?? ''
+    const nested = li.querySelector(':scope > ul') ?? (li.nextElementSibling?.tagName === 'UL' ? li.nextElementSibling : null)
+    return [{ name: param('Name') || 'Untitled', local: param('Local'), children: nested ? list(nested) : [] }]
+  })
+  const top = doc.body.querySelector('ul')
+  return top ? list(top) : []
+}
+const CLICKS = `<script>document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href'); if (h.startsWith('#')) return; e.preventDefault(); parent.postMessage({ chmLink: h }, '*') })<\/script>`
+function ChmTopic({ topic, depth, current, go }: { topic: Topic; depth: number; current: string; go(local: string): void }) {
+  const [open, setOpen] = useState(depth < 1)
+  return (
+    <>
+      <button className={`data-node${current && topic.local && current.toLowerCase() === topic.local.toLowerCase().replace(/^\//, '') ? ' on' : ''}`} style={{ paddingLeft: 10 + depth * 14 }}
+        onClick={() => { if (topic.local) go(topic.local); if (topic.children.length) setOpen(!open) }}>
+        <span className="data-node-mark">{topic.children.length ? (open ? '▾' : '▸') : '·'}</span>
+        <span className="data-node-name">{topic.name}</span>
+      </button>
+      {open && topic.children.map((t, i) => <ChmTopic key={i} topic={t} depth={depth + 1} current={current} go={go} />)}
+    </>
+  )
+}
+export function ChmView({ file }: { file: File }) {
+  const [help, setHelp] = useState<{ files: Map<string, Uint8Array>; topics: Topic[]; home: string } | null>(null)
+  const [state, setState] = useState('Opening the help file…')
+  const [page, setPage] = useState('')
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useAsideOpen('chm', true)
+  const frame = useRef<HTMLIFrameElement>(null)
+  const urls = useRef(new Map<string, string>())
+  useEffect(() => {
+    let gone = false
+    void (async () => {
+      const { openSeven } = await import('../lib/sevenzip')
+      const seven = await openSeven(file)
+      try {
+        const all = await seven.extract()
+        const files = new Map([...all].filter(([p]) => !/^[#$]/.test(p.split('/').pop() ?? '')).map(([p, b]) => [p.toLowerCase(), b]))
+        const hhc = [...files.keys()].find(p => p.endsWith('.hhc'))
+        const topics = hhc ? readSitemap(new TextDecoder('windows-1252').decode(files.get(hhc))) : []
+        const pages = [...files.keys()].filter(p => /\.html?$/.test(p)).sort()
+        const firstTopic = (ts: Topic[]): string => { for (const t of ts) { if (t.local) return t.local; const inner = firstTopic(t.children); if (inner) return inner } return '' }
+        const home = firstTopic(topics) || pages.find(p => /(^|\/)(index|default|main|welcome)\.html?$/.test(p)) || pages[0] || ''
+        if (gone) return
+        setHelp({ files, topics: topics.length ? topics : pages.map(p => ({ name: p, local: p, children: [] })), home })
+        setState(home ? '' : 'This help file has no pages.')
+      } finally { seven.close() }
+    })().catch(error => { if (!gone) setState(`This help file could not be opened. ${addonProblem(error)}`) })
+    return () => { gone = true; urls.current.forEach(u => URL.revokeObjectURL(u)); urls.current.clear() }
+  }, [file])
+  // A path inside the help file, from a link on a page (relative, or written as ms-its:…::/path).
+  const resolve = (from: string, href: string) => {
+    const bare = decodeURIComponent(href.replace(/^.*::/, '').split('#')[0])
+    if (bare.startsWith('/')) return bare.slice(1).toLowerCase()
+    const parts = from.split('/').slice(0, -1)
+    for (const p of bare.split('/')) { if (p === '..') parts.pop(); else if (p && p !== '.') parts.push(p) }
+    return parts.join('/').toLowerCase()
+  }
+  const urlOf = (path: string, type: string) => {
+    let u = urls.current.get(path)
+    if (!u && help?.files.has(path)) { u = URL.createObjectURL(new Blob([help.files.get(path) as BlobPart], { type })); urls.current.set(path, u) }
+    return u
+  }
+  const pageHtml = (path: string) => {
+    const bytes = help?.files.get(path)
+    if (!bytes) return '<p style="font:14px system-ui;color:#666;padding:24px">This page is not in the help file.</p>'
+    let html = new TextDecoder(/charset=["']?utf-8/i.test(new TextDecoder('latin1').decode(bytes.subarray(0, 1024))) ? 'utf-8' : 'windows-1252').decode(bytes)
+    html = html.replace(/<script\b[\s\S]*?<\/script>/gi, '')
+    html = html.replace(/(\s(?:src|background)\s*=\s*)(["']?)([^"' >]+)\2/gi, (m, a, _q, u) => /^[a-z]+:/i.test(u) && !/^(ms-its|mk):/i.test(u) ? m : `${a}"${urlOf(resolve(path, u), /\.svg$/i.test(u) ? 'image/svg+xml' : '') ?? u}"`)
+    html = html.replace(/(<link\b[^>]*href\s*=\s*)(["']?)([^"' >]+)\2/gi, (m, a, _q, u) => {
+      const css = resolve(path, u), bytesCss = help?.files.get(css)
+      if (!bytesCss) return m
+      const text = new TextDecoder('windows-1252').decode(bytesCss).replace(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g, (mm, inner) => { const got = urlOf(resolve(css, inner), ''); return got ? `url("${got}")` : mm })
+      return `${a}"data:text/css;charset=utf-8,${encodeURIComponent(text)}"`
+    })
+    return html.replace(/<\/body>/i, `${CLICKS}</body>`).concat(/<\/body>/i.test(html) ? '' : CLICKS)
+  }
+  useEffect(() => { if (help && !page) setPage(resolve('', help.home)) }, [help]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const take = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow || typeof e.data?.chmLink !== 'string') return
+      const href: string = e.data.chmLink
+      if (/^https?:/i.test(href)) { window.dispatchEvent(new CustomEvent('sidepage:open-web', { detail: href })); return }
+      setPage(resolve(page, href))
+    }
+    addEventListener('message', take)
+    return () => removeEventListener('message', take)
+  }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Every page's words, read once the first time something is searched.
+  const texts = useRef<Map<string, string> | null>(null)
+  const found = (() => {
+    if (!help || query.trim().length < 2) return null
+    if (!texts.current) texts.current = new Map([...help.files].filter(([p]) => /\.html?$/.test(p)).map(([p, b]) => {
+      const html = new TextDecoder('windows-1252').decode(b)
+      return [p, `${html.match(/<title>([^<]*)/i)?.[1] ?? p}\u0000${html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/gi, ' ').replace(/\s+/g, ' ')}`]
+    }))
+    const q = query.trim().toLowerCase()
+    return [...texts.current].filter(([, t]) => t.toLowerCase().includes(q)).slice(0, 200).map(([p, t]) => ({ path: p, title: t.split('\u0000')[0].trim() || p }))
+  })()
+  return (
+    <Frame state={state} bar={help && <>
+      <span className="file-facts"><b>{baseName(file.name)}</b><span>Help</span></span>
+      <span className="grow" />
+      <Tool quiet icon={House} label="Home" onClick={() => setPage(resolve('', help.home))} />
+      <Tool quiet icon={ListTree} label="Contents" on={open} onClick={() => setOpen(!open)} />
+    </>}>
+      {help && <WithAside>
+        <div className="aside-main"><iframe ref={frame} className="small-page" title={baseName(file.name)} sandbox="allow-scripts allow-popups" srcDoc={page ? pageHtml(page) : ''} /></div>
+        <Aside id="chm" title="Contents" open={open} onClose={() => setOpen(false)}>
+          <input className="chm-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search the help" aria-label="Search the help" />
+          <nav className="chm-topics">
+            {found
+              ? (found.length ? found.map(f => <button key={f.path} className={`data-node${f.path === page ? ' on' : ''}`} onClick={() => setPage(f.path)}><span className="data-node-name">{f.title}</span></button>) : <p className="small-note">Nothing found.</p>)
+              : help.topics.map((t, i) => <ChmTopic key={i} topic={t} depth={0} current={page} go={local => setPage(resolve('', local))} />)}
+          </nav>
+        </Aside>
+      </WithAside>}
+    </Frame>
+  )
+}
+
+// ── Camera RAW developed on the device (LibRaw, LGPL/CDDL, through libraw-wasm, ISC): light, white balance, highlights
+// and noise, then every picture tool on the result ──
+const LIBRAW = fromNpm('libraw-wasm@1.6.0', 'dist/worker.js')
+function libraw() {
+  // The library's worker is started here, from this page, as a worker from another site may not be.
+  const url = URL.createObjectURL(new Blob([`import('${LIBRAW}').then(() => postMessage({ ready: true }))`], { type: 'text/javascript' }))
+  const worker = new Worker(url, { type: 'module' })
+  const waiting = new Map<number, { ok(v: unknown): void; no(e: Error): void }>()
+  let next = 0
+  const ready = new Promise<void>(resolve => {
+    worker.onmessage = ({ data }) => {
+      if (data?.ready) { resolve(); return }
+      const w = waiting.get(data?.id)
+      if (w) { waiting.delete(data.id); if (data.error) w.no(new Error(data.error)); else w.ok(data.out) }
+    }
+  })
+  const call = async <T,>(fn: string, ...args: unknown[]) => { await ready; return new Promise<T>((ok, no) => { const id = next++; waiting.set(id, { ok: ok as (v: unknown) => void, no }); worker.postMessage({ id, fn, args }) }) }
+  return { call, close: () => { worker.terminate(); URL.revokeObjectURL(url) } }
+}
+type Develop = { ev: number; wb: 'camera' | 'auto' | 'neutral'; highlights: 0 | 2 | 5; noise: 0 | 100 | 300; auto: boolean }
+const AS_SHOT: Develop = { ev: 0, wb: 'camera', highlights: 0, noise: 0, auto: true }
+async function developed(file: File, d: Develop, full: boolean) {
+  const raw = libraw()
+  try {
+    await raw.call('open', new Uint8Array(await file.arrayBuffer()), {
+      halfSize: !full, useCameraWb: d.wb === 'camera', useAutoWb: d.wb === 'auto', bright: 2 ** d.ev, highlight: d.highlights,
+      threshold: d.noise, noAutoBright: !d.auto, userQual: full ? 3 : 0, outputBps: 8,
+    })
+    const meta = await raw.call<Record<string, unknown>>('metadata')
+    const img = await raw.call<{ width: number; height: number; colors: number; data: Uint8Array }>('imageData')
+    const rgba = new Uint8ClampedArray(img.width * img.height * 4)
+    for (let i = 0, j = 0; j < rgba.length; j += 4) { rgba[j] = img.data[i]; rgba[j + 1] = img.data[i + 1]; rgba[j + 2] = img.data[i + 2]; rgba[j + 3] = 255; i += img.colors }
+    const canvas = new OffscreenCanvas(img.width, img.height)
+    canvas.getContext('2d')!.putImageData(new ImageData(rgba, img.width, img.height), 0, 0)
+    return { blob: await canvas.convertToBlob({ type: full ? 'image/png' : 'image/jpeg', quality: 0.92 }), meta }
+  } finally { raw.close() }
+}
+const FullPicture = lazy(() => import('./ImageView'))
+export function RawView({ file, preview }: { file: File; preview: File | null }) {
+  const [shown, setShown] = useState<File | null>(preview)
+  const [open, setOpen] = useAsideOpen('raw', false)
+  const [d, setD] = useState<Develop>(AS_SHOT)
+  const [busy, setBusy] = useState('')
+  const [facts, setFacts] = useState<[string, string][]>([])
+  const [isDeveloped, setDeveloped] = useState(false)
+  const run = async (next: Develop) => {
+    setD(next); setBusy('Developing…')
+    try {
+      const { blob, meta } = await developed(file, next, false)
+      setShown(new File([blob], file.name, { type: blob.type })); setDeveloped(true); setBusy('')
+      const m = meta as Record<string, number | string>
+      setFacts([['Camera', `${m.camera_make ?? ''} ${m.camera_model ?? ''}`.trim()], ['Lens', m.focal_len ? `${m.focal_len} mm, f/${Number(m.aperture).toFixed(1)}` : ''],
+        ['Exposure', m.shutter ? `${Number(m.shutter) < 0.3 ? `1/${Math.round(1 / Number(m.shutter))}` : +Number(m.shutter).toFixed(1)} s, ISO ${m.iso_speed}` : ''], ['Size', `${m.width} × ${m.height}`]].filter(([, v]) => v) as [string, string][])
+    } catch (error) { setBusy(`This RAW file could not be developed. ${addonProblem(error)}`) }
+  }
+  // With no preview kept in the file, it is developed as it was shot straight away.
+  useEffect(() => { if (!preview) void run(AS_SHOT) }, [file]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open && !isDeveloped && !busy) void run(d) }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  const saveFull = async () => {
+    setBusy('Developing at full size…')
+    try { const { blob } = await developed(file, d, true); await saveFileAs(`${baseName(file.name)}.png`, new Uint8Array(await blob.arrayBuffer())); setBusy('') } catch (error) { setBusy(addonProblem(error)) }
+  }
+  return (
+    <WithAside>
+      <div className="aside-main raw-main">
+        {shown ? <Suspense fallback={null}><FullPicture file={shown} extra={<Tool icon={Aperture} label="Develop" hint="Develop the RAW file: light, white balance, highlights, noise" on={open} onClick={() => setOpen(!open)} />} /></Suspense>
+          : <Frame state={busy || 'Developing…'}><span /></Frame>}
+      </div>
+      <Aside id="raw" title="Develop" open={open} onClose={() => setOpen(false)}>
+        <div className="raw-develop">
+          {busy && <p className="small-note">{busy}</p>}
+          <label>Exposure <output>{d.ev > 0 ? `+${d.ev}` : d.ev} EV</output>
+            <input type="range" min={-2} max={3} step={0.5} value={d.ev} onChange={e => setD({ ...d, ev: Number(e.target.value) })} onPointerUp={() => void run(d)} onKeyUp={() => void run(d)} /></label>
+          <label>White balance
+            <select className="small-pick" value={d.wb} onChange={e => void run({ ...d, wb: e.target.value as Develop['wb'] })}><option value="camera">As shot</option><option value="auto">Auto</option><option value="neutral">Neutral</option></select></label>
+          <label>Bright parts
+            <select className="small-pick" value={d.highlights} onChange={e => void run({ ...d, highlights: Number(e.target.value) as Develop['highlights'] })}><option value={0}>Cut off</option><option value={2}>Blend</option><option value={5}>Rebuild</option></select></label>
+          <label>Noise
+            <select className="small-pick" value={d.noise} onChange={e => void run({ ...d, noise: Number(e.target.value) as Develop['noise'] })}><option value={0}>Keep</option><option value={100}>Less</option><option value={300}>Much less</option></select></label>
+          <label className="raw-check"><input type="checkbox" checked={d.auto} onChange={e => void run({ ...d, auto: e.target.checked })} /> Brighten to fit</label>
+          <div className="small-actions">
+            <button onClick={() => void run(AS_SHOT)}><RotateCcw size={15} /> As shot</button>
+            <button className="primary" onClick={() => void saveFull()}><FileDown size={15} /> Save full size</button>
+          </div>
+          {facts.length > 0 && <dl className="small-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+          {preview && isDeveloped && <button className="raw-back" onClick={() => { setShown(preview); setDeveloped(false) }}>Show the camera’s own picture</button>}
+        </div>
+      </Aside>
+    </WithAside>
+  )
+}

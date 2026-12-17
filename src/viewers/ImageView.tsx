@@ -7,7 +7,8 @@ import { Menu, Tool } from '../ui'
 import { baseName, saveFileAs, sendClip, sendQuote } from '../lib/platform'
 
 // A single picture (JPG, PNG, GIF, WebP, …), shown to fit the panel. Tap it to see it at full size and scroll.
-export default function ImageView({ file }: { file: File }) {
+// extra: a tool a viewer that shows its pictures here adds to the bar (developing a camera RAW file, say).
+export default function ImageView({ file, extra }: { file: File; extra?: React.ReactNode }) {
   const [url, setUrl] = useState('')
   const zoomBody = useRef<HTMLDivElement>(null)
   usePinchZoom(zoomBody, url)
@@ -119,6 +120,7 @@ export default function ImageView({ file }: { file: File }) {
       <div className="viewer-bar">
         <Tool icon={full ? ZoomOut : ZoomIn} label={full ? 'Fit to the panel' : 'Full size'} onClick={() => setFull(!full)} />
         <Tool icon={RotateCw} label="Turn" hint="Turn the picture a quarter" onClick={() => setTurn((turn + 90) % 360)} />
+        {extra}
         <Menu icon={SlidersHorizontal} label="Adjust and save" hint="Mirror, flip, light, contrast and colour; save as PNG, JPEG or WebP; copy" on={changed}>
           <div className="picture-menu">
             <button onClick={() => { setTurn(0); setFlip({ x: false, y: false }); setCropping(crop ?? { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }); setCrop(null) }}><Crop size={16} />Crop</button>
