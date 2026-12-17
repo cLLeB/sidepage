@@ -63,6 +63,19 @@ Every kind of file Sidepage reads, each by the project that knows it best.
 | Converting and cutting recordings | [FFmpeg](https://ffmpeg.org) through [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) | MIT, its core GPL-2.0-or-later |
 | PDF passwords and smaller PDFs | [QPDF](https://github.com/qpdf/qpdf) through [qpdf-wasm](https://github.com/neslinesli93/qpdf-wasm) | Apache-2.0, ISC |
 | Page turning | [StPageFlip](https://github.com/Nodlik/StPageFlip) | MIT |
+| Older video and sound made playable | [FFmpeg](https://ffmpeg.org) through [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) | MIT, its core GPL-2.0-or-later |
+| Single compressed files (bzip2, LZMA, lzip) | [seek-bzip](https://github.com/cscott/seek-bzip), [LZMA-JS](https://github.com/LZMA-JS/LZMA-JS) | MIT, MIT |
+| Rarer pictures (PCX, DDS, OpenEXR, JPEG 2000, FITS, XCF and more) | [ImageMagick](https://imagemagick.org) through [magick-wasm](https://github.com/dlemstra/magick-wasm) | Apache-2.0 |
+| Windows installers (.msi) | [cfb](https://github.com/SheetJS/js-cfb) | Apache-2.0 |
+| Access databases | [mdb-reader](https://github.com/andipaetzold/mdb-reader) with [buffer](https://github.com/feross/buffer) | MIT, MIT |
+| Medical scans (DICOM) | [dicomParser](https://github.com/cornerstonejs/dicomParser) | MIT |
+| Scientific data (HDF5, NetCDF) | [h5wasm](https://github.com/usnistgov/h5wasm), [netcdfjs](https://github.com/cheminfo/netcdfjs) | NIST (public), MIT |
+| Guitar Pro scores | [alphaTab](https://github.com/CoderLine/alphaTab) | MPL-2.0 |
+| ABC tunes | [abcjs](https://github.com/paulrosen/abcjs) | MIT |
+| AutoCAD drawings (DWG) | [LibreDWG](https://www.gnu.org/software/libredwg/) through [libredwg-web](https://github.com/mlightcad/libredwg-web) | GPL-3.0 |
+| BPMN process maps | [bpmn-js](https://github.com/bpmn-io/bpmn-js) | bpmn.io licence (MIT with its mark kept) |
+| Files locked with OpenPGP (.gpg, .pgp) | [OpenPGP.js](https://github.com/openpgpjs/openpgpjs) | LGPL-3.0 |
+| Shapefiles | [shpjs](https://github.com/calvinmetcalf/shapefile-js) | MIT |
 
 ### Reading aids and voices
 
@@ -205,28 +218,36 @@ What holds it all together.
 
 Any file opens, shown the way its own app shows it:
 
-- **Books and documents:** PDF, EPUB, MOBI, AZW/AZW3, FB2, DjVu, comics (CBZ, CBR, CB7, CBT), Word (DOCX, DOC), RTF,
-  ODT, PowerPoint (PPTX, PPT), text, Markdown and web pages. A file with no ending in its name, as phones hand them
+- **Books and documents:** PDF, EPUB, MOBI, AZW/AZW3, FB2, DjVu, comics (CBZ, CBR, CB7, CBT), Word (DOCX, DOC and
+  their templates and macro files), RTF, ODT, PowerPoint (PPTX, PPT, shows and templates), XPS, text, Markdown, web
+  pages and saved web pages (MHTML), and the preview inside Pages and Keynote files. A file with no ending in its name, as phones hand them
   over, is recognised by its contents.
 - **Offline libraries:** ZIM files (all of Wikipedia, Wiktionary, Gutenberg and the rest of the Kiwix library), read
   straight from the file, searched by title, with bookmarks and their own look.
 - **Archives:** zip, 7z, RAR, tar, ISO and more, opened like a folder, password and all, any file inside opening in
-  Sidepage (libarchive.js).
+  Sidepage (libarchive.js); app packages (iPhone, Android, Windows), Java, Python and Ruby packages; and a single file
+  squeezed with gzip, bzip2, XZ, LZMA, lzip or Unix compress opened as the file it holds.
 - **Email:** .eml, Outlook .msg and .mbox as a mail app shows them, inline pictures and attachments, pictures from the
   web held back until asked (postal-mime, msgreader).
-- **Pictures:** the usual kinds, and iPhone HEIC, camera RAW, Photoshop (with its layers), TIFF, JPEG XL and Targa
-  (libheif-js, ag-psd, UTIF.js, jSquash, tga-js).
-- **Recordings and music:** audio and video with chapters (music-metadata); MIDI played and drawn as a piano roll, a
+- **Pictures:** the usual kinds, and iPhone HEIC, camera RAW from every maker, Photoshop (with its layers), TIFF,
+  JPEG XL and Targa (libheif-js, ag-psd, UTIF.js, jSquash, tga-js); PCX, DDS, OpenEXR, HDR, QOI, JPEG 2000, SGI, PICT,
+  FITS, DPX, GIMP XCF and more through ImageMagick; medical scans (DICOM) with window and level.
+- **Recordings and music:** audio and video with chapters (music-metadata), and older kinds (AVI, WMV, FLV, 3GP,
+  MPEG, AVCHD, VOB, RealMedia, WMA, AIFF, AC3 and more) made playable on the device by FFmpeg; Guitar Pro scores
+  with tab and playback (alphaTab); ABC tunes engraved and played (abcjs); MIDI played and drawn as a piano roll, a
   score or falling notes (html-midi-player); sheet music engraved and played with a cursor following
   (OpenSheetMusicDisplay).
-- **Data:** spreadsheets (SheetJS), Parquet and JSON lines, and SQLite databases (sql.js).
+- **Data:** spreadsheets (SheetJS, also Lotus, dBASE, SYLK, DIF and PRN), Parquet and JSON lines, SQLite (sql.js) and
+  Access databases (mdb-reader), HDF5 and NetCDF as a tree of arrays, NumPy arrays, and property lists.
 - **Drawings and models:** draw.io, Excalidraw, Mermaid and Graphviz diagrams; CAD drawings (DXF) with their layers
-  (dxf-viewer); 3D and CAD models (Online 3D Viewer); KiCad (KiCanvas) and Gerber (tracespace); molecules (3Dmol.js);
-  maps (GPX, KML/KMZ, TCX, GeoJSON, TopoJSON on Leaflet).
+  (dxf-viewer), AutoCAD drawings (DWG, through LibreDWG); BPMN process maps (bpmn-js); 3D and CAD models (Online 3D Viewer); KiCad (KiCanvas) and Gerber (tracespace); molecules (3Dmol.js);
+  maps (GPX, KML/KMZ, TCX, GeoJSON, TopoJSON and shapefiles on Leaflet).
 - **And more:** fonts as a font book (opentype.js), contacts as an address book, calendars as an agenda and a month,
   subtitles as a transcript, reference lists in any citation style (citation-js), Jupyter notebooks, LaTeX
-  (LaTeX.js), source code (highlight.js), and files locked with a password (.age, typage). Anything else shows what it
-  is and what is in it, as text or bytes, with its SHA-256 checksum.
+  (LaTeX.js), source code (highlight.js), files locked with a password (.age with typage, .gpg and .pgp with
+  OpenPGP.js), programs and installers for Windows as their Properties, shortcuts (Windows, Mac, Linux) with where they
+  lead, and torrents with their files and magnet link. Anything else shows what it is and what is in it, as text or
+  bytes, with its SHA-256 checksum.
 
 ### What you can do with each
 
@@ -302,7 +323,7 @@ JPEG or PNG at once; any file locked with a password as an .age file; notes brou
 - Explore a book and your library: its mood (sentiment), the places it names on a map (Leaflet, OpenStreetMap,
   Nominatim), its reading level (text-readability), crosswords from its terms, a map of your whole library (UMAP),
   and new PDFs from chosen pages (pdf-lib).
-- Shelves of your own: put books on shelves you name ("Semester 1 — Biology"); a book can stand on several.
+- Shelves of your own: put books on shelves you name ("Semester 1: Biology"); a book can stand on several.
 - Folders: open a folder once (or, on phones and tablets, choose files to keep together) and go back to it any time: its
   files as a tree with search ([react-arborist](https://github.com/brimdata/react-arborist), MIT), opened with a tap, and stepped through
   with Previous and Next (Alt+Up, Alt+Down, or the small stepper over the book on a phone).
@@ -517,8 +538,9 @@ every sample format opens (it reads the samples from the dev server, so keep `np
 
 ## Not there yet
 
-CHM help files, Apple Pages and Keynote documents, and camera RAW beyond the camera's own preview open only
-as what they are (the catch-all viewer). Old `.doc` and `.ppt` files open as static pages: unusual layouts, charts
+CHM help files open only as what they are (the catch-all viewer). Apple Pages and Keynote documents show the
+preview they keep inside, not their pages; camera RAW shows the camera's own preview. OpenDocument slides (.odp)
+are not shown yet. Old `.doc` and `.ppt` files open as static pages: unusual layouts, charts
 and effects may be simplified. Saving changes back into the file you opened works in the desktop app; on the web and
 on phones, changes are saved as a copy.
 
