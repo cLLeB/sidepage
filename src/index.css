@@ -2490,3 +2490,16 @@ html[data-form='phone'] .aside-sheet.tall { height: calc(88% - 74px); }
 .editor { container-type: inline-size; }
 /* While a file is edited, the editor's own bar (Save, Done) is the bar: the file's pill gives way. */
 html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars='quiet'] .viewer.quiet-bars.editing > .bar-edge { display: none; }
+
+/* Code, configuration and plain text, as a code editor shows them (viewers/CodeView.tsx). */
+.code-viewer { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.code-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 !important; font: 13px/20px ui-monospace, 'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace; tab-size: 4; }
+.code-sheet { position: relative; min-width: max-content; }
+.code-lines { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
+.code-line { display: flex; height: 20px; white-space: pre; }
+.code-no { flex: none; position: sticky; left: 0; width: calc(var(--code-digits, 3) * 1ch + 28px); padding-right: 14px; box-sizing: border-box; text-align: right; color: var(--muted); opacity: 0.6; background: inherit; user-select: none; }
+.code-scroll.hljs .code-no { background: var(--panel); }
+.code-text { padding-right: 24px; }
+.code-scroll.wrap .code-sheet { min-width: 0; }
+.code-scroll.wrap .code-lines { position: static; }
+.code-scroll.wrap .code-line { height: auto; min-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }

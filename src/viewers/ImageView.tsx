@@ -28,7 +28,9 @@ export default function ImageView({ file }: { file: File }) {
   }
 
   useEffect(() => {
-    const made = URL.createObjectURL(file)
+    // A file opened from the disk comes with no type, and an SVG is only drawn as a picture when it says what it is
+    // (other pictures are known by their first bytes).
+    const made = URL.createObjectURL(!file.type && /\.svgz?$/i.test(file.name) ? new Blob([file], { type: 'image/svg+xml' }) : file)
     setUrl(made)
     return () => URL.revokeObjectURL(made)
   }, [file])

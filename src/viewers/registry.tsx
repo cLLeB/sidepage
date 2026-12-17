@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { KINDS } from '../lib/kinds'
 import { PICTURE_EXTENSIONS, extensionOf } from '../lib/platform'
+import { languageOf } from '../lib/languages'
 
 // Which viewer shows which kind of file, each loaded only when such a file is opened.
 const PdfView = lazy(() => import('./PdfView'))
@@ -11,11 +12,12 @@ const PptView = lazy(() => import('./PptView'))
 const TextView = lazy(() => import('./TextView'))
 const WebView = lazy(() => import('./WebView'))
 const ImageView = lazy(() => import('./ImageView'))
+const CodeView = lazy(() => import('./CodeView'))
 // Kinds only some readers have, each shown by an open-source viewer fetched on first use (viewers/AddonViews.tsx).
 const addonView = <K extends string>(name: K) => lazy(() => import('./AddonViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
 const ModelView = addonView('ModelView'), SheetView = addonView('SheetView'), TexView = addonView('TexView'), MusicView = addonView('MusicView'),
   MoleculeView = addonView('MoleculeView'), MediaView = addonView('MediaView'), NotebookView = addonView('NotebookView'),
-  KicadView = addonView('KicadView'), GerberView = addonView('GerberView'), CodeView = addonView('CodeView'), MapView = addonView('MapView')
+  KicadView = addonView('KicadView'), GerberView = addonView('GerberView'), MapView = addonView('MapView')
 // Kinds added later, shown the way each one's own app shows it (viewers/MoreViews.tsx).
 const moreView = <K extends string>(name: K) => lazy(() => import('./MoreViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
 export const ZimView = moreView('ZimView'), FileView = moreView('FileView'), ArchiveView = moreView('ArchiveView'), EmailView = moreView('EmailView'),
@@ -41,7 +43,6 @@ export function viewerFor(name: string) {
   if (KINDS.kicad.includes(ext)) return KicadView
   if (KINDS.map.includes(ext)) return MapView
   if (KINDS.gerber.includes(ext)) return GerberView
-  if (KINDS.code.includes(ext)) return CodeView
   if (KINDS.zim.includes(ext)) return ZimView
   if (KINDS.archive.includes(ext)) return ArchiveView
   if (KINDS.email.includes(ext)) return EmailView
@@ -57,6 +58,8 @@ export function viewerFor(name: string) {
   if (KINDS.calendar.includes(ext)) return CalendarView
   if (KINDS.subtitles.includes(ext)) return SubtitleView
   if (KINDS.references.includes(ext)) return ReferencesView
+  // Source code, configuration and text last, so no other kind's ending is taken (and files known by their whole name, such as Makefile).
+  if (languageOf(name)) return CodeView
   return null
 }
 

@@ -1,0 +1,138 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Copy, PenLine, StickyNote, WrapText } from 'lucide-react'
+import { Tool } from '../ui'
+import { Editor } from './Editor'
+import { keepWords } from '../lib/library'
+import { baseName, sendQuote } from '../lib/platform'
+import { languageOf, rulesFor } from '../lib/languages'
+import { useTheme } from '../lib/theme'
+import lightCode from 'highlight.js/styles/github.css?inline'
+import darkCode from 'highlight.js/styles/github-dark.css?inline'
+
+// Source code, configuration and plain text, shown as a code editor shows them: numbered lines, the language's
+// syntax in colour, and only the lines in view drawn, so a file of a million lines opens as fast as one of ten.
+// The colours are worked out off the page, in a worker, by highlight.js (BSD-3-Clause), whose rules for each language
+// are fetched the first time a file in that language is opened.
+// (Its CDN build: each file stands alone, where the npm package's own ES files reach for CommonJS ones.)
+const HLJS = 'https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/es/'
+const WORKER = `
+let hljs
+onmessage = async ({ data: { id, text, language } }) => {
+  try {
+    hljs ??= (await import('${HLJS}core.min.js')).default
+    if (!hljs.getLanguage(language)) hljs.registerLanguage(language, (await import('${HLJS}languages/' + language + '.min.js')).default)
+    postMessage({ id, html: hljs.highlight(text, { language, ignoreIllegals: true }).value })
+  } catch (error) { postMessage({ id, error: String(error) }) }
+}`
+let worker: Worker | null = null
+let asked = 0
+const waiting = new Map<number, (html: string | null) => void>()
+function colour(text: string, language: string): Promise<string | null> {
+  if (!worker) {
+    worker = new Worker(URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })), { type: 'module' })
+    worker.onmessage = ({ data }) => { waiting.get(data.id)?.(data.html ?? null); waiting.delete(data.id) }
+  }
+  const id = ++asked
+  return new Promise(resolve => { waiting.set(id, resolve); worker!.postMessage({ id, text, language }) })
+}
+
+// Larger files are shown without colour (as code editors do), so opening them never waits.
+const COLOUR_UP_TO = 2_000_000
+const LINE = 20
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+// The coloured page cut into lines, each closing the colours left open at its end and opening them again on the next.
+function linesOf(html: string): string[] {
+  const out: string[] = []
+  const open: string[] = []
+  let line = ''
+  for (const [, start, end, newline, rest] of html.matchAll(/(<span[^>]*>)|(<\/span>)|(\n)|([^<\n]+|<)/g)) {
+    if (start) { open.push(start); line += start }
+    else if (end) { open.pop(); line += end }
+    else if (newline) { out.push(line + '</span>'.repeat(open.length)); line = open.join('') }
+    else line += rest
+  }
+  out.push(line + '</span>'.repeat(open.length))
+  return out
+}
+
+export default function CodeView({ file }: { file: File }) {
+  const [text, setText] = useState<string | null>(null)
+  const [coloured, setColoured] = useState<string[] | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [wrap, setWrap] = useState(() => localStorage.getItem('sidepage:code-wrap') === '1')
+  const language = languageOf(file.name) ?? 'plaintext'
+  // The colours of GitHub's code, light or dark with Sidepage's theme.
+  const theme = useTheme()
+  useEffect(() => {
+    let style = document.querySelector<HTMLStyleElement>('style[data-code-look]')
+    if (!style) { style = document.createElement('style'); style.dataset.codeLook = ''; document.head.appendChild(style) }
+    style.textContent = theme === 'dark' ? darkCode : lightCode
+  }, [theme])
+  useEffect(() => {
+    let gone = false
+    setColoured(null)
+    void file.text().then(content => {
+      if (gone) return
+      setText(content)
+      // Its words are kept for search and Ask AI, in pieces (a long log only up to its first two million letters).
+      const parts: { place: string; text: string }[] = []
+      for (let i = 0; i < Math.min(content.length, 2_000_000); i += 4000) parts.push({ place: `section=${parts.length}`, text: content.slice(i, i + 4000) })
+      if (parts.length) void keepWords(file.name, parts)
+    })
+    return () => { gone = true }
+  }, [file])
+  useEffect(() => {
+    if (text === null || language === 'plaintext' || text.length > COLOUR_UP_TO) return
+    let gone = false
+    void colour(text, rulesFor(language)).then(html => { if (!gone && html !== null) setColoured(linesOf(html)) })
+    return () => { gone = true }
+  }, [text, language])
+  const plain = useMemo(() => (text === null ? [] : text.split('\n')), [text])
+
+  // Only the lines in view (and a screen's worth either side) are drawn.
+  const scroller = useRef<HTMLDivElement>(null)
+  const [view, setView] = useState({ top: 0, height: 800 })
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    let frame = 0
+    const look = () => { frame = 0; setView({ top: el.scrollTop, height: el.clientHeight }) }
+    const soon = () => { if (!frame) frame = requestAnimationFrame(look) }
+    el.addEventListener('scroll', soon, { passive: true })
+    const sized = new ResizeObserver(soon)
+    sized.observe(el)
+    look()
+    return () => { el.removeEventListener('scroll', soon); sized.disconnect(); cancelAnimationFrame(frame) }
+  }, [text, editing])
+
+  if (text === null) return <div className="viewer code-viewer"><div className="viewer-message">Opening…</div></div>
+  const count = plain.length
+  // Wrapped lines have no fixed height, so a long file is not wrapped (it would have to be drawn whole).
+  const wrapping = wrap && count <= 5000
+  const first = wrapping ? 0 : Math.max(0, Math.floor(view.top / LINE) - 40)
+  const last = wrapping ? count : Math.min(count, Math.ceil((view.top + view.height) / LINE) + 40)
+  const digits = String(count).length
+  const rows: React.ReactNode[] = []
+  for (let i = first; i < last; i++) {
+    rows.push(<div className="code-line" key={i}><span className="code-no" aria-hidden>{i + 1}</span><span className="code-text" dangerouslySetInnerHTML={{ __html: coloured?.[i] ?? escape(plain[i]) }} /></div>)
+  }
+  const pick = () => window.getSelection()?.toString().trim()
+  return (
+    <div className="viewer code-viewer">
+      <div className="viewer-bar">
+        <span className="viewer-pos">{`${count.toLocaleString()} lines · ${language === 'plaintext' ? 'text' : language}${text.length > COLOUR_UP_TO && language !== 'plaintext' ? ' (too long to colour)' : ''}`}</span>
+        <span className="spacer" />
+        <Tool quiet icon={WrapText} label={wrap ? 'One line each' : 'Wrap lines'} on={wrap} onClick={() => { localStorage.setItem('sidepage:code-wrap', wrap ? '0' : '1'); setWrap(!wrap) }} />
+        <Tool quiet icon={Copy} label="Copy" hint="Copy the picked lines, or all of it" onClick={() => void navigator.clipboard?.writeText(pick() || text)} />
+        <Tool quiet icon={StickyNote} label="Into notes" hint="The picked lines into your notes, as code" onClick={() => sendQuote({ text: '```' + language + '\n' + (pick() || text.slice(0, 6000)) + '\n```', source: baseName(file.name), book: file.name })} />
+        <Tool icon={PenLine} label="Edit" hint="Change it, and save it" on={editing} onClick={() => setEditing(!editing)} />
+      </div>
+      {editing ? <Editor name={file.name} text={text} onDone={next => { setText(next); setEditing(false) }} />
+        : <div ref={scroller} className={wrapping ? 'code-scroll wrap hljs' : 'code-scroll hljs'} style={{ ['--code-digits' as string]: digits }}>
+          <div className="code-sheet" style={wrapping ? undefined : { height: count * LINE }}>
+            <div className="code-lines" style={wrapping ? undefined : { transform: `translateY(${first * LINE}px)` }}>{rows}</div>
+          </div>
+        </div>}
+    </div>
+  )
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, WrapText, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
+import { ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Menu, Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen } from './Aside'
@@ -802,37 +802,6 @@ export function GerberView({ file }: { file: File }) {
   </> : undefined}>
     <div ref={board} className="gerber-host" style={{ zoom }} dangerouslySetInnerHTML={{ __html: svg }} />
   </Frame>
-}
-
-
-// ── Source code: shown with its syntax in colour (highlight.js, through Sidepage's Markdown look) ──
-const LANGUAGE_OF: Record<string, string> = { py: 'python', ipy: 'python', h: 'c', cc: 'cpp', cxx: 'cpp', hpp: 'cpp', ino: 'cpp', cs: 'csharp', kt: 'kotlin', kts: 'kotlin',
-  mjs: 'javascript', cjs: 'javascript', js: 'javascript', jsx: 'javascript', ts: 'typescript', tsx: 'typescript', rs: 'rust', rb: 'ruby', m: 'matlab', jl: 'julia',
-  pl: 'perl', sh: 'bash', zsh: 'bash', ps1: 'powershell', bat: 'dos', v: 'verilog', sv: 'verilog', vhd: 'vhdl', asm: 'x86asm', s: 'armasm', yml: 'yaml',
-  cfg: 'ini', mk: 'makefile', tf: 'hcl', hs: 'haskell', ml: 'ocaml', ex: 'elixir', exs: 'elixir', erl: 'erlang', clj: 'clojure', f90: 'fortran', f: 'fortran', for: 'fortran' }
-export function CodeView({ file }: { file: File }) {
-  const [text, setText] = useState<string | null>(null)
-  const [editing, setEditing] = useState(false)
-  const [wrap, setWrap] = useState(() => localStorage.getItem('sidepage:code-wrap') === '1')
-  const ext = extensionOf(file.name)
-  useEffect(() => { void file.text().then(content => { setText(content); remember(file.name, [content]) }) }, [file])
-  if (text === null) return <Frame state="Opening…"><span /></Frame>
-  const language = LANGUAGE_OF[ext] ?? ext
-  const lines = text.split('\n').length
-  const pick = () => window.getSelection()?.toString().trim()
-  return (
-    <Frame state="" bar={<>
-      <span className="viewer-pos">{`${lines} lines · ${language}`}</span>
-      <span className="spacer" />
-      <Tool quiet icon={WrapText} label={wrap ? 'One line each' : 'Wrap lines'} on={wrap} onClick={() => { localStorage.setItem('sidepage:code-wrap', wrap ? '0' : '1'); setWrap(!wrap) }} />
-      <Tool quiet icon={Copy} label="Copy" hint="Copy the picked lines, or all of it" onClick={() => void navigator.clipboard?.writeText(pick() || text)} />
-      <Tool quiet icon={StickyNote} label="Into notes" hint="The picked lines into your notes, as code" onClick={() => sendQuote({ text: '```' + language + '\n' + (pick() || text.slice(0, 6000)) + '\n```', source: baseName(file.name), book: file.name })} />
-      <Tool icon={PenLine} label="Edit" hint="Change the code, and save it" on={editing} onClick={() => setEditing(!editing)} />
-    </>}>
-      {editing ? <Editor name={file.name} text={text} onDone={next => { setText(next); setEditing(false) }} />
-        : <div className={wrap ? 'code-host wrap' : 'code-host'}><MarkdownBody text={'````' + language + '\n' + text + '\n````'} onLink={openLink} /></div>}
-    </Frame>
-  )
 }
 
 
