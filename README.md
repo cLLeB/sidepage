@@ -76,6 +76,16 @@ Every kind of file Sidepage reads, each by the project that knows it best.
 | BPMN process maps | [bpmn-js](https://github.com/bpmn-io/bpmn-js) | bpmn.io licence (MIT with its mark kept) |
 | Files locked with OpenPGP (.gpg, .pgp) | [OpenPGP.js](https://github.com/openpgpjs/openpgpjs) | LGPL-3.0 |
 | Shapefiles | [shpjs](https://github.com/calvinmetcalf/shapefile-js) | MIT |
+| Help files (CHM), disk images and more archives | [7-Zip](https://www.7-zip.org) through [7z-wasm](https://github.com/use-strict/7z-wasm) | LGPL-2.1 with the unRAR restriction |
+| Developing camera RAW | [LibRaw](https://www.libraw.org) through [LibRaw-Wasm](https://github.com/ybouane/LibRaw-Wasm) | LGPL-2.1 or CDDL, ISC |
+| Certificates | [@peculiar/x509](https://github.com/PeculiarVentures/x509) with [reflect-metadata](https://github.com/rbuckton/reflect-metadata) | MIT, Apache-2.0 |
+| YAML as a tree | [yaml](https://github.com/eemeli/yaml) | ISC |
+| Mind maps from XMind, FreeMind and OPML | [Mind Elixir](https://github.com/SSShooter/mind-elixir-core) | MIT |
+| Live streams in playlists | [hls.js](https://github.com/video-dev/hls.js) | Apache-2.0 |
+| Flash | [Ruffle](https://github.com/ruffle-rs/ruffle) | MIT or Apache-2.0 |
+| Music from trackers | [libopenmpt](https://lib.openmpt.org) through [chiptune3](https://github.com/DrSnuggles/chiptune) | BSD-3-Clause, MIT |
+| PostScript and EPS | [Ghostscript](https://ghostscript.com) through [ghostscript-wasm](https://github.com/jspawn/ghostscript-wasm) | AGPL-3.0 |
+| Outlook mailboxes (PST, OST) | [pst-extractor](https://github.com/epfromer/pst-extractor) | MIT |
 
 ### Reading aids and voices
 
@@ -220,33 +230,38 @@ Any file opens, shown the way its own app shows it:
 
 - **Books and documents:** PDF, EPUB, MOBI, AZW/AZW3, FB2, DjVu, comics (CBZ, CBR, CB7, CBT), Word (DOCX, DOC and
   their templates and macro files), RTF, ODT, PowerPoint (PPTX, PPT, shows and templates), XPS, text, Markdown, web
-  pages and saved web pages (MHTML), and the preview inside Pages and Keynote files. A file with no ending in its name, as phones hand them
+  pages and saved web pages (MHTML), OpenDocument slides and drawings (ODP, ODG), PostScript and EPS, Illustrator
+  files, Windows help files (CHM), and the preview inside Pages and Keynote files. A file with no ending in its name, as phones hand them
   over, is recognised by its contents.
 - **Offline libraries:** ZIM files (all of Wikipedia, Wiktionary, Gutenberg and the rest of the Kiwix library), read
   straight from the file, searched by title, with bookmarks and their own look.
 - **Archives:** zip, 7z, RAR, tar, ISO and more, opened like a folder, password and all, any file inside opening in
   Sidepage (libarchive.js); app packages (iPhone, Android, Windows), Java, Python and Ruby packages; and a single file
-  squeezed with gzip, bzip2, XZ, LZMA, lzip or Unix compress opened as the file it holds.
-- **Email:** .eml, Outlook .msg and .mbox as a mail app shows them, inline pictures and attachments, pictures from the
+  squeezed with gzip, bzip2, XZ, LZMA, lzip or Unix compress opened as the file it holds; disk images (DMG, VHD,
+  VMDK, WIM, SquashFS and more) through 7-Zip.
+- **Email:** .eml, Outlook .msg, .mbox and whole Outlook mailboxes (.pst, .ost) as a mail app shows them, inline pictures and attachments, pictures from the
   web held back until asked (postal-mime, msgreader).
-- **Pictures:** the usual kinds, and iPhone HEIC, camera RAW from every maker, Photoshop (with its layers), TIFF,
+- **Pictures:** the usual kinds, and iPhone HEIC, camera RAW from every maker (developed on the device), Photoshop (with its layers), TIFF,
   JPEG XL and Targa (libheif-js, ag-psd, UTIF.js, jSquash, tga-js); PCX, DDS, OpenEXR, HDR, QOI, JPEG 2000, SGI, PICT,
-  FITS, DPX, GIMP XCF and more through ImageMagick; medical scans (DICOM) with window and level.
+  FITS, DPX, GIMP XCF and more through ImageMagick; Krita, OpenRaster, Procreate and Sketch files; Mac icons;
+  medical scans (DICOM) with window and level.
 - **Recordings and music:** audio and video with chapters (music-metadata), and older kinds (AVI, WMV, FLV, 3GP,
   MPEG, AVCHD, VOB, RealMedia, WMA, AIFF, AC3 and more) made playable on the device by FFmpeg; Guitar Pro scores
-  with tab and playback (alphaTab); ABC tunes engraved and played (abcjs); MIDI played and drawn as a piano roll, a
+  with tab and playback (alphaTab); ABC tunes engraved and played (abcjs); music from trackers (MOD, XM, S3M, IT);
+  playlists (M3U, PLS, XSPF) and live streams; Flash (Ruffle); MIDI played and drawn as a piano roll, a
   score or falling notes (html-midi-player); sheet music engraved and played with a cursor following
   (OpenSheetMusicDisplay).
 - **Data:** spreadsheets (SheetJS, also Lotus, dBASE, SYLK, DIF and PRN), Parquet and JSON lines, SQLite (sql.js) and
-  Access databases (mdb-reader), HDF5 and NetCDF as a tree of arrays, NumPy arrays, and property lists.
-- **Drawings and models:** draw.io, Excalidraw, Mermaid and Graphviz diagrams; CAD drawings (DXF) with their layers
+  Access databases (mdb-reader), HDF5 and NetCDF as a tree of arrays, NumPy arrays, property lists, and JSON, YAML
+  and XML as a tree.
+- **Drawings and models:** draw.io, Excalidraw, Mermaid and Graphviz diagrams; mind maps (XMind, FreeMind, OPML); CAD drawings (DXF) with their layers
   (dxf-viewer), AutoCAD drawings (DWG, through LibreDWG); BPMN process maps (bpmn-js); 3D and CAD models (Online 3D Viewer); KiCad (KiCanvas) and Gerber (tracespace); molecules (3Dmol.js);
   maps (GPX, KML/KMZ, TCX, GeoJSON, TopoJSON and shapefiles on Leaflet).
 - **And more:** fonts as a font book (opentype.js), contacts as an address book, calendars as an agenda and a month,
   subtitles as a transcript, reference lists in any citation style (citation-js), Jupyter notebooks, LaTeX
   (LaTeX.js), source code (highlight.js), files locked with a password (.age with typage, .gpg and .pgp with
   OpenPGP.js), programs and installers for Windows as their Properties, shortcuts (Windows, Mac, Linux) with where they
-  lead, and torrents with their files and magnet link. Anything else shows what it is and what is in it, as text or
+  lead, torrents with their files and magnet link, and certificates and keys with who they are for and when they end. Anything else shows what it is and what is in it, as text or
   bytes, with its SHA-256 checksum.
 
 ### What you can do with each
@@ -538,9 +553,9 @@ every sample format opens (it reads the samples from the dev server, so keep `np
 
 ## Not there yet
 
-CHM help files open only as what they are (the catch-all viewer). Apple Pages and Keynote documents show the
-preview they keep inside, not their pages; camera RAW shows the camera's own preview. OpenDocument slides (.odp)
-are not shown yet. Old `.doc` and `.ppt` files open as static pages: unusual layouts, charts
+Apple Pages and Keynote documents show the preview they keep inside, not their pages. Word and PowerPoint files
+are read, not edited in place (editing goes through converting them). PostScript text arrives as shapes, as the
+web build of Ghostscript carries no fonts. Old `.doc` and `.ppt` files open as static pages: unusual layouts, charts
 and effects may be simplified. Saving changes back into the file you opened works in the desktop app; on the web and
 on phones, changes are saved as a copy.
 
