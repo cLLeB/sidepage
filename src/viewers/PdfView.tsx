@@ -77,15 +77,15 @@ const commandsFor = (act: { current: Actions }): CommandDefinition[] => [
   { id: 'sidepage:clip-cards', label: 'Picture cards', icon: 'squares', run: () => act.current.clip('cards') },
 ] as CommandDefinition[]
 
-// While reading, the viewer's bar floats over the pages and fades once nothing moves, and comes back at a touch or
-// when the pointer moves (Sidepage's own top bar is already above it). In Focus there are no bars at all: the
-// pages, the clock and the way out of Focus.
+// While reading, the viewer's bar sits along the top of the pages, as every reader's bar does (docs/design/system.md):
+// it never covers the first lines of a page. In Focus there are no bars at all: the pages, the clock and the way out
+// of Focus.
 const layoutOfViewer = (focus: boolean) => (base: Layout): Layout => {
   // Each change gives back a new layout: it is kept, change after change.
   let layout = base
   if (focus) layout = layout.removeBar(['main', 'pager'])
   else {
-    layout = layout.place('main', { float: 'top', hideWhenIdle: true })
+    layout = layout.place('main', 'top')
     layout = layout.add('sidepage:bookmark', { to: 'main', section: 'end' }).add('sidepage:menu', { to: 'main', section: 'end' })
   }
   for (const id of ['sidepage:quote', 'sidepage:look-up', 'sidepage:translate', 'sidepage:ask', 'sidepage:text-more']) layout = layout.add(id, { to: 'selection' })

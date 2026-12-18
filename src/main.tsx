@@ -4,7 +4,10 @@ import './lib/theme'
 import './lib/language'
 import './lib/barEdges'
 import './lib/quietBars'
+import './lib/overlays'
 import App from './App.tsx'
+// The design system, last of all the styles: it decides how everything looks (docs/design/system.md).
+import './design.css'
 import { isTauri } from './lib/platform'
 
 // Excalidraw loads its fonts from here instead of a CDN, so the app works offline.
