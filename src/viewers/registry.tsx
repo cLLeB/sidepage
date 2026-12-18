@@ -77,6 +77,9 @@ export function viewerFor(name: string) {
   if (KINDS.pgp.includes(ext)) return PgpView
   if (KINDS.chm.includes(ext)) return ChmView
   if (KINDS.cert.includes(ext)) return CertificateView
+  if (KINDS.mindmap.includes(ext)) return MindMapView
+  if (KINDS.playlist.includes(ext)) return PlaylistView
+  if (KINDS.illustrator.includes(ext)) return IllustratorView
   if (KINDS.odp.includes(ext) || KINDS.odg.includes(ext)) return OdpView
   // Source code, configuration and text last, so no other kind's ending is taken (and files known by their whole name, such as Makefile).
   if (languageOf(name)) return CodeView
@@ -89,7 +92,8 @@ const DiagramView = structuredView('DiagramView'), DxfView = structuredView('Dxf
 
 const smallView = <K extends string>(name: K) => lazy(() => import('./SmallViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
 const ProgramView = smallView('ProgramView'), ShortcutView = smallView('ShortcutView'), SavedPageView = smallView('SavedPageView'), TorrentView = smallView('TorrentView'),
-  PlistView = smallView('PlistView'), NumpyView = smallView('NumpyView'), IworkView = smallView('IworkView')
+  PlistView = smallView('PlistView'), NumpyView = smallView('NumpyView'), IworkView = smallView('IworkView'),
+  MindMapView = smallView('MindMapView'), PlaylistView = smallView('PlaylistView'), IllustratorView = smallView('IllustratorView')
 
 const readerView = <K extends string>(name: K) => lazy(() => import('./ReaderViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
 const AccessView = readerView('AccessView'), DicomView = readerView('DicomView'), DataTreeView = readerView('DataTreeView'), GuitarProView = readerView('GuitarProView'),

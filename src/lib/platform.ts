@@ -15,7 +15,7 @@ export const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
 // write in freely, so there notes are kept in the app's own private storage.
 const usesComputerFiles = isTauri && !isMobile
 import { ADDON_EXTENSIONS } from './kinds'
-export const PICTURE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'avif']
+export const PICTURE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'avif', 'jfif', 'jpe', 'pjpeg', 'pjp', 'apng', 'svgz']
 
 export const BOOK_EXTENSIONS = [
   'pdf', 'epub', 'mobi', 'azw', 'azw3', 'kf8', 'fb2', 'fbz', 'cbz', 'cbr', 'cb7', 'cbt', 'djvu', 'djv',

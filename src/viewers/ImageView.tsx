@@ -31,9 +31,15 @@ export default function ImageView({ file, extra }: { file: File; extra?: React.R
   useEffect(() => {
     // A file opened from the disk comes with no type, and an SVG is only drawn as a picture when it says what it is
     // (other pictures are known by their first bytes).
-    const made = URL.createObjectURL(!file.type && /\.svgz?$/i.test(file.name) ? new Blob([file], { type: 'image/svg+xml' }) : file)
-    setUrl(made)
-    return () => URL.revokeObjectURL(made)
+    let made = '', gone = false
+    void (async () => {
+      // An .svgz is an SVG squeezed with gzip: unpacked before it is drawn.
+      const source = /\.svgz$/i.test(file.name) ? await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).blob() : file
+      if (gone) return
+      made = URL.createObjectURL(!file.type && /\.svgz?$/i.test(file.name) ? new Blob([source], { type: 'image/svg+xml' }) : source)
+      setUrl(made)
+    })()
+    return () => { gone = true; if (made) URL.revokeObjectURL(made) }
   }, [file])
 
   // The picture with its background taken away (ISNet, run on this device), to keep as a PNG or put in the notes.

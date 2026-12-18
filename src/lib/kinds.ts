@@ -32,6 +32,10 @@ export const KINDS = {
   // OpenDocument slides (Impress) and drawings (Draw), and their templates and flat files.
   // Certificates and keys.
   cert: ['pem', 'crt', 'cer', 'der', 'p7b', 'p7c', 'csr'],
+  // Mind maps and outlines (a .mm that is Objective-C++ opens as code), playlists, Illustrator files.
+  mindmap: ['xmind', 'mm', 'opml'],
+  playlist: ['m3u', 'm3u8', 'pls', 'xspf'],
+  illustrator: ['ai'],
   odp: ['odp', 'otp', 'fodp'],
   odg: ['odg', 'otg', 'fodg'],
   email: ['eml', 'msg', 'mbox'],
@@ -40,6 +44,7 @@ export const KINDS = {
   picture: ['heic', 'heif', 'psd', 'tif', 'tiff', 'ico', 'cur', 'tga', 'jxl', 'dng', 'cr2', 'cr3', 'nef', 'nrw', 'arw', 'orf', 'rw2', 'raf', 'pef', 'srw', 'ppm', 'pgm', 'pbm', 'pnm',
     // Camera RAW from more makers, and rarer formats read by ImageMagick.
     '3fr', 'ari', 'bay', 'crw', 'dcr', 'erf', 'fff', 'iiq', 'kdc', 'mef', 'mos', 'mrw', 'ptx', 'rwl', 'sr2', 'srf', 'x3f',
+    'kra', 'ora', 'procreate', 'sketch', 'icns',
     'pcx', 'dcx', 'xbm', 'xpm', 'dds', 'exr', 'hdr', 'qoi', 'jp2', 'j2k', 'jpf', 'jpx', 'sgi', 'ras', 'wbmp', 'pict', 'pct', 'fits', 'fts', 'mng', 'pfm', 'pam', 'dpx', 'cin', 'miff', 'xcf'],
   // Data to query with SQL.
   data: ['parquet', 'jsonl', 'ndjson'],

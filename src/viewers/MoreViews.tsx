@@ -698,6 +698,42 @@ type Decoded = { canvas?: HTMLCanvasElement; blob?: Blob; layers?: { name: strin
 export async function decodePicture(file: File): Promise<Decoded> {
   const ext = extensionOf(file.name)
   const bytes = new Uint8Array(await file.arrayBuffer())
+  // Painting and design apps keep a finished picture in their zip: Krita and OpenRaster the whole merged picture
+  // (OpenRaster each layer too), Procreate and Sketch a preview.
+  if (['kra', 'ora', 'procreate', 'sketch'].includes(ext)) {
+    const { default: JSZip } = await import('jszip')
+    const zip = await JSZip.loadAsync(bytes)
+    const pick = (...names: (string | RegExp)[]) => { for (const n of names) { const f = typeof n === 'string' ? zip.file(n) : zip.file(n)[0]; if (f) return f } return null }
+    const whole = pick('mergedimage.png', 'Thumbnails/thumbnail.png', 'QuickLook/Thumbnail.png', 'previews/preview.png', /preview\.png$/i, /thumbnail\.png$/i)
+    if (!whole) throw new Error('This file keeps no finished picture to show.')
+    const blob = new Blob([await whole.async('uint8array') as BlobPart], { type: 'image/png' })
+    const facts: [string, string][] = [['Made with', { kra: 'Krita', ora: 'OpenRaster (Krita, GIMP, MyPaint)', procreate: 'Procreate (its preview)', sketch: 'Sketch (its preview)' }[ext]!]]
+    const stack = ext === 'ora' ? zip.file('stack.xml') : null
+    if (!stack) return { blob, facts }
+    const doc = new DOMParser().parseFromString(await stack.async('string'), 'application/xml')
+    const layers = await Promise.all([...doc.getElementsByTagName('layer')].map(async layer => {
+      const src = zip.file(layer.getAttribute('src') ?? '')
+      const image = src ? await createImageBitmap(new Blob([await src.async('uint8array') as BlobPart], { type: 'image/png' })) : null
+      const canvas = image ? canvasOf(image.width, image.height) : undefined
+      if (image && canvas) canvas.getContext('2d')!.drawImage(image, 0, 0)
+      return { name: layer.getAttribute('name') ?? 'Layer', canvas, hidden: layer.getAttribute('visibility') === 'hidden' }
+    }))
+    return { blob, facts, layers }
+  }
+  // Mac icons (.icns): the largest picture inside, most kept as PNG.
+  if (ext === 'icns') {
+    const v = new globalThis.DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    let best: Uint8Array | null = null
+    for (let at = 8; at + 8 <= bytes.length;) {
+      const length = v.getUint32(at + 4)
+      if (length < 8) break
+      const data = bytes.subarray(at + 8, at + length)
+      if (data[0] === 0x89 && data[1] === 0x50 && (!best || data.length > best.length)) best = data
+      at += length
+    }
+    if (!best) throw new Error('This icon keeps its pictures in an older form not shown here.')
+    return { blob: new Blob([best.slice() as BlobPart], { type: 'image/png' }), facts: [] }
+  }
   if (ext === 'heic' || ext === 'heif') {
     const m = await addon<Anything>('https://cdn.jsdelivr.net/npm/libheif-js@1.23.7/libheif-wasm/libheif-bundle.mjs')
     let lib = m.default ?? m

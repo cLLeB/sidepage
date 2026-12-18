@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronRight, Copy, ExternalLink, FolderOpen, Link as LinkIcon, Magnet, Package, SquareArrowOutUpRight } from 'lucide-react'
+import { ChevronRight, Copy, ExternalLink, FolderOpen, Link as LinkIcon, ListTree as ListTreeIcon, LocateFixed, Magnet, Package, SquareArrowOutUpRight } from 'lucide-react'
+type Anything = any // eslint-disable-line @typescript-eslint/no-explicit-any
 import { Tool } from '../ui'
 import { Frame, sizeOf } from './MoreViews'
 import { addon, addonProblem, fromNpm } from '../lib/addons'
@@ -838,4 +839,195 @@ export function ValueTree({ text, language }: { text: string; language: string }
       <TreeRow name={language.toUpperCase()} value={value.v} depth={0} path="" query={q} memo={memo} />
     </div>
   )
+}
+
+// ── Mind maps (XMind, FreeMind .mm, OPML outlines): the map, as the mind-map app draws it (Mind Elixir), or as an outline ──
+type Idea = { topic: string; children: Idea[] }
+async function readMindMap(file: File): Promise<{ sheets: { name: string; root: Idea }[] } | 'code'> {
+  const ext = extensionOf(file.name)
+  const fromXml = (text: string) => new DOMParser().parseFromString(text, 'application/xml')
+  if (ext === 'xmind') {
+    const { default: JSZip } = await import('jszip')
+    const zip = await JSZip.loadAsync(file)
+    const json = zip.file('content.json')
+    type XTopic = { title?: string; children?: { attached?: XTopic[]; detached?: XTopic[] } }
+    if (json) {
+      const sheets = JSON.parse(await json.async('string')) as { title?: string; rootTopic: XTopic }[]
+      const idea = (t: XTopic): Idea => ({ topic: t.title ?? '', children: (t.children?.attached ?? []).map(idea) })
+      return { sheets: sheets.map((s, i) => ({ name: s.title || `Sheet ${i + 1}`, root: idea(s.rootTopic) })) }
+    }
+    const xml = zip.file('content.xml')
+    if (!xml) throw new Error('This XMind file holds no map.')
+    const doc = fromXml(await xml.async('string'))
+    const idea = (t: Element): Idea => ({
+      topic: [...t.children].find(c => c.localName === 'title')?.textContent ?? '',
+      children: [...t.children].filter(c => c.localName === 'children').flatMap(c => [...c.children].filter(x => x.localName === 'topics' && x.getAttribute('type') !== 'detached')).flatMap(x => [...x.children].filter(y => y.localName === 'topic')).map(idea),
+    })
+    return { sheets: [...doc.getElementsByTagNameNS('*', 'sheet')].map((s, i) => ({ name: [...s.children].find(c => c.localName === 'title')?.textContent || `Sheet ${i + 1}`, root: idea([...s.children].find(c => c.localName === 'topic')!) })) }
+  }
+  const text = await file.text()
+  // An .mm that is not a FreeMind map is Objective-C++ code.
+  if (ext === 'mm' && !/^\s*(<\?xml[^>]*>\s*)?<map\b/.test(text)) return 'code'
+  const doc = fromXml(text)
+  if (doc.querySelector('parsererror')) throw new Error('This map is not well formed.')
+  if (ext === 'mm') {
+    const idea = (n: Element): Idea => ({ topic: n.getAttribute('TEXT') ?? n.querySelector(':scope > richcontent')?.textContent?.trim() ?? '', children: [...n.children].filter(c => c.tagName === 'node').map(idea) })
+    const root = doc.querySelector('map > node')
+    if (!root) throw new Error('This map is empty.')
+    return { sheets: [{ name: baseName(file.name), root: idea(root) }] }
+  }
+  const idea = (o: Element): Idea => ({ topic: o.getAttribute('text') ?? o.getAttribute('title') ?? '', children: [...o.children].filter(c => c.tagName === 'outline').map(idea) })
+  const title = doc.querySelector('head > title')?.textContent || baseName(file.name)
+  return { sheets: [{ name: title, root: { topic: title, children: [...(doc.querySelector('body')?.children ?? [])].filter(c => c.tagName === 'outline').map(idea) } }] }
+}
+const outlineOf = (idea: Idea, depth = 0): string => `${'  '.repeat(depth)}- ${idea.topic}\n${idea.children.map(c => outlineOf(c, depth + 1)).join('')}`
+const CodeFile = lazy(() => import('./CodeView'))
+export function MindMapView({ file }: { file: File }) {
+  const [found, setFound] = useState<Awaited<ReturnType<typeof readMindMap>> | null>(null)
+  const [state, setState] = useState('Opening the map…')
+  const [sheet, setSheet] = useState(0)
+  const [outline, setOutline] = useState(false)
+  const host = useRef<HTMLDivElement>(null)
+  const mind = useRef<{ toCenter(): void; destroy?(): void } | null>(null)
+  useEffect(() => {
+    let gone = false
+    setFound(null); setSheet(0)
+    void readMindMap(file).then(f => { if (!gone) { setFound(f); setState('') } }).catch(e => { if (!gone) setState(`This map could not be opened. ${addonProblem(e)}`) })
+    return () => { gone = true }
+  }, [file])
+  const root = found && found !== 'code' ? found.sheets[sheet]?.root : null
+  useEffect(() => {
+    if (!root || outline || !host.current) return
+    let gone = false, centre: ResizeObserver | null = null
+    void Promise.all([import('mind-elixir'), import('mind-elixir/style.css')]).then(([{ default: MindElixir }]) => {
+      if (gone || !host.current) return
+      let n = 0
+      const node = (i: Idea): object => ({ id: `n${n++}`, topic: i.topic || ' ', children: i.children.map(node) })
+      const made = new MindElixir({ el: host.current, direction: MindElixir.SIDE, editable: false, contextMenu: false, toolBar: false })
+      made.init({ nodeData: node(root) } as never)
+      // Sidepage's own light or dark, not the system's.
+      made.changeTheme(document.documentElement.dataset.theme === 'dark' ? MindElixir.DARK_THEME : MindElixir.THEME)
+      const whole = () => { (made as unknown as { scaleFit?(): void }).scaleFit?.(); made.toCenter() }
+      mind.current = { toCenter: whole, destroy: () => made.destroy?.() }
+      // A map made in a hidden tab has no size yet: fitted the first time it is shown.
+      centre = new ResizeObserver(() => { if (host.current?.clientWidth) { whole(); centre?.disconnect() } })
+      centre.observe(host.current)
+    })
+    return () => { gone = true; centre?.disconnect(); mind.current?.destroy?.(); mind.current = null; if (host.current) host.current.innerHTML = '' }
+  }, [root, outline])
+  if (found === 'code') return <Suspense fallback={null}><CodeFile file={file} /></Suspense>
+  const Outline = ({ idea, depth }: { idea: Idea; depth: number }): ReactNode => (
+    <li>{idea.topic}{idea.children.length > 0 && <ul>{idea.children.map((c, i) => <Outline key={i} idea={c} depth={depth + 1} />)}</ul>}</li>
+  )
+  return (
+    <Frame state={state} bar={found && <>
+      {found.sheets.length > 1 ? <select className="small-pick" value={sheet} onChange={e => setSheet(Number(e.target.value))} aria-label="Sheet">{found.sheets.map((s, i) => <option key={i} value={i}>{s.name}</option>)}</select> : <span className="file-facts"><b>{baseName(file.name)}</b></span>}
+      <span className="grow" />
+      {!outline && <Tool quiet icon={LocateFixed} label="Centre" onClick={() => mind.current?.toCenter()} />}
+      <Tool quiet icon={ListTreeIcon} label="Outline" hint="Read the map as an outline" on={outline} onClick={() => setOutline(!outline)} />
+      {root && <Tool quiet icon={Copy} label="Copy as an outline" hint="Copy it as a list, to paste into notes or any app" onClick={() => copy(outlineOf(root))} />}
+    </>}>
+      {root && (outline
+        ? <div className="any-file"><ul className="mind-outline"><Outline idea={root} depth={0} /></ul></div>
+        : <div ref={host} className="mind-file" />)}
+    </Frame>
+  )
+}
+
+// ── Playlists (.m3u, .m3u8, .pls, .xspf): the list, played one after another; a live stream (HLS) played as itself ──
+type Track = { title: string; location: string; seconds: number }
+function readPlaylist(text: string, ext: string): { tracks: Track[]; stream: boolean } {
+  if (ext === 'm3u8' && /#EXT-X-(TARGETDURATION|STREAM-INF|MEDIA-SEQUENCE)/.test(text)) return { tracks: [], stream: true }
+  if (ext === 'pls') {
+    const get = (k: string, i: number) => text.match(new RegExp(`^${k}${i}=(.*)$`, 'mi'))?.[1]?.trim() ?? ''
+    const count = Number(text.match(/^NumberOfEntries=(\d+)/mi)?.[1] ?? 0) || (text.match(/^File\d+=/gmi) ?? []).length
+    return { stream: false, tracks: Array.from({ length: count }, (_, k) => k + 1).map(i => ({ location: get('File', i), title: get('Title', i), seconds: Number(get('Length', i)) || 0 })).filter(t => t.location) }
+  }
+  if (ext === 'xspf') {
+    const doc = new DOMParser().parseFromString(text, 'application/xml')
+    return { stream: false, tracks: [...doc.getElementsByTagNameNS('*', 'track')].map(t => {
+      const get = (n: string) => [...t.children].find(c => c.localName === n)?.textContent?.trim() ?? ''
+      return { location: decodeURI(get('location')), title: [get('creator'), get('title')].filter(Boolean).join(' · '), seconds: Number(get('duration')) / 1000 || 0 }
+    }).filter(t => t.location) }
+  }
+  const tracks: Track[] = []
+  let info: { title: string; seconds: number } | null = null
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (line.startsWith('#EXTINF:')) { const m = line.match(/^#EXTINF:\s*(-?[\d.]+)[^,]*,(.*)$/); info = { seconds: Math.max(0, Number(m?.[1] ?? 0)), title: m?.[2]?.trim() ?? '' } }
+    else if (line && !line.startsWith('#')) { tracks.push({ location: line, title: info?.title ?? '', seconds: info?.seconds ?? 0 }); info = null }
+  }
+  return { tracks, stream: false }
+}
+const clock = (s: number) => s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : ''
+export function PlaylistView({ file }: { file: File }) {
+  const [list, setList] = useState<{ tracks: Track[]; stream: boolean; text: string } | null>(null)
+  const [at, setAt] = useState(-1)
+  const [state, setState] = useState('Opening…')
+  const player = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    let gone = false
+    void file.text().then(text => { if (gone) return; const found = readPlaylist(text, extensionOf(file.name)); setList({ ...found, text }); setState(found.stream || found.tracks.length ? '' : 'This playlist is empty.') })
+    return () => { gone = true }
+  }, [file])
+  const web = (t?: Track) => !!t && isWebLink(t.location)
+  const play = async (i: number) => {
+    const t = list?.tracks[i]
+    if (!t) return
+    if (web(t)) { setAt(i); return }
+    // A file on the computer: opened in Sidepage, in its own player.
+    if (isTauri && /^([a-z]:\\|\/|file:)/i.test(t.location)) {
+      try { const { fileAt } = await import('../lib/disk'); openInSidepage(await fileAt(decodeURIComponent(t.location.replace(/^file:\/\/\/?/, '')))) } catch (e) { setState(`It could not be opened. ${addonProblem(e)}`) }
+    } else setState('That track is a file on another computer, or beside the playlist: open it from its folder.')
+  }
+  // A live stream (HLS): played through hls.js where the web view cannot play it itself.
+  useEffect(() => {
+    const el = player.current
+    if (!list?.stream || !el) return
+    let hls: { destroy(): void } | null = null
+    const source = URL.createObjectURL(new Blob([list.text], { type: 'application/vnd.apple.mpegurl' }))
+    if (el.canPlayType('application/vnd.apple.mpegurl')) el.src = source
+    else void addon<Record<string, Anything>>(fromNpm('hls.js@1.6.15', 'dist/hls.mjs')).then(m => {
+      const Hls = m.default
+      if (!Hls.isSupported()) { setState('This device cannot play live streams here.'); return }
+      const made = new Hls(); made.loadSource(source); made.attachMedia(el); hls = made
+    }).catch(e => setState(addonProblem(e)))
+    return () => { hls?.destroy(); URL.revokeObjectURL(source) }
+  }, [list])
+  const current = list?.tracks[at]
+  if (list?.stream) return (
+    <Frame state={state} bar={<span className="file-facts"><b>{baseName(file.name)}</b><span>Live stream</span></span>}>
+      <video ref={player} className="playlist-stream" controls autoPlay playsInline />
+    </Frame>
+  )
+  return (
+    <Frame state={state} bar={list && list.tracks.length > 0 && <span className="file-facts"><b>{baseName(file.name)}</b><span>{list.tracks.length} {list.tracks.length === 1 ? 'track' : 'tracks'}{list.tracks.some(t => t.seconds) ? ` · ${clock(list.tracks.reduce((n, t) => n + t.seconds, 0))}` : ''}</span></span>}>
+      {list && list.tracks.length > 0 && (
+        <div className="playlist">
+          {current && (() => {
+            const onEnded = () => { const next = list.tracks.findIndex((t, i) => i > at && web(t)); if (next >= 0) setAt(next) }
+            return /\.(mp4|webm|m4v|mov|mkv|ogv)(\?|$)/i.test(current.location)
+              ? <video key={current.location} className="playlist-video" src={current.location} controls autoPlay playsInline onEnded={onEnded} />
+              : <audio key={current.location} className="playlist-audio" src={current.location} controls autoPlay onEnded={onEnded} />
+          })()}
+          <Rows items={list.tracks} row={(t, i) => (
+            <button className={`playlist-row${i === at ? ' on' : ''}`} onClick={() => void play(i)}>
+              <span className="playlist-no">{i === at ? '▶' : i + 1}</span>
+              <span className="small-path">{t.title || t.location.split(/[\\/]/).pop()}</span>
+              <span className="small-size">{clock(t.seconds)}</span>
+            </button>
+          )} />
+        </div>
+      )}
+    </Frame>
+  )
+}
+
+// ── Illustrator files (.ai): most are PDFs inside, shown with every PDF tool ──
+const PdfFile = lazy(() => import('./PdfView'))
+export function IllustratorView({ file }: { file: File }) {
+  const [pdf, setPdf] = useState<boolean | null>(null)
+  useEffect(() => { void file.slice(0, 5).text().then(h => setPdf(h === '%PDF-')) }, [file])
+  if (pdf === null) return <Frame state="Opening…"><span /></Frame>
+  return <Suspense fallback={null}>{pdf ? <PdfFile file={file} /> : <AnyFile file={file} />}</Suspense>
 }
