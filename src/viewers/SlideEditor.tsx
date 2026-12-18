@@ -4,6 +4,10 @@ import '@pptx-editor.dev/core/styles/editor.css'
 import { Check, Save } from 'lucide-react'
 import { saveFileAs } from '../lib/platform'
 import { useTheme } from '../lib/theme'
+import { installOfficeFonts } from '../lib/officeFonts'
+
+// Office's fonts, shared with every other office viewer (lib/officeFonts.ts).
+installOfficeFonts()
 
 // PowerPoint decks edited as PowerPoint edits them (PPTX Editor, Apache-2.0): text, shapes, pictures, tables,
 // slides added, moved, duplicated and hidden, layouts, notes; written back as a real .pptx. Loaded only when Edit is

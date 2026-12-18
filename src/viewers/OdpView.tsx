@@ -6,6 +6,10 @@ import { keepWords } from '../lib/library'
 import { addonProblem } from '../lib/addons'
 import { baseName, onGoToPlace, placeNow, saveFileAs, sendQuote, tellPlace } from '../lib/platform'
 import type { OdpDeck } from '../lib/odp'
+import { installOfficeFonts } from '../lib/officeFonts'
+
+// Office's fonts, shared with every other office viewer (lib/officeFonts.ts).
+installOfficeFonts()
 
 // OpenDocument presentations and drawings (Impress and Draw), laid out by lib/odp.ts: every slide fitted to the
 // width, the one in front counted, presented on the whole screen, quoted and searched as PowerPoint decks are.

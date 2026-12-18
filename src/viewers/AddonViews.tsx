@@ -122,6 +122,8 @@ function fixedWidth(XLSX: O3D, text: string) {
 
 // ── Spreadsheets: SheetJS (MIT/Apache-2.0) ──
 export function SheetView({ file }: { file: File }) {
+  // Excel's own fonts (Calibri, Cambria…), shared with every other office viewer (lib/officeFonts.ts).
+  useEffect(() => { void import('../lib/officeFonts').then(m => m.installOfficeFonts()) }, [])
   const [state, setState] = useState('Fetching the spreadsheet reader…')
   const [names, setNames] = useState<string[]>([])
   const [shown, setShown] = useState(0)

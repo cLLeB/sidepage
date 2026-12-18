@@ -9,6 +9,10 @@ import { BookOpen, PenLine, Presentation, TextQuote } from 'lucide-react'
 import { Tool } from '../ui'
 import { Present } from './Present'
 import { keepWords } from '../lib/library'
+import { installOfficeFonts } from '../lib/officeFonts'
+
+// Office's fonts, shared with every other office viewer (lib/officeFonts.ts).
+installOfficeFonts()
 import { baseName, extensionOf, onGoToPlace, placeNow, prefersFlip, rememberFlip, sendQuote, tellPlace } from '../lib/platform'
 
 setWasmSource(new URL(wasmUrl, document.baseURI).href)

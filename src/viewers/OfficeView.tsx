@@ -7,6 +7,10 @@ import { lookUp, translate } from '../Extras'
 import { Menu, Tool } from '../ui'
 import { baseName, extensionOf, onGoToPlace, saveFileAs, sendQuote, tellPlace } from '../lib/platform'
 import { keepWords } from '../lib/library'
+import { installOfficeFonts } from '../lib/officeFonts'
+
+// Office's fonts, shared with every other office viewer (lib/officeFonts.ts).
+installOfficeFonts()
 
 // The pages a document was drawn as: Word's own pages, or the one sheet the others are set on.
 const pagesOf = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('section.docx, .sheet')]
