@@ -36,6 +36,11 @@ export const KINDS = {
   mindmap: ['xmind', 'mm', 'opml'],
   playlist: ['m3u', 'm3u8', 'pls', 'xspf'],
   illustrator: ['ai'],
+  flash: ['swf'],
+  // Music from trackers (a go.mod or other text opens as text).
+  tracker: ['mod', 'xm', 's3m', 'it', 'mptm', 'mo3', '669', 'mtm', 'med', 'okt', 'stm', 'far', 'ult', 'dsm', 'ams', 'dbm', 'digi', 'dmf', 'imf', 'j2b', 'mt2', 'psm', 'ptm', 'umx', 'gdm'],
+  postscript: ['ps', 'eps', 'epsf', 'epsi'],
+  pst: ['pst', 'ost'],
   odp: ['odp', 'otp', 'fodp'],
   odg: ['odg', 'otg', 'fodg'],
   email: ['eml', 'msg', 'mbox'],

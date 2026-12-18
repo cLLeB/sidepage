@@ -2658,3 +2658,40 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .playlist-row.on { color: var(--accent); font-weight: 600; }
 .playlist-no { width: 28px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
 .playlist-stream { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; }
+
+/* Flash, tracker music and Outlook mailboxes (viewers/PlayerViews.tsx). */
+.flash-host { position: absolute; inset: 0; background: #000; display: grid; }
+.flash-host .flash-player { width: 100%; height: 100%; }
+.tracker { gap: 14px; }
+.tracker-time { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tracker-time input { width: 100%; accent-color: var(--accent); }
+.tracker-message { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--panel); font: 12.5px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+.tracker-names { margin: 0; padding: 12px 14px 12px 3em; border-radius: 10px; background: var(--panel); font: 12.5px/1.6 ui-monospace, Consolas, monospace; color: var(--muted); columns: 2 220px; }
+.pst-main { display: grid; grid-template-columns: minmax(240px, 360px) 1fr; min-height: 0; }
+.pst-list { overflow: auto; border-right: 1px solid var(--border); padding-bottom: 80px; }
+.pst-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; padding: 9px 14px; border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pst-item:hover { background: var(--hover, rgba(127,127,127,.08)); }
+.pst-item.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.pst-item.unread .pst-from, .pst-item.unread .pst-subject { font-weight: 650; }
+.pst-from { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pst-date { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.pst-subject { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; gap: 4px; align-items: center; }
+.pst-read { display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+.pst-head { padding: 14px 18px 10px; border-bottom: 1px solid var(--border); display: grid; gap: 4px; }
+.pst-head h3 { margin: 0; font-size: 18px; }
+.pst-head p { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.pst-back { display: none; justify-self: start; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; padding: 0; cursor: pointer; }
+.pst-attachments { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.pst-attachment { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.pst-attachment button { border: 0; background: var(--panel); color: var(--text); font: inherit; font-size: 12.5px; padding: 4px 10px; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; }
+.pst-attachment button + button { border-left: 1px solid var(--border); }
+.pst-attachment small { color: var(--muted); }
+.pst-pictures { justify-self: start; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; padding: 2px 0; cursor: pointer; }
+.pst-body { width: 100%; height: 100%; border: 0; background: #fff; }
+.pst-none { align-self: center; justify-self: center; }
+@media (max-width: 760px) {
+  .pst-main { grid-template-columns: 1fr; }
+  .pst-read { display: none; }
+  .pst-read.open { display: grid; position: absolute; inset: 0; background: var(--bg); z-index: 2; }
+  .pst-back { display: block; }
+}

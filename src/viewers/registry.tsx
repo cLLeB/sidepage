@@ -80,6 +80,10 @@ export function viewerFor(name: string) {
   if (KINDS.mindmap.includes(ext)) return MindMapView
   if (KINDS.playlist.includes(ext)) return PlaylistView
   if (KINDS.illustrator.includes(ext)) return IllustratorView
+  if (KINDS.flash.includes(ext)) return FlashView
+  if (KINDS.tracker.includes(ext)) return TrackerView
+  if (KINDS.postscript.includes(ext)) return PostScriptView
+  if (KINDS.pst.includes(ext)) return PstView
   if (KINDS.odp.includes(ext) || KINDS.odg.includes(ext)) return OdpView
   // Source code, configuration and text last, so no other kind's ending is taken (and files known by their whole name, such as Makefile).
   if (languageOf(name)) return CodeView
@@ -98,6 +102,9 @@ const ProgramView = smallView('ProgramView'), ShortcutView = smallView('Shortcut
 const readerView = <K extends string>(name: K) => lazy(() => import('./ReaderViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
 const AccessView = readerView('AccessView'), DicomView = readerView('DicomView'), DataTreeView = readerView('DataTreeView'), GuitarProView = readerView('GuitarProView'),
   AbcView = readerView('AbcView'), XpsView = readerView('XpsView'), DwgView = readerView('DwgView'), BpmnView = readerView('BpmnView'), PgpView = readerView('PgpView'), ChmView = readerView('ChmView'), CertificateView = readerView('CertificateView')
+
+const playerView = <K extends string>(name: K) => lazy(() => import('./PlayerViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
+const FlashView = playerView('FlashView'), TrackerView = playerView('TrackerView'), PostScriptView = playerView('PostScriptView'), PstView = playerView('PstView')
 
 // Every file opens: one Sidepage has no viewer for shows what it is and what is inside it.
 export const viewerOrAny = (name: string) => viewerFor(name) ?? FileView

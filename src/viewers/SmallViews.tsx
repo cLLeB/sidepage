@@ -1025,9 +1025,11 @@ export function PlaylistView({ file }: { file: File }) {
 
 // ── Illustrator files (.ai): most are PDFs inside, shown with every PDF tool ──
 const PdfFile = lazy(() => import('./PdfView'))
+// Older Illustrator files are PostScript.
+const PostScript = lazy(() => import('./PlayerViews').then(m => ({ default: m.PostScriptView })))
 export function IllustratorView({ file }: { file: File }) {
   const [pdf, setPdf] = useState<boolean | null>(null)
   useEffect(() => { void file.slice(0, 5).text().then(h => setPdf(h === '%PDF-')) }, [file])
   if (pdf === null) return <Frame state="Opening…"><span /></Frame>
-  return <Suspense fallback={null}>{pdf ? <PdfFile file={file} /> : <AnyFile file={file} />}</Suspense>
+  return <Suspense fallback={null}>{pdf ? <PdfFile file={file} /> : <PostScript file={file} />}</Suspense>
 }
