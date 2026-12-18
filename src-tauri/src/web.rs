@@ -91,6 +91,8 @@ pub async fn web_open(app: AppHandle, label: String, url: String, x: f64, y: f64
       let _ = loads.emit("web-page", (on_load.clone(), payload.url().to_string()));
       // A PDF whose address does not say so (arxiv.org/pdf/…) opens as a book too, and the tab goes back.
       if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+        #[cfg(windows)]
+        keep_sign_ins(&view);
         let (tells, url, back) = (loads.clone(), payload.url().to_string(), view.clone());
         let _ = view.eval_with_callback("document.contentType", move |kind| {
           if kind.contains("application/pdf") {
@@ -100,7 +102,11 @@ pub async fn web_open(app: AppHandle, label: String, url: String, x: f64, y: f64
         });
       }
     })
-    .on_document_title_changed(move |_view, title| { let _ = titles.emit("web-title", (on_title.clone(), title)); });
+    .on_document_title_changed(move |view, title| {
+      #[cfg(windows)]
+      keep_sign_ins(&view);
+      let _ = titles.emit("web-title", (on_title.clone(), title));
+    });
   let view = window.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w.max(1.0), h.max(1.0))).map_err(|e| e.to_string())?;
   // A video gone full screen fills the whole Sidepage window, as in a browser; Sidepage is told, to give it room.
   #[cfg(windows)]
@@ -122,6 +128,46 @@ pub async fn web_open(app: AppHandle, label: String, url: String, x: f64, y: f64
     });
   }
   Ok(())
+}
+
+// Signed in stays signed in. Many sites sign a person in with a cookie that lasts only while the browser is open; a
+// browser that brings back its last session keeps it, and so does Sidepage: such a cookie is given an end date (400
+// days on, the longest a browser allows, renewed on every visit), so a sign-in survives closing Sidepage and its
+// updates. The cookies stay in Sidepage's own browser profile, which Windows keeps encrypted for the person's account;
+// nothing is copied out or sent anywhere. Done after a page loads or its title changes, at most every ten seconds.
+#[cfg(windows)]
+pub fn keep_sign_ins(view: &tauri::Webview) {
+  use std::sync::atomic::{AtomicU64, Ordering};
+  use std::time::{SystemTime, UNIX_EPOCH};
+  static LAST: AtomicU64 = AtomicU64::new(0);
+  let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+  if now.saturating_sub(LAST.swap(now, Ordering::Relaxed)) < 10 { return }
+  let _ = view.with_webview(move |webview| unsafe {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{ICoreWebView2_2, ICoreWebView2CookieList};
+    use windows::core::Interface;
+    let Ok(core) = webview.controller().CoreWebView2() else { return };
+    let Ok(core) = core.cast::<ICoreWebView2_2>() else { return };
+    let Ok(cookies) = core.CookieManager() else { return };
+    let keeper = cookies.clone();
+    let until = now as f64 + 400.0 * 86_400.0;
+    let handler = webview2_com::GetCookiesCompletedHandler::create(Box::new(move |result, list: Option<ICoreWebView2CookieList>| {
+      result?;
+      let Some(list) = list else { return Ok(()) };
+      let mut count = 0u32;
+      list.Count(&mut count)?;
+      for i in 0..count {
+        let cookie = list.GetValueAtIndex(i)?;
+        let mut session = windows::core::BOOL(0);
+        cookie.IsSession(&mut session)?;
+        if session.as_bool() {
+          cookie.SetExpires(until)?;
+          keeper.AddOrUpdateCookie(&cookie)?;
+        }
+      }
+      Ok(())
+    }));
+    let _ = cookies.GetCookies(windows::core::w!(""), &handler);
+  });
 }
 
 // A file a page links to (a PDF, slides, an e-book), fetched with the web tabs' own cookies, as the page itself would:

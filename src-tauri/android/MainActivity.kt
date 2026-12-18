@@ -222,6 +222,13 @@ class MainActivity : TauriActivity() {
     ticks.postDelayed({ checkMedia() }, 400)
   }
 
+  // Signed in stays signed in: Android's web view keeps sign-ins across restarts, but writes them down only now and
+  // then; they are written whenever Sidepage goes to the background, before Android may close it.
+  override fun onPause() {
+    CookieManager.getInstance().flush()
+    super.onPause()
+  }
+
   override fun onDestroy() {
     media?.release()
     media = null
