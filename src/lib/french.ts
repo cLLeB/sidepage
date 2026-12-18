@@ -529,6 +529,7 @@ export const FRENCH: Record<string, string> = {
   'Sound on': 'Son activé',
   'Change it as in Word: text, styles, tables, comments, tracked changes; save it back': 'Le modifier comme dans Word : texte, styles, tableaux, commentaires, modifications suivies ; l’enregistrer',
   'Opening the editor…': 'Ouverture de l’éditeur…',
+  'Change it as in PowerPoint: text, shapes, pictures, tables, slides and their order, notes; save it back': 'Le modifier comme dans PowerPoint : texte, formes, images, tableaux, diapositives et leur ordre, notes ; l’enregistrer',
   'Change it in the Word editor, and save it back as it was (page layout may be simplified)': 'Le modifier dans l’éditeur Word, et l’enregistrer dans son format (la mise en page peut être simplifiée)',
   'Mark up': 'Annoter',
   'Save the changes into this zip': 'Enregistrer les changements dans ce zip',

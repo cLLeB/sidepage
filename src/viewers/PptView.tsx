@@ -1,21 +1,32 @@
 import LectureChip from './LectureChip'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
 import { ReactPptxViewer, setWasmSource, type PptxViewerController } from '@extend-ai/react-pptx'
 import wasmUrl from '@extend-ai/react-pptx/pptx_wasm_bg.wasm?url'
 import '@extend-ai/react-pptx/styles.css'
 import SlidesView from './SlidesView'
-import { BookOpen, Presentation, TextQuote } from 'lucide-react'
+import { BookOpen, PenLine, Presentation, TextQuote } from 'lucide-react'
 import { Tool } from '../ui'
 import { Present } from './Present'
 import { keepWords } from '../lib/library'
-import { baseName, onGoToPlace, placeNow, prefersFlip, rememberFlip, sendQuote, tellPlace } from '../lib/platform'
+import { baseName, extensionOf, onGoToPlace, placeNow, prefersFlip, rememberFlip, sendQuote, tellPlace } from '../lib/platform'
 
 setWasmSource(new URL(wasmUrl, document.baseURI).href)
 
 // PowerPoint decks (.pptx and the older .ppt), read natively by react-pptx: real text to select and quote.
 // "Flip" leafs through the same slides as pages (SlidesView).
+// Decks in PowerPoint's own format can be edited as in PowerPoint; the editor is loaded only when Edit is chosen.
+const SlideEditor = lazy(() => import('./SlideEditor'))
+const EDITABLE = ['pptx', 'pptm', 'ppsx', 'ppsm', 'potx', 'potm']
 export default function PptView({ file }: { file: File }) {
+  const [editing, setEditing] = useState(false)
+  const [edited, setEdited] = useState<File | null>(null)
+  useEffect(() => { setEdited(null); setEditing(false) }, [file])
+  const shown = edited ?? file
+  if (editing) return <Suspense fallback={<div className="viewer-message">Opening the editor…</div>}><SlideEditor file={shown} onDone={next => { if (next) setEdited(next); setEditing(false) }} /></Suspense>
+  return <SlideReader key={edited ? edited.lastModified : 'first'} file={shown} onEdit={EDITABLE.includes(extensionOf(file.name)) ? () => setEditing(true) : undefined} />
+}
+function SlideReader({ file, onEdit }: { file: File; onEdit?: () => void }) {
   const [slide, setSlide] = useState(0)
   const zoomBody = useRef<HTMLDivElement>(null)
   const [count, setCount] = useState(0)
@@ -74,6 +85,7 @@ export default function PptView({ file }: { file: File }) {
         {count > 0 && <Tool icon={Presentation} label="Present" hint="Show the slides on the whole screen, from this one (F5 from the start)" onClick={() => setPresenting(true)} />}
         <Tool icon={TextQuote} label="Quote" hint="Copy the selected text into your notes" onClick={quote} />
         <Tool icon={BookOpen} label="Flip" hint="Turn slides like pages" on={flip} onClick={toggleFlip} />
+        {onEdit && <Tool icon={PenLine} label="Edit" hint="Change it as in PowerPoint: text, shapes, pictures, tables, slides and their order, notes; save it back" onClick={onEdit} />}
       </div>
       <div ref={zoomBody} className="viewer-body">
         {/* The scrolling view stays in place underneath: the page-turn view draws its slides through it. */}

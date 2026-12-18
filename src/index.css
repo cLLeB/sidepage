@@ -2730,3 +2730,8 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .archive-rename { display: flex; gap: 6px; margin-top: 8px; }
 .archive-rename input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 13.5px; }
 .archive-rename button { padding: 7px 14px; border-radius: 999px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; cursor: pointer; }
+
+/* PowerPoint decks edited in place (viewers/SlideEditor.tsx). */
+.slide-editor { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.slide-editor-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--bg); }
+.slide-editor-body { flex: 1; min-height: 0; }
