@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronRight, Copy, ExternalLink, FolderOpen, Link as LinkIcon, ListTree as ListTreeIcon, LocateFixed, Magnet, Package, SquareArrowOutUpRight } from 'lucide-react'
+import { ChevronRight, Copy, ExternalLink, PenLine, Save as SaveIcon, FolderOpen, Link as LinkIcon, ListTree as ListTreeIcon, LocateFixed, Magnet, Package, SquareArrowOutUpRight } from 'lucide-react'
 type Anything = any // eslint-disable-line @typescript-eslint/no-explicit-any
 import { Tool } from '../ui'
 import { Frame, sizeOf } from './MoreViews'
 import { addon, addonProblem, fromNpm } from '../lib/addons'
-import { baseName, extensionOf, isTauri, openOutside } from '../lib/platform'
+import { baseName, extensionOf, isTauri, openOutside, saveFileAs } from '../lib/platform'
 import { isWebLink, openLink } from '../lib/links'
 
 // Small kinds of file, each shown as its own app or the system shows it: a program's properties, a shortcut's
@@ -880,6 +880,27 @@ async function readMindMap(file: File): Promise<{ sheets: { name: string; root: 
   const title = doc.querySelector('head > title')?.textContent || baseName(file.name)
   return { sheets: [{ name: title, root: { topic: title, children: [...(doc.querySelector('body')?.children ?? [])].filter(c => c.tagName === 'outline').map(idea) } }] }
 }
+// A map written back in its own format: XMind (content.json, the format of XMind since 2020), FreeMind, OPML.
+const xmlText = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+async function writeMindMap(file: File, sheets: { name: string; root: Idea }[]): Promise<Uint8Array> {
+  const ext = extensionOf(file.name)
+  if (ext === 'mm') {
+    const node = (i: Idea): string => `<node TEXT="${xmlText(i.topic)}">${i.children.map(node).join('')}</node>`
+    return new TextEncoder().encode(`<map version="1.0.1">\n${node(sheets[0].root)}\n</map>\n`)
+  }
+  if (ext === 'opml') {
+    const outline = (i: Idea): string => `<outline text="${xmlText(i.topic)}"${i.children.length ? `>${i.children.map(outline).join('')}</outline>` : '/>'}`
+    return new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0"><head><title>${xmlText(sheets[0].root.topic)}</title></head><body>${sheets[0].root.children.map(outline).join('')}</body></opml>\n`)
+  }
+  const { default: JSZip } = await import('jszip')
+  const zip = await JSZip.loadAsync(file)
+  const old = zip.file('content.json') ? JSON.parse(await zip.file('content.json')!.async('string')) as Record<string, unknown>[] : []
+  const topic = (i: Idea): Record<string, unknown> => ({ id: crypto.randomUUID(), title: i.topic, ...(i.children.length ? { children: { attached: i.children.map(topic) } } : {}) })
+  zip.file('content.json', JSON.stringify(sheets.map((s, n) => ({ ...(old[n] ?? { id: crypto.randomUUID(), class: 'sheet' }), title: s.name, rootTopic: { ...((old[n]?.rootTopic as object) ?? {}), ...topic(s.root), class: 'topic' } }))))
+  if (!zip.file('manifest.json')) zip.file('manifest.json', JSON.stringify({ 'file-entries': { 'content.json': {}, 'metadata.json': {} } }))
+  if (!zip.file('metadata.json')) zip.file('metadata.json', JSON.stringify({ creator: { name: 'Sidepage' } }))
+  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+}
 const outlineOf = (idea: Idea, depth = 0): string => `${'  '.repeat(depth)}- ${idea.topic}\n${idea.children.map(c => outlineOf(c, depth + 1)).join('')}`
 const CodeFile = lazy(() => import('./CodeView'))
 export function MindMapView({ file }: { file: File }) {
@@ -888,10 +909,32 @@ export function MindMapView({ file }: { file: File }) {
   const [sheet, setSheet] = useState(0)
   const [outline, setOutline] = useState(false)
   const host = useRef<HTMLDivElement>(null)
-  const mind = useRef<{ toCenter(): void; destroy?(): void } | null>(null)
+  const mind = useRef<{ toCenter(): void; destroy?(): void; data?(): Idea } | null>(null)
+  // Changed as in a mind-map app: Tab adds a branch, Enter one beside it, Delete takes it away, a double click
+  // renames, a drag moves it; then saved back into the file in its own format.
+  const [editing, setEditing] = useState(false)
+  const [changed, setChanged] = useState(false)
+  const capture = () => {
+    const now = mind.current?.data?.()
+    if (!editing || !now || !found || found === 'code') return found
+    const next = { sheets: found.sheets.map((s, i) => i === sheet ? { ...s, root: now } : s) }
+    setFound(next)
+    return next
+  }
+  const save = async () => {
+    const latest = capture()
+    if (!latest || latest === 'code') return
+    setState('Saving…')
+    try {
+      const bytes = await writeMindMap(file, latest.sheets)
+      const { saveBack } = await import('../lib/disk')
+      if (!(await saveBack(file.name, bytes).catch(() => false))) await saveFileAs(file.name, bytes)
+      setChanged(false); setState('')
+    } catch (e) { setState(`It could not be saved. ${addonProblem(e)}`) }
+  }
   useEffect(() => {
     let gone = false
-    setFound(null); setSheet(0)
+    setFound(null); setSheet(0); setEditing(false); setChanged(false)
     void readMindMap(file).then(f => { if (!gone) { setFound(f); setState('') } }).catch(e => { if (!gone) setState(`This map could not be opened. ${addonProblem(e)}`) })
     return () => { gone = true }
   }, [file])
@@ -903,33 +946,38 @@ export function MindMapView({ file }: { file: File }) {
       if (gone || !host.current) return
       let n = 0
       const node = (i: Idea): object => ({ id: `n${n++}`, topic: i.topic || ' ', children: i.children.map(node) })
-      const made = new MindElixir({ el: host.current, direction: MindElixir.SIDE, editable: false, contextMenu: false, toolBar: false })
+      const made = new MindElixir({ el: host.current, direction: MindElixir.SIDE, editable: editing, contextMenu: editing, toolBar: false, keypress: editing })
       made.init({ nodeData: node(root) } as never)
+      if (editing) made.bus.addListener('operation', () => setChanged(true))
+      type Node = { topic: string; children?: Node[] }
+      const back = (n: Node): Idea => ({ topic: n.topic, children: (n.children ?? []).map(back) })
       // Sidepage's own light or dark, not the system's.
       made.changeTheme(document.documentElement.dataset.theme === 'dark' ? MindElixir.DARK_THEME : MindElixir.THEME)
       const whole = () => { (made as unknown as { scaleFit?(): void }).scaleFit?.(); made.toCenter() }
-      mind.current = { toCenter: whole, destroy: () => made.destroy?.() }
+      mind.current = { toCenter: whole, destroy: () => made.destroy?.(), data: () => back((made.getData() as unknown as { nodeData: Node }).nodeData) }
       // A map made in a hidden tab has no size yet: fitted the first time it is shown.
       centre = new ResizeObserver(() => { if (host.current?.clientWidth) { whole(); centre?.disconnect() } })
       centre.observe(host.current)
     })
     return () => { gone = true; centre?.disconnect(); mind.current?.destroy?.(); mind.current = null; if (host.current) host.current.innerHTML = '' }
-  }, [root, outline])
+  }, [root, outline, editing])
   if (found === 'code') return <Suspense fallback={null}><CodeFile file={file} /></Suspense>
   const Outline = ({ idea, depth }: { idea: Idea; depth: number }): ReactNode => (
     <li>{idea.topic}{idea.children.length > 0 && <ul>{idea.children.map((c, i) => <Outline key={i} idea={c} depth={depth + 1} />)}</ul>}</li>
   )
   return (
     <Frame state={state} bar={found && <>
-      {found.sheets.length > 1 ? <select className="small-pick" value={sheet} onChange={e => setSheet(Number(e.target.value))} aria-label="Sheet">{found.sheets.map((s, i) => <option key={i} value={i}>{s.name}</option>)}</select> : <span className="file-facts"><b>{baseName(file.name)}</b></span>}
+      {found.sheets.length > 1 ? <select className="small-pick" value={sheet} onChange={e => { capture(); setSheet(Number(e.target.value)) }} aria-label="Sheet">{found.sheets.map((s, i) => <option key={i} value={i}>{s.name}</option>)}</select> : <span className="file-facts"><b>{baseName(file.name)}</b></span>}
       <span className="grow" />
       {!outline && <Tool quiet icon={LocateFixed} label="Centre" onClick={() => mind.current?.toCenter()} />}
-      <Tool quiet icon={ListTreeIcon} label="Outline" hint="Read the map as an outline" on={outline} onClick={() => setOutline(!outline)} />
+      <Tool quiet icon={ListTreeIcon} label="Outline" hint="Read the map as an outline" on={outline} onClick={() => { capture(); setOutline(!outline) }} />
+      {!outline && <Tool icon={PenLine} label="Edit" hint="Change the map: Tab adds a branch, Enter one beside it, Delete takes it away, double-click renames" on={editing} onClick={() => { capture(); setEditing(!editing) }} />}
+      {changed && <Tool icon={SaveIcon} label="Save" onClick={() => void save()} />}
       {root && <Tool quiet icon={Copy} label="Copy as an outline" hint="Copy it as a list, to paste into notes or any app" onClick={() => copy(outlineOf(root))} />}
     </>}>
       {root && (outline
         ? <div className="any-file"><ul className="mind-outline"><Outline idea={root} depth={0} /></ul></div>
-        : <div ref={host} className="mind-file" />)}
+        : <div className="mind-file"><div ref={host} className="mind-canvas" /></div>)}
     </Frame>
   )
 }

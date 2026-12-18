@@ -533,6 +533,7 @@ export const FRENCH: Record<string, string> = {
   'Save the changes into this zip': 'Enregistrer les changements dans ce zip',
   'Save it, with the changes, as a new .zip': 'L’enregistrer, avec les changements, dans un nouveau .zip',
   'Add files': 'Ajouter des fichiers',
+  'Change the map: Tab adds a branch, Enter one beside it, Delete takes it away, double-click renames': 'Modifier la carte : Tab ajoute une branche, Entrée une voisine, Suppr l’enlève, double-clic la renomme',
   'Add files to the folder open here': 'Ajouter des fichiers au dossier ouvert ici',
   'New name': 'Nouveau nom',
   'Draw, highlight, point, box, write on it, or blur a part': 'Dessiner, surligner, pointer, encadrer, écrire dessus ou flouter une partie',

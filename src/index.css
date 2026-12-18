@@ -2647,6 +2647,8 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 
 /* Mind maps and playlists (viewers/SmallViews.tsx). */
 .mind-file { position: absolute; inset: 0; }
+/* Mind Elixir sets its own element's position; it is given one of its own, the full size. */
+.mind-canvas { width: 100%; height: 100%; }
 .mind-outline { margin: 0; padding-left: 1.2em; line-height: 1.6; font-size: 14.5px; }
 .mind-outline ul { padding-left: 1.3em; color: var(--muted); }
 .mind-outline > li { font-weight: 600; }
