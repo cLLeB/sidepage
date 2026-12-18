@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
-import { BookA, Download, Languages, ListTree, Minus, Plus, Search, TextQuote } from 'lucide-react'
+import { BookA, Download, Languages, ListTree, Minus, PenLine, Plus, Search, TextQuote } from 'lucide-react'
 import { HighlightsMenu } from './ReaderMenus'
 import { useTextHighlights } from './TextHighlights'
 import { lookUp, translate } from '../Extras'
@@ -11,8 +11,20 @@ import { keepWords } from '../lib/library'
 // The pages a document was drawn as: Word's own pages, or the one sheet the others are set on.
 const pagesOf = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('section.docx, .sheet')]
 
-// Word documents (docx-preview, and @file-viewer/doc for Word 97–2003), RTF (rtf.js) and OpenDocument text (odf-kit).
+// Word documents can be edited as Word edits them; the editor is loaded only when Edit is chosen.
+const WordEditor = lazy(() => import('./WordEditor'))
+const EDITABLE = ['docx', 'docm', 'dotx', 'dotm']
 export default function OfficeView({ file }: { file: File }) {
+  const [editing, setEditing] = useState(false)
+  const [edited, setEdited] = useState<File | null>(null)
+  useEffect(() => { setEdited(null); setEditing(false) }, [file])
+  const shown = edited ?? file
+  if (editing) return <Suspense fallback={<div className="viewer-message">Opening the editor…</div>}><WordEditor file={shown} onDone={next => { if (next) setEdited(next); setEditing(false) }} /></Suspense>
+  return <OfficeReader key={edited ? 'edited' : 'first'} file={shown} onEdit={EDITABLE.includes(extensionOf(file.name)) ? () => setEditing(true) : undefined} />
+}
+
+// Word documents (docx-preview, and @file-viewer/doc for Word 97–2003), RTF (rtf.js) and OpenDocument text (odf-kit).
+function OfficeReader({ file, onEdit }: { file: File; onEdit?: () => void }) {
   const host = useRef<HTMLDivElement>(null)
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
@@ -138,6 +150,7 @@ export default function OfficeView({ file }: { file: File }) {
         <Tool icon={TextQuote} label="Quote" hint="Copy the selected text into your notes" onClick={quote} />
         <Tool icon={BookA} label="Look up" hint="What the selected word means" onClick={() => lookUp(window.getSelection()?.toString())} />
           <Tool icon={Languages} label="Translate" hint="Translate the selected passage (sent to a free online service)" onClick={() => translate(window.getSelection()?.toString())} />
+        {onEdit && <Tool icon={PenLine} label="Edit" hint="Change it as in Word: text, styles, tables, comments, tracked changes; save it back" onClick={onEdit} />}
       </div>
       <div ref={host} className="viewer-body office-host" />
     </div>

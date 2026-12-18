@@ -527,6 +527,8 @@ export const FRENCH: Record<string, string> = {
   'Copy it as a list, to paste into notes or any app': 'La copier comme une liste, à coller dans les notes ou toute app',
   'Live stream': 'Direct',
   'Sound on': 'Son activé',
+  'Change it as in Word: text, styles, tables, comments, tracked changes; save it back': 'Le modifier comme dans Word : texte, styles, tableaux, commentaires, modifications suivies ; l’enregistrer',
+  'Opening the editor…': 'Ouverture de l’éditeur…',
   'Sound off': 'Son coupé',
   'Loop': 'En boucle',
   'Press play to hear it.': 'Appuyez sur lecture pour l’écouter.',

@@ -2695,3 +2695,12 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
   .pst-read.open { display: grid; position: absolute; inset: 0; background: var(--bg); z-index: 2; }
   .pst-back { display: block; }
 }
+
+/* Word documents edited in place (viewers/WordEditor.tsx). */
+.word-editor { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.word-editor > * { flex: 1; min-height: 0; }
+.word-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding-right: 6px; }
+.word-actions button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.word-actions button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.word-actions button:disabled { opacity: .5; cursor: default; }
+.word-state { font-size: 12.5px; color: var(--muted); }
