@@ -7,7 +7,9 @@ import { useTheme } from '../lib/theme'
 
 // Word documents edited as Word edits them (docx-editor, Apache-2.0): text, styles, tables, pictures, comments and
 // tracked changes, written back as a real .docx. Loaded only when Edit is chosen.
-export default function WordEditor({ file, onDone }: { file: File; onDone(edited: File | null): void }) {
+// encode: for a document that is not Word's own (OpenDocument, RTF), turns the saved .docx back into its kind.
+export default function WordEditor({ file, original, encode, onDone }: { file: File; original?: File; encode?(docx: Uint8Array): Promise<Uint8Array>; onDone(edited: File | null): void }) {
+  const target = original ?? file
   const editor = useRef<DocxEditorRef>(null)
   const [buffer, setBuffer] = useState<ArrayBuffer | null>(null)
   const [changed, setChanged] = useState(false)
@@ -21,12 +23,12 @@ export default function WordEditor({ file, onDone }: { file: File; onDone(edited
     try {
       const out = await editor.current?.save()
       if (!out) { setState('It could not be saved.'); return null }
-      const bytes = new Uint8Array(out)
+      const bytes = encode ? await encode(new Uint8Array(out)) : new Uint8Array(out)
       const { saveBack } = await import('../lib/disk')
-      if (!(await saveBack(file.name, bytes).catch(() => false))) await saveFileAs(file.name, bytes)
+      if (!(await saveBack(target.name, bytes).catch(() => false))) await saveFileAs(target.name, bytes)
       setChanged(false); setState('Saved')
       setTimeout(() => setState(now => now === 'Saved' ? '' : now), 2500)
-      kept.current = new File([bytes], file.name, { type: file.type })
+      kept.current = new File([bytes as BlobPart], target.name, { type: target.type })
       return kept.current
     } catch (error) { setState(`It could not be saved. ${(error as Error).message ?? ''}`); return null }
   }

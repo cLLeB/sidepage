@@ -14,17 +14,38 @@ const pagesOf = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('secti
 // Word documents can be edited as Word edits them; the editor is loaded only when Edit is chosen.
 const WordEditor = lazy(() => import('./WordEditor'))
 const EDITABLE = ['docx', 'docm', 'dotx', 'dotm']
+// OpenDocument text and RTF are edited in the same editor: made into a .docx by Pandoc, and back on saving.
+const BY_PANDOC: Record<string, 'odt' | 'rtf'> = { odt: 'odt', ott: 'odt', rtf: 'rtf' }
 export default function OfficeView({ file }: { file: File }) {
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState<File | null>(null)
   const [edited, setEdited] = useState<File | null>(null)
-  useEffect(() => { setEdited(null); setEditing(false) }, [file])
+  const [state, setState] = useState('')
+  useEffect(() => { setEdited(null); setEditing(null); setState('') }, [file])
   const shown = edited ?? file
-  if (editing) return <Suspense fallback={<div className="viewer-message">Opening the editor…</div>}><WordEditor file={shown} onDone={next => { if (next) setEdited(next); setEditing(false) }} /></Suspense>
-  return <OfficeReader key={edited ? 'edited' : 'first'} file={shown} onEdit={EDITABLE.includes(extensionOf(file.name)) ? () => setEditing(true) : undefined} />
+  const kind = extensionOf(file.name)
+  const startEditing = async () => {
+    if (EDITABLE.includes(kind)) { setEditing(shown); return }
+    try {
+      const { convertToBytes } = await import('../lib/convert')
+      const docx = await convertToBytes(shown, 'docx', step => setState(step))
+      setState(''); setEditing(new File([docx as BlobPart], `${baseName(file.name)}.docx`))
+    } catch (error) {
+      // Said for a moment, then the document is shown again.
+      setState(`It could not be opened for editing. ${(error as Error).message}`)
+      setTimeout(() => setState(''), 6000)
+    }
+  }
+  const encode = BY_PANDOC[kind] ? async (docx: Uint8Array) => {
+    const { convertToBytes } = await import('../lib/convert')
+    return convertToBytes(new File([docx as BlobPart], 'edited.docx'), BY_PANDOC[kind])
+  } : undefined
+  if (editing) return <Suspense fallback={<div className="viewer-message">Opening the editor…</div>}><WordEditor file={editing} original={encode ? shown : undefined} encode={encode} onDone={next => { if (next) setEdited(next); setEditing(null) }} /></Suspense>
+  if (state) return <div className="viewer"><div className="viewer-message">{state}</div></div>
+  return <OfficeReader key={edited ? edited.lastModified : 'first'} file={shown} onEdit={EDITABLE.includes(kind) || BY_PANDOC[kind] ? () => void startEditing() : undefined} pandoc={!!BY_PANDOC[kind]} />
 }
 
 // Word documents (docx-preview, and @file-viewer/doc for Word 97–2003), RTF (rtf.js) and OpenDocument text (odf-kit).
-function OfficeReader({ file, onEdit }: { file: File; onEdit?: () => void }) {
+function OfficeReader({ file, onEdit, pandoc }: { file: File; onEdit?: () => void; pandoc?: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
@@ -150,7 +171,7 @@ function OfficeReader({ file, onEdit }: { file: File; onEdit?: () => void }) {
         <Tool icon={TextQuote} label="Quote" hint="Copy the selected text into your notes" onClick={quote} />
         <Tool icon={BookA} label="Look up" hint="What the selected word means" onClick={() => lookUp(window.getSelection()?.toString())} />
           <Tool icon={Languages} label="Translate" hint="Translate the selected passage (sent to a free online service)" onClick={() => translate(window.getSelection()?.toString())} />
-        {onEdit && <Tool icon={PenLine} label="Edit" hint="Change it as in Word: text, styles, tables, comments, tracked changes; save it back" onClick={onEdit} />}
+        {onEdit && <Tool icon={PenLine} label="Edit" hint={pandoc ? 'Change it in the Word editor, and save it back as it was (page layout may be simplified)' : 'Change it as in Word: text, styles, tables, comments, tracked changes; save it back'} onClick={onEdit} />}
       </div>
       <div ref={host} className="viewer-body office-host" />
     </div>

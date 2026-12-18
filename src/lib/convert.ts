@@ -53,6 +53,11 @@ async function loadPandoc(onStep?: (step: string) => void): Promise<Pandoc> {
 }
 
 export async function convertFile(file: File, to: (typeof WRITES)[number]['to'], onStep?: (step: string) => void) {
+  const ext = WRITES.find(w => w.to === to)!.ext
+  await saveFileAs(`${baseName(file.name)}.${ext}`, await convertToBytes(file, to, onStep))
+}
+// The converted file's bytes, kept rather than saved (to edit an OpenDocument or RTF file in the Word editor, say).
+export async function convertToBytes(file: File, to: (typeof WRITES)[number]['to'], onStep?: (step: string) => void): Promise<Uint8Array> {
   const from = READS[extensionOf(file.name)]
   if (!from) throw new Error('Pandoc does not read this kind of file.')
   const engine = await loadPandoc(onStep)
@@ -66,5 +71,5 @@ export async function convertFile(file: File, to: (typeof WRITES)[number]['to'],
   if (made === undefined) throw new Error(result.stderr.trim().split('\n').pop() || 'Pandoc could not convert this file.')
   const bytes = typeof made === 'string' ? new TextEncoder().encode(made) : new Uint8Array(await made.arrayBuffer())
   if (BINARY_OUT.includes(to) && !bytes.length) throw new Error('Pandoc made an empty file.')
-  await saveFileAs(`${baseName(file.name)}.${ext}`, bytes)
+  return bytes
 }
