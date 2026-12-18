@@ -13,6 +13,7 @@ const TextView = lazy(() => import('./TextView'))
 const WebView = lazy(() => import('./WebView'))
 const ImageView = lazy(() => import('./ImageView'))
 const CodeView = lazy(() => import('./CodeView'))
+const OdpView = lazy(() => import('./OdpView'))
 // Kinds only some readers have, each shown by an open-source viewer fetched on first use (viewers/AddonViews.tsx).
 const addonView = <K extends string>(name: K) => lazy(() => import('./AddonViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
 const ModelView = addonView('ModelView'), SheetView = addonView('SheetView'), TexView = addonView('TexView'), MusicView = addonView('MusicView'),
@@ -75,6 +76,7 @@ export function viewerFor(name: string) {
   if (KINDS.bpmn.includes(ext)) return BpmnView
   if (KINDS.pgp.includes(ext)) return PgpView
   if (KINDS.chm.includes(ext)) return ChmView
+  if (KINDS.odp.includes(ext) || KINDS.odg.includes(ext)) return OdpView
   // Source code, configuration and text last, so no other kind's ending is taken (and files known by their whole name, such as Makefile).
   if (languageOf(name)) return CodeView
   return null

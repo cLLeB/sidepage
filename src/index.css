@@ -2619,3 +2619,12 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .raw-develop .raw-check { display: flex; align-items: center; gap: 8px; color: var(--text); }
 .raw-develop input[type=range] { width: 100%; accent-color: var(--accent); }
 .raw-back { justify-self: start; border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; font-size: 13px; }
+
+/* OpenDocument slides and drawings (viewers/OdpView.tsx): each slide at its own size, scaled to the width. */
+.odp-slides { position: absolute; inset: 0; overflow: auto; display: grid; gap: 22px; align-content: start; padding: 22px clamp(10px, 4vw, 48px) 90px; background: var(--panel); }
+.odp-item { display: grid; gap: 8px; max-width: 1100px; width: 100%; justify-self: center; }
+.odp-frame { position: relative; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.14), 0 6px 20px rgba(0,0,0,.08); background: #fff; }
+.odp-scaled { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.odp-slide p { margin: 0; }
+.odp-slide a { color: inherit; }
+.odp-notes { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--bg); color: var(--muted); font-size: 13px; white-space: pre-wrap; }

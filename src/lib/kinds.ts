@@ -29,6 +29,9 @@ export const KINDS = {
     // Disk images, read by 7-Zip.
     'dmg', 'vhd', 'vhdx', 'vmdk', 'vdi', 'qcow', 'qcow2', 'wim', 'swm', 'esd', 'squashfs', 'sfs', 'hfs', 'hfsx', 'apfs', 'udf', 'img'],
   chm: ['chm'],
+  // OpenDocument slides (Impress) and drawings (Draw), and their templates and flat files.
+  odp: ['odp', 'otp', 'fodp'],
+  odg: ['odg', 'otg', 'fodg'],
   email: ['eml', 'msg', 'mbox'],
   font: ['ttf', 'otf', 'woff', 'woff2', 'ttc'],
   // Pictures from phones, cameras and design tools.

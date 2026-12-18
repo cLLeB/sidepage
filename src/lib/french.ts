@@ -517,6 +517,7 @@ export const FRENCH: Record<string, string> = {
   'As shot': 'Telle que prise',
   'Neutral': 'Neutre',
   'Cut off': 'Couper',
+  'Speaker notes': 'Notes de l’orateur',
   'Exposure': 'Exposition',
   'Bright parts': 'Parties claires',
   'Blend': 'Fondre',
