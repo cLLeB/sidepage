@@ -556,8 +556,7 @@ every sample format opens (it reads the samples from the dev server, so keep `np
 
 ## Not there yet
 
-Apple Pages and Keynote documents show the preview they keep inside, not their pages. Word and PowerPoint files
-(PowerPoint and OpenDocument slides) are read, not edited. PostScript text arrives as shapes, as the
+Apple Pages and Keynote documents show the preview they keep inside, not their pages. Slide decks (PowerPoint and OpenDocument) are read and presented, not edited. PostScript text arrives as shapes, as the
 web build of Ghostscript carries no fonts. Old `.doc` and `.ppt` files open as static pages: unusual layouts, charts
 and effects may be simplified. Saving changes back into the file you opened works in the desktop app; on the web and
 on phones, changes are saved as a copy.
