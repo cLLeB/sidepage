@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronUp, CircleHelp, Home as HomeIcon, Map as MapIcon, Search, Settings2, Sparkle, X, LayoutGrid } from 'lucide-react'
+import { ChevronDown, ChevronUp, CircleHelp, Home as HomeIcon, Map as MapIcon, Search, Settings2, Sparkle, X, LayoutGrid } from 'lucide-react'
 import { VERBS, VERB_ORDER, fits, isFresh, kindName, markTried, tell, toldAbout, type Feature, type Verb } from './lib/features'
 
 // How Sidepage finds its way round each kind of device. Every feature lives in one list (lib/features.ts) and is
@@ -106,6 +106,42 @@ export function Rail({ form, verb, tucked, onVerb, onAtlas, onSettings, onHelp, 
       <button className="rail-verb small" title="Settings" aria-label="Settings" onClick={onSettings}><Settings2 size={18} strokeWidth={1.9} aria-hidden /><span>Settings</span></button>
       {form === 'desktop' && <button className="rail-verb small" title="Help and how to" aria-label="Help" onClick={onHelp}><CircleHelp size={18} strokeWidth={1.9} aria-hidden /><span>Help</span></button>}
     </nav>
+  )
+}
+
+// A computer: no sidebar. The tools stay in view as quiet words in the top bar, and fold into one Tools menu when the
+// window is narrow; the Atlas, Settings and Help are small icons at the end of the bar.
+export function TopTools({ verb, onVerb, onAtlas, onSettings, onHelp }: { verb: Verb | null; onVerb(verb: Verb): void; onAtlas(): void; onSettings(): void; onHelp(): void }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    addEventListener('pointerdown', away)
+    return () => removeEventListener('pointerdown', away)
+  }, [open])
+  return (
+    <>
+      <nav className="top-verbs" aria-label="Tools">
+        {VERB_ORDER.map(key => (
+          <button key={key} className={verb === key ? 'top-verb on' : 'top-verb'} aria-pressed={verb === key} title={VERBS[key].blurb} onClick={() => onVerb(key)}>{VERBS[key].name}</button>
+        ))}
+      </nav>
+      <div ref={box} className="top-tools-menu">
+        <button className={open || verb ? 'top-verb on' : 'top-verb'} aria-expanded={open} onClick={() => setOpen(!open)}>{verb ? VERBS[verb].name : 'Tools'} <ChevronDown size={14} aria-hidden /></button>
+        {open && <div className="top-tools-list" role="menu">
+          {VERB_ORDER.map(key => {
+            const { name, icon: Icon } = VERBS[key]
+            return <button key={key} role="menuitem" className={verb === key ? 'on' : ''} onClick={() => { setOpen(false); onVerb(key) }}><Icon size={17} aria-hidden /><span><b>{name}</b><small>{VERBS[key].blurb}</small></span></button>
+          })}
+        </div>}
+      </div>
+      <span className="top-icons">
+        <button title="Everything Sidepage can do" aria-label="Everything Sidepage can do" onClick={onAtlas}><LayoutGrid size={17} aria-hidden /></button>
+        <button title="Settings" aria-label="Settings" onClick={onSettings}><Settings2 size={17} aria-hidden /></button>
+        <button title="Help and how to" aria-label="Help" onClick={onHelp}><CircleHelp size={17} aria-hidden /></button>
+      </span>
+    </>
   )
 }
 

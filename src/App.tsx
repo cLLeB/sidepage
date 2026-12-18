@@ -17,7 +17,7 @@ import { OCR_LANGUAGES } from './lib/ocr'
 import { LANGUAGES, setLanguage, uiLanguage, type Language } from './lib/language'
 import { bibliography, CiteDialog, openCite } from './viewers/Cite'
 import { Tool, Menu } from './ui'
-import { Atlas, Drawer, FirstTip, MoreSheet, Rail, TabBar, useForm } from './Shell'
+import { Atlas, Drawer, FirstTip, MoreSheet, Rail, TabBar, TopTools, useForm } from './Shell'
 import { VERBS, isFresh, type Feature, type Verb } from './lib/features'
 import { askInsert } from './lib/noteInsert'
 import 'dockview-react/dist/styles/dockview.css'
@@ -620,6 +620,12 @@ export default function App() {
         ? { referencePanel: sibling.id, direction: 'within' }
         : reference ? { referencePanel: reference.id, direction: besideBook() } : undefined,
     })
+    // Calm and focused: the page leads. Notes first opened beside it take about a third of the width, not half; the
+    // divider between them still moves wherever the reader drags it.
+    if (!sibling && reference && besideBook() === 'right' && window.innerWidth >= 900) setTimeout(() => {
+      const room = document.querySelector<HTMLElement>('.workspace')?.clientWidth ?? window.innerWidth
+      dock.getPanel(id)?.group.api.setSize({ width: Math.max(340, Math.round(room * 0.34)) })
+    }, 50)
   }, [])
 
   // The group a book about to be opened goes beside (set by the side-by-side button, used once).
@@ -1268,14 +1274,17 @@ export default function App() {
           </span>
           <Tool icon={MessageCircleQuestion} label="Ask AI" hint="Ask an AI (Gemini, Claude, ChatGPT or your own) about the book" onClick={openAsk} />
         </div>
+        {/* On a computer the search for anything sits in the middle of the bar, the tools after it (Shell.tsx). */}
         <span className="spacer" />
-        <button className="jump" title="Go to anything (Ctrl+K)" onClick={() => setPalette(true)}><CommandIcon size={15} aria-hidden /><span>Go to…</span><kbd>Ctrl K</kbd></button>
+        <button className="jump" title="Go to anything (Ctrl+K)" onClick={() => setPalette(true)}><CommandIcon size={15} aria-hidden /><span>{form === 'desktop' ? 'Search or go to anything' : 'Go to…'}</span><kbd>Ctrl K</kbd></button>
+        <span className="spacer" />
+        {form === 'desktop' && !focus && <TopTools verb={verb} onVerb={openVerb} onAtlas={() => { setVerb(null); setAtlas(true) }} onSettings={() => { setVerb(null); setSettings(true) }} onHelp={() => void openOutside('https://clleb.github.io/sidepage/docs/')} />}
         <NotesSearch />
         <StudyTimer onNotice={setNotice} />
         <Tool quiet icon={Maximize2} label="Focus" hint="Hide everything but the page and your notes (Ctrl+.)" disabled={empty} onClick={() => setFocus(true)} />
       </header>
       {/* Finding one's way: a rail on a computer, a dock on a tablet, tabs on a phone (Shell.tsx). */}
-      {!focus && form !== 'phone' && <Rail form={form} verb={verb} tucked={tucked && !empty && !verb} onVerb={openVerb} onAtlas={() => { setVerb(null); setAtlas(true) }} onSettings={() => { setVerb(null); setSettings(true) }} onHelp={() => void openOutside('https://clleb.github.io/sidepage/docs/')} onUntuck={() => setTucked(false)} />}
+      {!focus && form === 'tablet' && <Rail form={form} verb={verb} tucked={tucked && !empty && !verb} onVerb={openVerb} onAtlas={() => { setVerb(null); setAtlas(true) }} onSettings={() => { setVerb(null); setSettings(true) }} onHelp={() => void openOutside('https://clleb.github.io/sidepage/docs/')} onUntuck={() => setTucked(false)} />}
       {!focus && form === 'phone' && <TabBar verb={verb} more={phoneMore} onHome={() => { setVerb(null); setPhoneMore(false); goHome() }} onVerb={openVerb} onMore={() => { setVerb(null); setPhoneMore(!phoneMore) }} />}
       {phoneMore && <MoreSheet onVerb={next => { setPhoneMore(false); setVerb(next) }} onAtlas={() => { setPhoneMore(false); setAtlas(true) }} onSettings={() => { setPhoneMore(false); setSettings(true) }} onHelp={() => { setPhoneMore(false); void openOutside('https://clleb.github.io/sidepage/docs/') }} onClose={() => setPhoneMore(false)} />}
       {verb && <Drawer key={verb} verb={verb} features={features} ext={empty ? '' : ext} empty={empty} form={form} onClose={() => setVerb(null)} onAtlas={() => setAtlas(true)} />}

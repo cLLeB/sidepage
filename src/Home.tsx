@@ -7,7 +7,7 @@ import { KINDS as FAMILIES } from './lib/kinds'
 import { asTime, planToday, progressOf, readingDays, readingStats, setPlan, spentOn, timeLeft, type Plan } from './lib/reading'
 import { folders } from './lib/folders'
 import { Menu, Tool } from './ui'
-import { isFresh, markTried, type Feature } from './lib/features'
+import { markTried, type Feature } from './lib/features'
 
 // What a book is, said plainly, and the shelves it can be filtered into: from the same families of endings the
 // viewers use (lib/kinds.ts), so every kind of file is named for what it is.
@@ -31,15 +31,14 @@ const kindOf = (name: string) => {
   if (PICTURE_EXTENSIONS.includes(ext)) return 'Pictures'
   return FAMILY_NAMES.find(([family]) => (FAMILIES[family] as readonly string[]).includes(ext))?.[1] ?? 'Files'
 }
+// Only what is read or played through has a place to come back to: a picture or an archive has no "% read".
+const GOES_ON = ['PDFs', 'Books', 'Comics', 'Documents', 'Slides', 'Recordings', 'Videos', 'Libraries', 'Notebooks', 'Code']
+const goesOn = (name: string) => GOES_ON.includes(kindOf(name))
 
 // A book with no cover of its own gets a cloth binding in a colour that is always the same for that title.
 const BINDINGS = ['#3d5a80', '#7a4b3a', '#4a6b52', '#8a6d2f', '#5b5f6b', '#2f6b73', '#8a4a55']
 const binding = (name: string) => BINDINGS[[...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7) % BINDINGS.length]
 
-const greeting = () => {
-  const hour = new Date().getHours()
-  return hour < 5 ? 'Still up?' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
-}
 
 function Cover({ name, cover, large }: { name: string; cover?: string; large?: boolean }) {
   return cover
@@ -131,12 +130,13 @@ export default function Home({ books, covers, favourites, goal, onOpen, onBrowse
       || (order === 'title' ? baseName(a.name).localeCompare(baseName(b.name)) : order === 'progress' ? progressOf(b.name) - progressOf(a.name) : b.opened - a.opened))
 
   return (
-    <div className="home">
+    <div className="home calm">
       <div className="home-inner">
+        {/* Calm: the library first. The tools are in the top bar; Home is what you read. */}
         <header className="home-top">
           <div>
-            <p className="home-day">{new Date().toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-            <h1>{greeting()}</h1>
+            <h1>Library</h1>
+            {books.length > 0 && <p className="home-day">{books.length} {books.length === 1 ? 'file' : 'files'}{stats.today ? ` · ${asTime(stats.today)} read today` : ''}</p>}
           </div>
           <div className="home-actions">
             <Menu icon={Ellipsis} label="More ways to start" quiet>
@@ -148,16 +148,18 @@ export default function Home({ books, covers, favourites, goal, onOpen, onBrowse
           </div>
         </header>
 
-        <section className="home-starts" aria-label="Starting points">
-          {starts.map(feature => (
-            <button key={feature.id} className="home-start" title={feature.does} onClick={() => { markTried(feature.id); feature.run() }}>
-              <feature.icon size={17} aria-hidden />
-              <span>{feature.name}</span>
-              {isFresh(feature) && <i className="fresh">New</i>}
-            </button>
-          ))}
-          <button className="home-start all" onClick={onAtlas}><LayoutGrid size={17} aria-hidden /><span>{`All ${total} tools`}</span></button>
-        </section>
+        {/* No library yet: a few ways in, so the first visit is not an empty page. */}
+        {!books.length && (
+          <section className="home-starts" aria-label="Starting points">
+            {starts.slice(0, 4).map(feature => (
+              <button key={feature.id} className="home-start" title={feature.does} onClick={() => { markTried(feature.id); feature.run() }}>
+                <feature.icon size={17} aria-hidden />
+                <span>{feature.name}</span>
+              </button>
+            ))}
+            <button className="home-start all" onClick={onAtlas}><LayoutGrid size={17} aria-hidden /><span>{`All ${total} tools`}</span></button>
+          </section>
+        )}
 
         {!books.length && (
           <button className="home-empty" onClick={onBrowse}>
@@ -175,10 +177,10 @@ export default function Home({ books, covers, favourites, goal, onOpen, onBrowse
               <span className="hero-text">
                 <span className="eyebrow">Continue reading</span>
                 <span className="hero-title">{baseName(last.name)}</span>
-                <span className="hero-meta">{kindOf(last.name).replace(/s$/, '')} · {Math.round(progressOf(last.name) * 100)}% read{timeLeft(last.name) ? ` · about ${asTime(timeLeft(last.name))} left` : ''}</span>
-                <span className="meter"><i style={{ width: `${Math.round(progressOf(last.name) * 100)}%` }} /></span>
-                <span className="hero-go"><BookOpenText size={17} aria-hidden /> Pick up where you left off</span>
-                {!planned[last.name] && <span className="hero-plan" role="button" tabIndex={0} onClick={e => { e.stopPropagation(); pickDate(last.name) }}><CalendarClock size={14} aria-hidden /> Set a day to finish it by</span>}
+                <span className="hero-meta">{kindOf(last.name).replace(/s$/, '')}{goesOn(last.name) ? ` · ${Math.round(progressOf(last.name) * 100)}% read${timeLeft(last.name) ? ` · about ${asTime(timeLeft(last.name))} left` : ''}` : ''}</span>
+                {goesOn(last.name) && <span className="meter"><i style={{ width: `${Math.round(progressOf(last.name) * 100)}%` }} /></span>}
+                <span className="hero-go"><BookOpenText size={17} aria-hidden /> {goesOn(last.name) ? 'Pick up where you left off' : 'Open it again'}</span>
+                {goesOn(last.name) && !planned[last.name] && <span className="hero-plan" role="button" tabIndex={0} onClick={e => { e.stopPropagation(); pickDate(last.name) }}><CalendarClock size={14} aria-hidden /> Set a day to finish it by</span>}
               </span>
             </button>
             <details className="reading-line" aria-label="Your reading">
@@ -248,12 +250,6 @@ export default function Home({ books, covers, favourites, goal, onOpen, onBrowse
           </section>
         )}
 
-        {remembered && (
-          <button className="remembered" onClick={() => onOpen(remembered.book)}>
-            <Quote size={18} aria-hidden />
-            <span><q>{remembered.text.length > 320 ? `${remembered.text.slice(0, 320)}…` : remembered.text}</q><small>You highlighted this in {baseName(remembered.book)}</small></span>
-          </button>
-        )}
 
         {books.length > 0 && <>
           <div className="shelf-head">
@@ -309,8 +305,8 @@ export default function Home({ books, covers, favourites, goal, onOpen, onBrowse
                 <button className="book" onClick={() => onOpen(book.name)}>
                   <Cover name={book.name} cover={covers[book.name]} />
                   <span className="book-name">{baseName(book.name)}</span>
-                  <span className="book-meta">{Math.round(progressOf(book.name) * 100)}% read{spentOn(book.name) >= 1 ? ` · ${asTime(Math.round(spentOn(book.name)))}` : ''}</span>
-                  <span className="meter"><i style={{ width: `${Math.round(progressOf(book.name) * 100)}%` }} /></span>
+                  <span className="book-meta">{goesOn(book.name) ? `${Math.round(progressOf(book.name) * 100)}% read` : kindOf(book.name).replace(/s$/, '')}{spentOn(book.name) >= 1 ? ` · ${asTime(Math.round(spentOn(book.name)))}` : ''}</span>
+                  {goesOn(book.name) && <span className="meter"><i style={{ width: `${Math.round(progressOf(book.name) * 100)}%` }} /></span>}
                 </button>
                 <button
                   className={favourites.includes(book.name) ? 'book-star on' : 'book-star'}
@@ -338,6 +334,13 @@ export default function Home({ books, covers, favourites, goal, onOpen, onBrowse
           </ul>
           {!shown.length && <p className="home-none">No book here matches.</p>}
         </>}
+
+        {remembered && (
+          <button className="remembered" onClick={() => onOpen(remembered.book)}>
+            <Quote size={18} aria-hidden />
+            <span><q>{remembered.text.length > 320 ? `${remembered.text.slice(0, 320)}…` : remembered.text}</q><small>You highlighted this in {baseName(remembered.book)}</small></span>
+          </button>
+        )}
       </div>
     </div>
   )

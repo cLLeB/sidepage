@@ -1931,7 +1931,7 @@ button.recording { background: #e5484d !important; color: #fff !important; }
   position: absolute; z-index: 30; left: calc(4px + env(safe-area-inset-left)); top: 60px; bottom: calc(6px + env(safe-area-inset-bottom));
   width: 64px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0;
 }
-.app.desktop:not(.focus) .workspace { margin-left: 72px; }
+/* A computer has no sidebar: the page has the whole width. */
 .rail-verb {
   width: 58px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px 6px; border-radius: 14px;
   color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.01em;
@@ -2747,3 +2747,78 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .slide-editor.narrow .pptx-default__workspace { flex-direction: column-reverse; }
 .slide-editor.narrow .pptx-rail { flex: none; width: 100% !important; height: auto; max-height: 128px; }
 .slide-editor.narrow .pptx-default__main { flex: 1; min-height: 0; width: 100%; }
+
+/* A computer: one calm bar. The search for anything in the middle; the tools as quiet words after it, folded into one
+   Tools menu when the window is narrow; small icons for everything, settings and help. (Shell.tsx TopTools) */
+.app.desktop .topbar .jump { flex: 0 1 440px; min-width: 200px; justify-content: flex-start; }
+.app.desktop .topbar .jump span { color: var(--muted); }
+.top-verbs { display: inline-flex; align-items: center; gap: 0; }
+.top-verb { display: inline-flex; align-items: center; gap: 4px; padding: 7px 10px; border-radius: 10px; color: var(--muted); font-size: 13.5px; font-weight: 550; letter-spacing: 0.005em; }
+.top-verb:hover { color: var(--text); background: var(--hover); }
+.top-verb.on { color: var(--text); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.top-tools-menu { position: relative; display: none; }
+.top-tools-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 80; width: 320px; padding: 6px; border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); display: grid; gap: 2px; animation: rise 0.14s ease-out; }
+.top-tools-list button { display: flex; gap: 12px; align-items: flex-start; padding: 9px 10px; border-radius: 10px; text-align: left; color: var(--text); }
+.top-tools-list button:hover, .top-tools-list button.on { background: var(--hover); }
+.top-tools-list button svg { margin-top: 2px; color: var(--muted); flex: none; }
+.top-tools-list span { display: grid; gap: 1px; }
+.top-tools-list b { font-size: 13.5px; font-weight: 600; }
+.top-tools-list small { font-size: 12px; color: var(--muted); white-space: normal; line-height: 1.35; }
+.top-icons { display: inline-flex; align-items: center; gap: 0; margin-left: 2px; padding-left: 6px; border-left: 1px solid var(--border); }
+.top-icons button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--muted); }
+.top-icons button:hover { color: var(--text); background: var(--hover); }
+@container topbar (max-width: 1180px) { .top-verbs { display: none; } .top-tools-menu { display: block; } }
+@container topbar (max-width: 860px) { .app.desktop .topbar .jump { flex-basis: 200px; } }
+
+/* Sleek and calm, on a computer: one flat bar with a hairline under it (no floating pills), a command field in the
+   middle, everything at one quiet weight; the library as a clean grid of covers under a slim row to carry on reading. */
+.app.desktop .topbar { min-height: 52px; padding: 6px 14px; gap: 6px; background: var(--bg); border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.app.desktop .topbar .segment { background: transparent; box-shadow: none; border-radius: 10px; }
+.app.desktop .topbar .tool { border-radius: 10px; }
+.app.desktop .topbar .jump { height: 34px; padding: 0 10px 0 12px; background: var(--panel); box-shadow: none; border: 1px solid color-mix(in srgb, var(--border) 85%, transparent); border-radius: 10px; font-size: 13.5px; transition: border-color 0.15s, background 0.15s; }
+.app.desktop .topbar .jump:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.app.desktop .topbar .jump kbd { background: var(--bg); border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); padding: 3px 6px; }
+.app.desktop .brand-name { font-weight: 650; letter-spacing: -0.01em; }
+.app.desktop .workspace { margin: 6px 8px 8px; }
+
+.home.calm .home-inner { width: min(1240px, 100%); gap: 26px; padding-top: clamp(18px, 3vw, 34px); }
+.home.calm .home-top { align-items: center; }
+.home.calm .home-top h1 { font-size: clamp(22px, 2.4vw, 28px); font-weight: 650; letter-spacing: -0.02em; margin: 0; }
+.home.calm .home-day { margin: 4px 0 0; font-size: 13px; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 450; }
+.home.calm .home-actions .primary, .home.calm .home-actions .soft { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; box-shadow: none; }
+.home.calm .home-actions .soft { border: 1px solid color-mix(in srgb, var(--border) 85%, transparent); background: var(--panel); }
+/* Carry on reading: one slim row, not a poster. */
+.home.calm .home-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: stretch; }
+.home.calm .hero { padding: 12px 16px 12px 12px; gap: 16px; border-radius: 14px; box-shadow: none; border: 1px solid color-mix(in srgb, var(--border) 75%, transparent); }
+.home.calm .hero:hover { transform: none; border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.home.calm .hero .cover.large { width: 52px; }
+.home.calm .hero-text { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 3px; align-items: center; width: 100%; }
+.home.calm .hero-text .eyebrow { grid-column: 1; font-size: 11px; }
+.home.calm .hero-title { grid-column: 1; font-size: 16px; font-weight: 650; }
+.home.calm .hero-meta { grid-column: 1; font-size: 12.5px; }
+.home.calm .hero-text .meter { grid-column: 1; max-width: 360px; }
+.home.calm .hero-go { grid-column: 2; grid-row: 1 / span 4; align-self: center; height: 34px; padding: 0 14px; border-radius: 10px; font-size: 13px; }
+.home.calm .hero-plan { grid-column: 1; font-size: 12px; }
+.home.calm .reading-line { align-self: center; }
+.home.calm .reading-line summary { flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 14px; border-radius: 14px; box-shadow: none; border: 1px solid color-mix(in srgb, var(--border) 75%, transparent); font-size: 12.5px; }
+/* The library: larger covers, more air, titles under them. */
+.home.calm .bookcase { grid-template-columns: repeat(auto-fill, minmax(clamp(132px, 13vw, 172px), 1fr)); gap: 30px 22px; }
+.home.calm .shelf-head { margin-top: 4px; }
+.home.calm .shelf-title { font-size: 13px; letter-spacing: 0.04em; }
+.home.calm .chips .chip { box-shadow: none; border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); }
+.home.calm .chips .chip.on { border-color: transparent; }
+@media (max-width: 760px) { .home.calm .home-row { grid-template-columns: 1fr; } .home.calm .hero-go { grid-row: auto; grid-column: 1; justify-self: start; } }
+.home.calm .reading-line { grid-column: auto; align-self: stretch; }
+.home.calm .reading-line > summary { height: 100%; box-sizing: border-box; justify-content: center; }
+.home.calm .reading-line[open] { grid-column: 1 / -1; }
+/* The bar has fewer things on it now, so the words stay longer, and its menus open over the page. */
+.app.desktop .topbar { position: relative; z-index: 60; }
+@container topbar (max-width: 1240px) { .app.desktop .topbar .jump kbd { display: inline-block; } }
+@container topbar (max-width: 1100px) { .app.desktop .topbar .jump span { display: inline; } }
+@container topbar (max-width: 1200px) { .app.desktop .brand-name, .app.desktop .topbar > .tool .tool-label { display: inline; } }
+@container topbar (max-width: 1040px) { .app.desktop .topbar .tool-label { display: inline; } }
+/* Right of the search only icons, always: the words there belong in the menu and the tooltips. */
+.app.desktop .topbar .jump ~ * .tool-label, .app.desktop .topbar .jump ~ .tool .tool-label { display: none !important; }
+@container topbar (max-width: 1100px) { .app.desktop .brand-name, .app.desktop .topbar .jump kbd { display: none; } }
+@container topbar (max-width: 940px) { .app.desktop .topbar .tool-label { display: none; } }
+@container topbar (max-width: 760px) { .app.desktop .topbar .jump span { display: none; } }

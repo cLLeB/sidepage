@@ -46,6 +46,8 @@ function PicturePane({ file, extra, onEdited }: { file: File; extra?: React.Reac
       if (gone) return
       made = URL.createObjectURL(!file.type && /\.svgz?$/i.test(file.name) ? new Blob([source], { type: 'image/svg+xml' }) : source)
       setUrl(made)
+      // The library shows the picture itself, once it has been opened: a small copy kept as its cover.
+      void import('../lib/reading').then(async ({ coverOf, saveCover }) => { if (!(await coverOf(file.name))) await saveCover(file.name, source) })
     })()
     return () => { gone = true; if (made) URL.revokeObjectURL(made) }
   }, [file])
