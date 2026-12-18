@@ -1,6 +1,21 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readFileSync } from 'node:fs'
+
+// The slide editor's stand-in fonts (Carlito for Calibri, Liberation for Arial and Times, Noto for maths and
+// symbols…, about 14 MB) are fetched from the font package itself on jsDelivr the first time a deck is edited, as
+// Sidepage's other engines are, instead of being packed into the app. The files are the same ones, of the same version.
+const FONTS = '@docx-editor.dev/fonts'
+const fontsVersion = JSON.parse(readFileSync(new URL(`./node_modules/${FONTS}/package.json`, import.meta.url), 'utf8')).version as string
+const fontsFromCdn = {
+  name: 'fonts-from-cdn',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!id.replace(/\\/g, '/').includes(`/node_modules/${FONTS}/dist/`) || !code.includes('../assets/')) return null
+    return code.replace(/new URL\((["'])\.\.\/assets\/([^"']+)\1,\s*import\.meta\.url\)/g, (_m, _q, file) => `new URL(${JSON.stringify(`https://cdn.jsdelivr.net/npm/${FONTS}@${fontsVersion}/assets/${file}`)})`)
+  },
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -10,6 +25,7 @@ export default defineConfig({
   // for: 'play' for Google Play, which updates the app itself (so the app must not).
   define: { __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? ''), __STORE__: JSON.stringify(process.env.SIDEPAGE_STORE ?? '') },
   plugins: [
+    fontsFromCdn,
     react(),
     // The AI models' engine (ONNX Runtime, about 40 MB) is not packed into the app: it is fetched the first time a
     // model runs (src/lib/addons.ts), so installing Sidepage stays light.
