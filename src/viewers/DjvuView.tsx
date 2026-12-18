@@ -86,19 +86,24 @@ export default function DjvuView({ file }: { file: File }) {
         const slot = entry.target as HTMLElement
         const number = Number(slot.dataset.page)
         if (!entry.isIntersecting) continue
-        if (entry.intersectionRatio > 0.4 || entry.intersectionRect.height > (entry.rootBounds?.height ?? 0) * 0.4) {
-          setPage(number)
-          localStorage.setItem(placeKey, String(number))
-        }
         if (slot.dataset.drawn) continue
         slot.dataset.drawn = '1'
         void worker.current?.doc.getPage(number).getImageData().run().then(image => slot.replaceChildren(toCanvas(image)))
       }
-    }, { root: list.current.parentElement, rootMargin: '600px 0px', threshold: [0, 0.4] })
-    slots.forEach(slot => observer.observe(slot))
+    }, { root: list.current.parentElement, rootMargin: '600px 0px' })
+    // The page being read is the one across the middle of the window. (Pages are drawn well before they come into view,
+    // so what is being drawn says nothing about where the reader is.)
+    const reading = new IntersectionObserver(entries => {
+      const here = entries.find(entry => entry.isIntersecting)
+      if (!here) return
+      const number = Number((here.target as HTMLElement).dataset.page)
+      setPage(number)
+      localStorage.setItem(placeKey, String(number))
+    }, { root: list.current.parentElement, rootMargin: '-50% 0px -50% 0px' })
+    slots.forEach(slot => { observer.observe(slot); reading.observe(slot) })
     const saved = Number(localStorage.getItem(placeKey))
     if (saved > 1 && saved <= slots.length) slots[saved - 1].scrollIntoView()
-    return () => observer.disconnect()
+    return () => { observer.disconnect(); reading.disconnect() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sizes, flipping])
 

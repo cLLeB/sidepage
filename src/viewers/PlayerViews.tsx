@@ -24,6 +24,8 @@ export function FlashView({ file }: { file: File }) {
   const [playing, setPlaying] = useState(true)
   const [muted, setMuted] = useState(false)
   const [facts, setFacts] = useState('')
+  // The movie at its own shape, and at most twice its size: no black bars, no blur.
+  const [shape, setShape] = useState<Record<string, string | number>>({})
   useEffect(() => {
     let gone = false, element: HTMLElement | null = null
     void (async () => {
@@ -42,10 +44,11 @@ export function FlashView({ file }: { file: File }) {
       await api.load({ data: new Uint8Array(await file.arrayBuffer()) })
       if (gone) return
       const m = api.metadata
+      if (m?.width && m?.height) setShape({ '--ratio': m.width / m.height, '--wide': `${m.width * 2}px` })
       if (m) setFacts(`${m.width} × ${m.height} · ${Math.round(m.frameRate)} frames a second · Flash ${m.swfVersion}`)
       setState('')
     })().catch(error => { if (!gone) setState(`This Flash file could not be played. ${addonProblem(error)}`) })
-    return () => { gone = true; try { player.current?.destroy?.() } catch { /* gone */ } element?.remove(); player.current = null }
+    return () => { gone = true; try { player.current?.pause?.(); player.current?.destroy?.() } catch { /* gone */ } element?.remove(); player.current = null }
   }, [file])
   const toggle = () => { const p = player.current; if (!p) return; if (playing) p.pause(); else p.play(); setPlaying(!playing) }
   const mute = () => { const p = player.current; if (!p) return; p.volume = muted ? 1 : 0; setMuted(!muted) }
@@ -57,7 +60,7 @@ export function FlashView({ file }: { file: File }) {
       <span className="grow" />
       <Tool quiet icon={Expand} label="Full screen" onClick={() => player.current?.enterFullscreen?.()} />
     </>}>
-      <div ref={host} className="flash-host" />
+      <div ref={host} className="flash-host" style={shape as React.CSSProperties} />
     </Frame>
   )
 }
@@ -219,7 +222,7 @@ export function PstView({ file }: { file: File }) {
       <Tool quiet icon={Mail} label="Folders" on={open} onClick={() => setOpen(!open)} />
     </>}>
       {pst && <WithAside>
-        <div className="aside-main pst-main">
+        <div className="aside-main pst-box"><div className="pst-main">
           <div className="pst-list">
             {list.map(s => (
               <button key={s.index} className={`pst-item${message?.index === s.index ? ' on' : ''}${s.read ? '' : ' unread'}`} onClick={() => read(s)}>
@@ -247,11 +250,11 @@ export function PstView({ file }: { file: File }) {
                 ))}</div>}
                 {message.html && !pictures && /<img[^>]+src=["']?https?:/i.test(message.html) && <button className="pst-pictures" onClick={() => setPictures(true)}>Show pictures from the web</button>}
               </header>
-              <iframe className="pst-body" title={message.subject} sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={body} />
+              <iframe key={message.index} className="pst-body" title={message.subject} sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={body} />
             </> : <p className="small-note pst-none">Choose a message to read it.</p>}
           </div>
-        </div>
-        <Aside id="pst" title="Folders" open={open} onClose={() => setOpen(false)}>
+        </div></div>
+        <Aside id="pst" start title="Folders" open={open} onClose={() => setOpen(false)}>
           <nav className="chm-topics"><FolderTree folders={pst.folders} chosen={folder?.path.join('.') ?? ''} onChoose={f => setFolder(f)} /></nav>
         </Aside>
       </WithAside>}

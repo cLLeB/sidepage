@@ -842,7 +842,7 @@ export function RawView({ file, preview }: { file: File; preview: File | null })
       const { blob, meta } = await developed(file, next, false)
       setShown(new File([blob], file.name, { type: blob.type })); setDeveloped(true); setBusy('')
       const m = meta as Record<string, number | string>
-      setFacts([['Camera', `${m.camera_make ?? ''} ${m.camera_model ?? ''}`.trim()], ['Lens', m.focal_len ? `${m.focal_len} mm, f/${Number(m.aperture).toFixed(1)}` : ''],
+      setFacts([['Camera', `${m.camera_make ?? ''} ${m.camera_model ?? ''}`.trim()], ['Lens', m.focal_len ? `${Number(Number(m.focal_len).toFixed(1))} mm, f/${Number(m.aperture).toFixed(1)}` : ''],
         ['Exposure', m.shutter ? `${Number(m.shutter) < 0.3 ? `1/${Math.round(1 / Number(m.shutter))}` : +Number(m.shutter).toFixed(1)} s, ISO ${m.iso_speed}` : ''], ['Size', `${m.width} × ${m.height}`]].filter(([, v]) => v) as [string, string][])
     } catch (error) { setBusy(`This RAW file could not be developed. ${addonProblem(error)}`) }
   }

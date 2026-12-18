@@ -664,3 +664,34 @@ label:has(> svg, > input:not([type='checkbox'], [type='radio'], [type='range']))
 }
 @container player (max-height: 330px) { .media-host.audio .media-cover { display: none; } }
 .home.calm { background: var(--canvas); }
+
+/* A Flash movie at its own shape on the desk, at most twice its size. */
+.flash-host { background: var(--canvas); container-type: size; place-items: center; }
+.flash-host .flash-player { width: min(calc(100cqw - 32px), calc((100cqh - 32px) * var(--ratio, 1.5)), var(--wide, 100cqw)); height: auto; aspect-ratio: var(--ratio, 1.5); border-radius: var(--r-sm); overflow: hidden; box-shadow: var(--elev-float); }
+
+/* An Outlook mailbox, as Outlook lays it: folders, messages, the message; where there is no room for both, the list fills
+   the panel and a message opens over it, with the way back. */
+.pst-box { container: mailbox / inline-size; overflow: hidden; }
+.pst-main { position: relative; height: 100%; grid-template-columns: minmax(250px, 340px) minmax(0, 1fr); }
+.pst-list { border-right-color: var(--line-2); padding: 6px; }
+.pst-item { border: 0; border-radius: var(--r-sm); padding: 9px 12px; }
+.pst-item.on { background: var(--accent-soft); }
+.pst-none { color: var(--text-3); }
+@container mailbox (max-width: 640px) {
+  .pst-main { grid-template-columns: minmax(0, 1fr); }
+  .pst-list { border-right: 0; }
+  .pst-read { display: none; }
+  .pst-read.open { display: grid; position: absolute; inset: 0; z-index: 2; background: var(--surface); }
+  .pst-back { display: block; }
+}
+
+/* A page number in a bar: one small field, then how many there are. */
+label.page-jump { display: inline-flex; align-items: center; gap: 4px; width: auto; height: 28px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: var(--sunken); color: var(--text-2); font-size: var(--text-sm); }
+label.page-jump input { width: 4ch; min-height: 0; height: 22px; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; text-align: right; color: var(--text); appearance: textfield; -moz-appearance: textfield; }
+label.page-jump input::-webkit-inner-spin-button { display: none; }
+label.page-jump:focus-within { box-shadow: inset 0 0 0 1px var(--focus), 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent); }
+
+/* What a bar says about a file gives way before any of its tools does. */
+:is(.viewer-bar[data-compact='true'], .app.phone .viewer-bar) > .file-facts { flex: 0 1 auto; min-width: 72px; }
+.file-facts > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-facts > svg { flex: none; }
