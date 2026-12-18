@@ -776,7 +776,8 @@ export function ChmView({ file }: { file: File }) {
       <Tool quiet icon={ListTree} label="Contents" on={open} onClick={() => setOpen(!open)} />
     </>}>
       {help && <WithAside>
-        <div className="aside-main"><iframe ref={frame} className="small-page" title={baseName(file.name)} sandbox="allow-scripts allow-popups" srcDoc={page ? pageHtml(page) : ''} /></div>
+        <div className="aside-main">{/* A frame of its own for each page, made once the page is there: one made empty and filled a moment later could stay blank. */}
+          {page && <iframe key={page} ref={frame} className="small-page" title={baseName(file.name)} sandbox="allow-scripts allow-popups" srcDoc={pageHtml(page)} />}</div>
         <Aside id="chm" start title="Contents" open={open} onClose={() => setOpen(false)}>
           <input className="chm-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search the help" aria-label="Search the help" />
           <nav className="chm-topics">
