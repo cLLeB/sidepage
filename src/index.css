@@ -2556,7 +2556,7 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
   .small-split > .small-facts > div, .small-facts > div { grid-template-columns: 92px 1fr; gap: 10px; padding: 6px 2px; font-size: 13px; }
   .small-rows { padding-bottom: 76px; }
   .small-sheet { padding-bottom: 84px; }
-  .plist-row { grid-template-columns: minmax(120px, 1.4fr) 0 2fr; }
+  .plist-row { grid-template-columns: minmax(120px, 1.4fr) 2fr; }
   .plist-kind { display: none; }
 }
 .np-plain .np-head, .np-plain .small-row { grid-template-columns: repeat(var(--np-columns), minmax(120px, 1fr)); min-width: calc(var(--np-columns) * 120px); }
@@ -2628,3 +2628,19 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .odp-slide p { margin: 0; }
 .odp-slide a { color: inherit; }
 .odp-notes { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--bg); color: var(--muted); font-size: 13px; white-space: pre-wrap; }
+/* JSON, YAML and XML as a tree (CodeView's Tree mode). */
+.code-tree { position: relative; flex: 1; min-height: 0; }
+.value-tree { padding-bottom: 80px; }
+.tree-find { position: sticky; top: 0; z-index: 2; padding: 8px 10px; background: var(--bg); border-bottom: 1px solid var(--border); }
+.tree-find input { width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
+.tree-row { grid-template-columns: minmax(180px, 2fr) 90px 3fr 28px; }
+.tree-row .plist-value.tree-string { color: #0a7d4f; }
+.tree-row .plist-value.tree-number { color: #1f5fbf; }
+.tree-row .plist-value.tree-boolean { color: #a3448a; }
+.tree-path { border: 0; background: none; color: var(--muted); cursor: pointer; opacity: 0; padding: 2px; }
+.tree-row:hover .tree-path, .tree-path:focus-visible { opacity: 1; }
+@media (hover: none) { .tree-path { opacity: .6; } }
+:root[data-theme="dark"] .tree-row .plist-value.tree-string { color: #7ee2a8; }
+:root[data-theme="dark"] .tree-row .plist-value.tree-number { color: #8ab4ff; }
+:root[data-theme="dark"] .tree-row .plist-value.tree-boolean { color: #e59bd2; }
+@media (max-width: 640px) { .tree-row { grid-template-columns: minmax(110px, 1.4fr) 2fr 28px; } }

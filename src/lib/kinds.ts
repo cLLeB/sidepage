@@ -30,6 +30,8 @@ export const KINDS = {
     'dmg', 'vhd', 'vhdx', 'vmdk', 'vdi', 'qcow', 'qcow2', 'wim', 'swm', 'esd', 'squashfs', 'sfs', 'hfs', 'hfsx', 'apfs', 'udf', 'img'],
   chm: ['chm'],
   // OpenDocument slides (Impress) and drawings (Draw), and their templates and flat files.
+  // Certificates and keys.
+  cert: ['pem', 'crt', 'cer', 'der', 'p7b', 'p7c', 'csr'],
   odp: ['odp', 'otp', 'fodp'],
   odg: ['odg', 'otg', 'fodg'],
   email: ['eml', 'msg', 'mbox'],

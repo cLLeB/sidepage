@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Copy, PenLine, StickyNote, WrapText } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Copy, ListTree, PenLine, StickyNote, WrapText } from 'lucide-react'
 import { Tool } from '../ui'
 import { Editor } from './Editor'
 import { keepWords } from '../lib/library'
@@ -55,10 +55,13 @@ function linesOf(html: string): string[] {
   return out
 }
 
+const ValueTree = lazy(() => import('./SmallViews').then(m => ({ default: m.ValueTree })))
+const TREE_LANGUAGES = ['json', 'yaml', 'xml']
 export default function CodeView({ file }: { file: File }) {
   const [text, setText] = useState<string | null>(null)
   const [coloured, setColoured] = useState<string[] | null>(null)
   const [editing, setEditing] = useState(false)
+  const [tree, setTree] = useState(false)
   const [wrap, setWrap] = useState(() => localStorage.getItem('sidepage:code-wrap') === '1')
   const language = languageOf(file.name) ?? 'plaintext'
   // The colours of GitHub's code, light or dark with Sidepage's theme.
@@ -125,9 +128,11 @@ export default function CodeView({ file }: { file: File }) {
         <Tool quiet icon={WrapText} label={wrap ? 'One line each' : 'Wrap lines'} on={wrap} onClick={() => { localStorage.setItem('sidepage:code-wrap', wrap ? '0' : '1'); setWrap(!wrap) }} />
         <Tool quiet icon={Copy} label="Copy" hint="Copy the picked lines, or all of it" onClick={() => void navigator.clipboard?.writeText(pick() || text)} />
         <Tool quiet icon={StickyNote} label="Into notes" hint="The picked lines into your notes, as code" onClick={() => sendQuote({ text: '```' + language + '\n' + (pick() || text.slice(0, 6000)) + '\n```', source: baseName(file.name), book: file.name })} />
-        <Tool icon={PenLine} label="Edit" hint="Change it, and save it" on={editing} onClick={() => setEditing(!editing)} />
+        {TREE_LANGUAGES.includes(language) && <Tool icon={ListTree} label="Tree" hint="Fold and unfold it as a tree; find a key or value; copy a path" on={tree} onClick={() => { setTree(!tree); setEditing(false) }} />}
+        <Tool icon={PenLine} label="Edit" hint="Change it, and save it" on={editing} onClick={() => { setEditing(!editing); setTree(false) }} />
       </div>
-      {editing ? <Editor name={file.name} text={text} onDone={next => { setText(next); setEditing(false) }} />
+      {tree && !editing ? <div className="code-tree"><Suspense fallback={null}><ValueTree text={text} language={language} /></Suspense></div>
+        : editing ? <Editor name={file.name} text={text} onDone={next => { setText(next); setEditing(false) }} />
         : <div ref={scroller} className={wrapping ? 'code-scroll wrap hljs' : 'code-scroll hljs'} style={{ ['--code-digits' as string]: digits }}>
           <div className="code-sheet" style={wrapping ? undefined : { height: count * LINE }}>
             <div className="code-lines" style={wrapping ? undefined : { transform: `translateY(${first * LINE}px)` }}>{rows}</div>

@@ -873,3 +873,74 @@ export function RawView({ file, preview }: { file: File; preview: File | null })
     </WithAside>
   )
 }
+
+// ── Certificates and keys (.pem, .crt, .cer, .der, .p7b, .csr): who they are for, who vouches for them, when they end,
+// and their fingerprints, as the system's certificate window shows them (@peculiar/x509, MIT) ──
+type CertFacts = { title: string; kind: string; rows: [string, string][]; pem: string; ends?: Date }
+async function readCerts(file: File): Promise<CertFacts[]> {
+  // The library needs Reflect's metadata in place before it loads (reflect-metadata, Apache-2.0).
+  await addon(fromNpm('reflect-metadata@0.2.2'))
+  const x509 = await addon<Any>(fromNpm('@peculiar/x509@3.1.0'))
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const text = new TextDecoder().decode(bytes)
+  const hex = async (data: ArrayBuffer, algo: string) => [...new Uint8Array(await crypto.subtle.digest(algo, data))].map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(':')
+  const nameOf = (dn: string) => dn.match(/CN=([^,]+)/)?.[1] ?? dn
+  const extensionRows = (exts: Any[]): [string, string][] => exts.flatMap((e: Any) => {
+    if (e instanceof x509.SubjectAlternativeNameExtension) return [['Also for', e.names.items.map((n: Any) => n.value).join(', ')] as [string, string]]
+    if (e instanceof x509.BasicConstraintsExtension) return [['Can vouch for others', e.ca ? 'Yes (an authority)' : 'No'] as [string, string]]
+    if (e instanceof x509.ExtendedKeyUsageExtension) return [['Used for', e.usages.map((u: string) => ({ '1.3.6.1.5.5.7.3.1': 'websites', '1.3.6.1.5.5.7.3.2': 'signing in', '1.3.6.1.5.5.7.3.3': 'signing code', '1.3.6.1.5.5.7.3.4': 'email', '1.3.6.1.5.5.7.3.8': 'time stamps' } as Record<string, string>)[u] ?? u).join(', ')] as [string, string]]
+    return []
+  })
+  const one = async (cert: Any): Promise<CertFacts> => {
+    const now = new Date()
+    const ends: Date = cert.notAfter
+    const state = now > ends ? 'Ended' : now < cert.notBefore ? 'Not yet in force' : `In force for ${Math.ceil((ends.getTime() - now.getTime()) / 86400000)} more days`
+    const self = cert.subject === cert.issuer
+    return {
+      title: nameOf(cert.subject), kind: self ? 'Certificate (vouches for itself)' : 'Certificate', ends, pem: cert.toString('pem'),
+      rows: [['For', cert.subject], ['Vouched for by', self ? 'Itself' : cert.issuer], ['From', cert.notBefore.toLocaleString()], ['Until', ends.toLocaleString()], ['Now', state],
+        ...extensionRows(cert.extensions), ['Key', `${cert.publicKey.algorithm.name}${cert.publicKey.algorithm.modulusLength ? ` ${cert.publicKey.algorithm.modulusLength}` : cert.publicKey.algorithm.namedCurve ? ` ${cert.publicKey.algorithm.namedCurve}` : ''}`],
+        ['Signed with', cert.signatureAlgorithm?.name ? `${cert.signatureAlgorithm.name}${cert.signatureAlgorithm.hash?.name ? ` (${cert.signatureAlgorithm.hash.name})` : ''}` : ''], ['Serial number', cert.serialNumber],
+        ['SHA-256 fingerprint', await hex(cert.rawData, 'SHA-256')], ['SHA-1 fingerprint', await hex(cert.rawData, 'SHA-1')]],
+    }
+  }
+  const blocks = [...text.matchAll(/-----BEGIN ([A-Z0-9 ]+)-----[\s\S]+?-----END \1-----/g)]
+  const out: CertFacts[] = []
+  const parts: { label: string; der?: Uint8Array; pem?: string }[] = blocks.length ? blocks.map(b => ({ label: b[1], pem: b[0] })) : [{ label: '', der: bytes }]
+  for (const part of parts) {
+    const data = part.pem ?? part.der!
+    try {
+      if (/CERTIFICATE REQUEST/.test(part.label) || extensionOf(file.name) === 'csr') {
+        const req = new x509.Pkcs10CertificateRequest(data)
+        out.push({ title: nameOf(req.subject), kind: 'Request for a certificate', pem: req.toString('pem'), rows: [['For', req.subject], ...extensionRows(req.extensions), ['Key', req.publicKey.algorithm.name], ['SHA-256 fingerprint', await hex(req.rawData, 'SHA-256')]] })
+      } else if (/PKCS7/.test(part.label) || ['p7b', 'p7c'].includes(extensionOf(file.name))) {
+        for (const cert of new x509.X509Certificates(data)) out.push(await one(cert))
+      } else if (/PRIVATE KEY/.test(part.label)) {
+        out.push({ title: 'A private key', kind: /ENCRYPTED/.test(part.label) ? 'Private key, locked with a password' : 'Private key', pem: '', rows: [['Keep it secret', 'Anyone with this key can act as its owner. Sidepage shows only what it is.']] })
+      } else if (/PUBLIC KEY/.test(part.label)) {
+        out.push({ title: 'A public key', kind: 'Public key', pem: part.pem ?? '', rows: [] })
+      } else out.push(await one(new x509.X509Certificate(data)))
+    } catch { /* a part that is not a certificate */ }
+  }
+  if (!out.length) throw new Error('No certificate was found in this file.')
+  return out
+}
+export function CertificateView({ file }: { file: File }) {
+  const [certs, state] = useLoaded(file, readCerts, 'Opening…')
+  const [shown, setShown] = useState(0)
+  const c = certs?.[shown]
+  return (
+    <Frame state={state} bar={certs && <>
+      {certs.length > 1 ? <select className="small-pick" value={shown} onChange={e => setShown(Number(e.target.value))} aria-label="Certificate">{certs.map((x, i) => <option key={i} value={i}>{i + 1}. {x.title}</option>)}</select> : <span className="file-facts"><b>{baseName(file.name)}</b></span>}
+      <span className="grow" />
+      {c?.pem && <Tool quiet icon={Copy} label="Copy as PEM" onClick={() => void navigator.clipboard?.writeText(c.pem)} />}
+    </>}>
+      {c && (
+        <div className="any-file small-sheet">
+          <div className="any-card"><div className={`any-icon cert-seal${c.ends && c.ends < new Date() ? ' ended' : ''}`}><KeyRound size={22} /></div><div><h3>{c.title}</h3><p>{c.kind}{certs!.length > 1 ? ` · ${shown + 1} of ${certs!.length} in this file` : ''}</p></div></div>
+          <dl className="small-facts">{c.rows.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{/fingerprint|Serial/.test(k) ? <code>{v}</code> : v}</dd></div>)}</dl>
+        </div>
+      )}
+    </Frame>
+  )
+}

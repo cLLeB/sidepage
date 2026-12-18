@@ -718,6 +718,7 @@ export function NumpyView({ file }: { file: File }) {
 
 // ── Pages and Keynote files: the preview they keep inside, and the pictures in them ──
 const PdfView = lazy(() => import('./PdfView'))
+const KeyFile = lazy(() => import('./ReaderViews').then(m => ({ default: m.CertificateView })))
 export function IworkView({ file }: { file: File }) {
   const [found, setFound] = useState<{ preview?: string; pdf?: File; pictures: { name: string; url: string }[] } | null>(null)
   const [state, setState] = useState('Opening…')
@@ -741,7 +742,7 @@ export function IworkView({ file }: { file: File }) {
       .catch(error => { if (!gone) setState(`This file could not be opened. ${addonProblem(error)}`) })
     return () => { gone = true; made.forEach(u => URL.revokeObjectURL(u)) }
   }, [file])
-  if (notZip) return <Fallback file={file} />
+  if (notZip) return <Suspense fallback={null}><KeyFile file={file} /></Suspense>
   if (found?.pdf) return <Suspense fallback={null}><PdfView file={found.pdf} /></Suspense>
   const app = extensionOf(file.name) === 'key' ? 'Keynote' : 'Pages'
   return (
@@ -757,5 +758,84 @@ export function IworkView({ file }: { file: File }) {
         </div>
       )}
     </Frame>
+  )
+}
+
+// ── JSON, YAML and XML as a tree (CodeView's Tree mode), as a browser's JSON viewer shows them: fold and unfold,
+// find a key or value (the branches holding it open themselves), copy the path to any part ──
+export async function treeOf(text: string, language: string): Promise<PlistValue> {
+  if (language === 'json') {
+    // Comments and trailing commas (JSON with comments, settings files) are left out first.
+    try { return JSON.parse(text) } catch { return JSON.parse(text.replace(/\/\*[\s\S]*?\*\/|(^|[^:"'\\])\/\/.*$/gm, '$1').replace(/,(\s*[}\]])/g, '$1')) }
+  }
+  if (language === 'yaml') {
+    const yaml = await addon<{ parseAllDocuments(t: string): { toJSON(): unknown }[] }>(fromNpm('yaml@2.8.1'))
+    const docs = yaml.parseAllDocuments(text).map(d => d.toJSON())
+    return (docs.length === 1 ? docs[0] : docs) as PlistValue
+  }
+  const doc = new DOMParser().parseFromString(text, 'application/xml')
+  if (doc.querySelector('parsererror')) throw new Error('This XML is not well formed.')
+  const element = (el: Element): PlistValue => {
+    const out: { [key: string]: PlistValue } = {}
+    for (const a of [...el.attributes]) out[`@${a.name}`] = a.value
+    const counts = new Map<string, number>()
+    for (const c of [...el.children]) counts.set(c.tagName, (counts.get(c.tagName) ?? 0) + 1)
+    const seen = new Map<string, number>()
+    for (const c of [...el.children]) {
+      const n = (seen.get(c.tagName) ?? 0) + 1
+      seen.set(c.tagName, n)
+      out[counts.get(c.tagName)! > 1 ? `${c.tagName}[${n}]` : c.tagName] = element(c)
+    }
+    const own = [...el.childNodes].filter(n => n.nodeType === 3 || n.nodeType === 4).map(n => n.textContent ?? '').join('').trim()
+    if (own) { if (!Object.keys(out).length) return own; out['#text'] = own }
+    return out
+  }
+  return { [doc.documentElement.tagName]: element(doc.documentElement) }
+}
+const isBranch = (v: PlistValue) => !!v && typeof v === 'object' && !(v instanceof Uint8Array) && !(v instanceof Date) && !('uid' in (v as object) && Object.keys(v as object).length === 1)
+const entriesOf = (v: PlistValue) => Array.isArray(v) ? v.map((x, i) => [String(i), x] as const) : Object.entries(v as object) as [string, PlistValue][]
+function holds(v: PlistValue, key: string, q: string, memo: Map<PlistValue, boolean>): boolean {
+  if (key.toLowerCase().includes(q)) return true
+  if (!isBranch(v)) return shownValue(v).toLowerCase().includes(q)
+  const hit = memo.get(v)
+  if (hit !== undefined) return hit
+  const found = entriesOf(v).some(([k, x]) => holds(x, k, q, memo))
+  memo.set(v, found)
+  return found
+}
+const pathPart = (parent: string, key: string, array: boolean) => array ? `${parent}[${key}]` : /^[A-Za-z_$][\w$]*$/.test(key) ? `${parent}${parent ? '.' : ''}${key}` : `${parent}[${JSON.stringify(key)}]`
+function TreeRow({ name, value, depth, path, query, memo }: { name: string; value: PlistValue; depth: number; path: string; query: string; memo: Map<PlistValue, boolean> }) {
+  const [open, setOpen] = useState(depth < 1)
+  const branch = isBranch(value)
+  const shownOpen = open || (!!query && branch && depth > 0)
+  const kids = branch && shownOpen ? entriesOf(value).filter(([k, v]) => !query || holds(v, k, query, memo)) : []
+  const kind = kindOfValue(value)
+  return (
+    <>
+      <div className="plist-row tree-row" style={{ paddingLeft: 10 + depth * 16 }}>
+        <span className="plist-key">{branch ? <button className={shownOpen ? 'open' : ''} onClick={() => setOpen(!shownOpen)} aria-label={shownOpen ? 'Fold' : 'Unfold'}><ChevronRight size={14} /></button> : <i />}{name}</span>
+        <span className="plist-kind">{kind === 'Dictionary' ? 'Object' : kind === 'Nothing' ? 'null' : kind}</span>
+        <span className={`plist-value tree-${typeof value}`}>{typeof value === 'string' && !branch ? `"${value}"` : typeof value === 'boolean' ? String(value) : value === null ? 'null' : shownValue(value)}</span>
+        {path && <button className="tree-path" title={`Copy the path: ${path}`} onClick={() => copy(path)}><Copy size={13} /></button>}
+      </div>
+      {kids.slice(0, 2000).map(([k, v]) => <TreeRow key={k} name={k} value={v} depth={depth + 1} path={pathPart(path, k, Array.isArray(value))} query={query} memo={memo} />)}
+      {kids.length > 2000 && <div className="plist-row small-note" style={{ paddingLeft: 26 + depth * 16 }}>and {kids.length - 2000} more</div>}
+    </>
+  )
+}
+export function ValueTree({ text, language }: { text: string; language: string }) {
+  const [value, setValue] = useState<{ v: PlistValue } | null>(null)
+  const [problem, setProblem] = useState('')
+  const [query, setQuery] = useState('')
+  useEffect(() => { let gone = false; treeOf(text, language).then(v => { if (!gone) setValue({ v }) }).catch(e => { if (!gone) setProblem(addonProblem(e)) }); return () => { gone = true } }, [text, language])
+  const q = query.trim().toLowerCase()
+  const memo = useMemo(() => new Map<PlistValue, boolean>(), [q, value]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (problem) return <div className="viewer-message">{`It cannot be shown as a tree: ${problem}`}</div>
+  if (!value) return <div className="viewer-message">Opening…</div>
+  return (
+    <div className="plist value-tree">
+      <div className="tree-find"><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Find a key or value" aria-label="Find a key or value" /></div>
+      <TreeRow name={language.toUpperCase()} value={value.v} depth={0} path="" query={q} memo={memo} />
+    </div>
   )
 }

@@ -23,7 +23,7 @@ const FAMILY_NAMES: [keyof typeof FAMILIES, string][] = [
   ['subtitles', 'Subtitles'], ['references', 'References'], ['kicad', 'Circuit boards'], ['gerber', 'Circuit boards'], ['locked', 'Locked files'],
   ['program', 'Programs'], ['shortcut', 'Shortcuts'], ['savedPage', 'Web pages'], ['torrent', 'Torrents'], ['plist', 'Data'], ['numpy', 'Data'], ['iwork', 'Documents'],
   ['access', 'Spreadsheets'], ['dicom', 'Pictures'], ['hdf', 'Data'], ['guitar', 'Music'], ['abc', 'Music'], ['xps', 'Documents'], ['dwg', 'Diagrams'],
-  ['bpmn', 'Diagrams'], ['pgp', 'Locked files'], ['chm', 'Documents'], ['odp', 'Slides'], ['odg', 'Diagrams'], ['code', 'Code'],
+  ['bpmn', 'Diagrams'], ['pgp', 'Locked files'], ['chm', 'Documents'], ['odp', 'Slides'], ['cert', 'Locked files'], ['odg', 'Diagrams'], ['code', 'Code'],
 ]
 const kindOf = (name: string) => {
   const ext = extensionOf(name)
