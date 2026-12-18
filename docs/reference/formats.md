@@ -12,12 +12,12 @@ Every kind of file Sidepage opens, and what you can do with each.
 | OpenDocument and RTF | `.odt`, `.ott`, `.rtf` | As Word. **Edit** opens it in the Word editor and saves it back as `.odt` or `.rtf` (page layout may be simplified on the way) |
 | XPS | `.xps`, `.oxps` | Page by page in the document's own fonts. Larger, smaller, **Fit** |
 | Saved web pages | `.mhtml`, `.mht` | The page as it was saved, with its pictures and styles from inside the file; its scripts never run. **Open the page as it is now** |
-| OpenDocument slides and drawings | `.odp`, `.otp`, `.fodp`, `.odg`, `.otg`, `.fodg` | Laid out as Impress and Draw lay them out: the master page, text styles, lists, pictures, shapes, tables. **Present** (F5), **Quote**, **Speaker notes**, search |
+| OpenDocument slides and drawings | `.odp`, `.otp`, `.fodp`, `.odg`, `.otg`, `.fodg` | Laid out as Impress and Draw lay them out: the master page, text styles, lists, pictures, shapes, tables. **Present** (F5), **Quote**, **Speaker notes**, search. **Edit**: type on the slides, and move, duplicate or delete slides; **Save** writes it back with everything else in the file kept |
 | PostScript and EPS | `.ps`, `.eps`, `.epsf`, `.epsi` | Drawn into pages on your device, then every PDF tool |
 | Illustrator | `.ai` | Every PDF tool (older ones, which are PostScript, are drawn first) |
 | Help files | `.chm` | The page beside its **Contents**, with **Search the help** through every page; links inside work |
 | Pages and Keynote | `.pages`, `.key` | The preview the file keeps inside it, and the pictures in it. A `.key` that is a key for a website's certificate opens as text |
-| Slides | `.pptx`, `.ppt`, `.pps`, and shows and templates (`.ppsx`, `.ppsm`, `.pptm`, `.potx`, `.potm`, `.pot`) | Slide by slide, with page turning |
+| Slides | `.pptx`, `.ppt`, `.pps`, and shows and templates (`.ppsx`, `.ppsm`, `.pptm`, `.potx`, `.potm`, `.pot`) | **Edit** (all but `.ppt` and `.pps`) changes it as in PowerPoint: text, shapes, pictures, tables, slides added, moved, duplicated and deleted, layouts, speaker notes; **Save** writes it back. On a phone the slides run in a strip under the slide. Slide by slide, with page turning |
 | Text and Markdown | `.txt`, `.md`, `.markdown` | Markdown is shown formatted. **Edit** changes the text; Markdown shows its preview beside it (on a phone, **Preview** in its place) |
 | Web pages | `.html`, `.htm` | Shown as the page. To read an article from the web, see [Read a web page](/reading/web-pages) |
 | Pictures | `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.svg`, `.avif` | Zoom, rotate, read the text in them, picture cards. **Adjust and save**: crop, mirror, flip, light, contrast, colour; save as PNG, JPEG or WebP; copy |

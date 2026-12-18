@@ -87,6 +87,7 @@ Every kind of file Sidepage reads, each by the project that knows it best.
 | PostScript and EPS | [Ghostscript](https://ghostscript.com) through [ghostscript-wasm](https://github.com/jspawn/ghostscript-wasm) | AGPL-3.0 |
 | Outlook mailboxes (PST, OST) | [pst-extractor](https://github.com/epfromer/pst-extractor) | MIT |
 | Editing Word documents | [docx-editor](https://github.com/eigenpal/docx-editor) | Apache-2.0 |
+| Editing PowerPoint decks | [PPTX Editor](https://github.com/eigenpal/pptx-editor) | Apache-2.0 |
 
 ### Reading aids and voices
 
@@ -267,7 +268,7 @@ Any file opens, shown the way its own app shows it:
 
 ### What you can do with each
 
-- **Word documents** edited in place as in Word: text, styles, tables, pictures, comments and tracked changes, saved back into the file; OpenDocument text and RTF edited the same way and saved in their own format. **Pictures** marked up with a pen, highlighter, arrow, box, text, or blur to hide a detail. **Archives** changed as a folder is (add, rename, delete) and saved as a zip. **Mind maps** changed and saved back as XMind, FreeMind or OPML.
+- **Word documents** edited in place as in Word: text, styles, tables, pictures, comments and tracked changes, saved back into the file; OpenDocument text and RTF edited the same way and saved in their own format. **Pictures** marked up with a pen, highlighter, arrow, box, text, or blur to hide a detail. **Archives** changed as a folder is (add, rename, delete) and saved as a zip. **Mind maps** changed and saved back as XMind, FreeMind or OPML. **PowerPoint decks** edited in place as in PowerPoint (text, shapes, pictures, tables, slides added, moved, duplicated and deleted, layouts, speaker notes); **OpenDocument slides** edited by typing on the slides and moving, duplicating and deleting them.
 
 - **Slides** presented on the whole screen (F5). **Text, Markdown, code and LaTeX** edited with find and replace,
   Markdown beside its live preview. **Jupyter notebooks** run as in Jupyter, every cell sharing one Python (Pyodide).
@@ -556,7 +557,7 @@ every sample format opens (it reads the samples from the dev server, so keep `np
 
 ## Not there yet
 
-Apple Pages and Keynote documents show the preview they keep inside, not their pages. Slide decks (PowerPoint and OpenDocument) are read and presented, not edited. PostScript text arrives as shapes, as the
+Apple Pages and Keynote documents show the preview they keep inside, not their pages. Old PowerPoint files (.ppt, .pps) are read and presented, not edited; OpenDocument slides are edited as text and slides, not shapes. PostScript text arrives as shapes, as the
 web build of Ghostscript carries no fonts. Old `.doc` and `.ppt` files open as static pages: unusual layouts, charts
 and effects may be simplified. Saving changes back into the file you opened works in the desktop app; on the web and
 on phones, changes are saved as a copy.
