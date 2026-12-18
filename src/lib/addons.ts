@@ -17,6 +17,15 @@ export function addon<T = Record<string, unknown>>(url: string): Promise<T> {
   return found
 }
 
+// Engines this device has fetched before (and so keeps): another kind of file that one of them also reads is given
+// to it rather than to a second engine that would have to be fetched as well.
+const KEPT = 'sidepage:engines-kept'
+export const engineKept = (name: string) => { try { return (JSON.parse(localStorage.getItem(KEPT) ?? '[]') as string[]).includes(name) } catch { return false } }
+export const keepEngine = (name: string) => {
+  if (engineKept(name)) return
+  try { localStorage.setItem(KEPT, JSON.stringify([...(JSON.parse(localStorage.getItem(KEPT) ?? '[]') as string[]), name])) } catch { /* not remembered */ }
+}
+
 // A classic script (one that defines its own globals or custom elements), added to the page once.
 const scripts = new Map<string, Promise<void>>()
 export function addonScript(url: string, module = false): Promise<void> {

@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import { AArrowDown, AArrowUp, ArrowLeft, FilePlus, Pencil, Save, Trash2, Bookmark, ArrowRight, Code2, Dices, Download, Forward, Reply, ReplyAll, RotateCw, Copy, Eye, File as FileIcon, FileArchive, FileText, Folder, FolderOpen, Hash, House, Image as ImageIcon, Layers, ListTree, Lock, Mail, Paperclip, Search, SquareArrowOutUpRight, StickyNote, Type } from 'lucide-react'
 import { Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen, useSurface } from './Aside'
-import { addon, addonProblem, fromNpm } from '../lib/addons'
+import { addon, addonProblem, engineKept, fromNpm, keepEngine } from '../lib/addons'
 import { SqlPane } from './SqlPane'
 import { baseName, extensionOf, openOutside, saveFileAs, sendClip, sendQuote, tellPlace } from '../lib/platform'
 import { openLink, isWebLink } from '../lib/links'
@@ -688,6 +688,7 @@ async function viaMagick(bytes: Uint8Array, format: string): Promise<{ blob: Blo
   magick ??= (async () => {
     const m = await addon<Magick>(fromNpm(MAGICK_WASM))
     await m.initializeImageMagick(new URL(fromNpm(MAGICK_WASM, 'dist/x86/magick.wasm')))
+    keepEngine('imagemagick')
     return m
   })()
   magick.catch(() => { magick = null })
@@ -777,6 +778,20 @@ export async function decodePicture(file: File): Promise<Decoded> {
     if (!best) throw new Error('This icon keeps its pictures in an older form not shown here.')
     return { blob: new Blob([best.slice() as BlobPart], { type: 'image/png' }), facts: [] }
   }
+  // Each picture is read by the cheapest reader there is. First the device's own: Safari (Sidepage on Mac, iPhone and
+  // iPad) reads HEIC, TIFF and JPEG XL itself, so nothing is fetched there.
+  if (['heic', 'heif', 'tif', 'tiff', 'jxl'].includes(ext)) {
+    const own = await createImageBitmap(file).catch(() => null)
+    if (own) { const facts: [string, string][] = [['Size', `${own.width} × ${own.height}`]]; own.close(); return { blob: file, facts } }
+  }
+  // Then an engine this device already has: ImageMagick, once fetched for a rarer kind, reads these too, so no second
+  // engine is fetched (and none more is held in memory).
+  const SHARED: Record<string, string> = { heic: 'HEIC', heif: 'HEIC', tif: 'TIFF', tiff: 'TIFF', jxl: 'JXL', tga: 'TGA' }
+  if (SHARED[ext] && engineKept('imagemagick')) {
+    const found = await viaMagick(bytes, SHARED[ext]).catch(() => null)
+    if (found) return { blob: found.blob, facts: [['Size', `${found.width} × ${found.height}`]] }
+  }
+  // Otherwise the small engine made for the kind (a few kilobytes for TIFF and Targa, half a megabyte for HEIC).
   if (ext === 'heic' || ext === 'heif') {
     const m = await addon<Anything>('https://cdn.jsdelivr.net/npm/libheif-js@1.23.7/libheif-wasm/libheif-bundle.mjs')
     let lib = m.default ?? m
