@@ -2724,3 +2724,7 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .markup-sheet canvas { touch-action: none; cursor: crosshair; }
 .markup-sheet canvas.tool-text { cursor: text; }
 .markup-text { position: absolute; min-width: 160px; min-height: 2.2em; font: 600 18px system-ui, sans-serif; background: rgba(255,255,255,.85); border: 1px dashed var(--accent); border-radius: 6px; padding: 4px 6px; resize: both; }
+
+.archive-rename { display: flex; gap: 6px; margin-top: 8px; }
+.archive-rename input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 13.5px; }
+.archive-rename button { padding: 7px 14px; border-radius: 999px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; cursor: pointer; }

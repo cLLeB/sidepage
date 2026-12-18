@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { AArrowDown, AArrowUp, ArrowLeft, Bookmark, ArrowRight, Code2, Dices, Download, Forward, Reply, ReplyAll, RotateCw, Copy, Eye, File as FileIcon, FileArchive, FileText, Folder, FolderOpen, Hash, House, Image as ImageIcon, Layers, ListTree, Lock, Mail, Paperclip, Search, SquareArrowOutUpRight, StickyNote, Type } from 'lucide-react'
+import { AArrowDown, AArrowUp, ArrowLeft, FilePlus, Pencil, Save, Trash2, Bookmark, ArrowRight, Code2, Dices, Download, Forward, Reply, ReplyAll, RotateCw, Copy, Eye, File as FileIcon, FileArchive, FileText, Folder, FolderOpen, Hash, House, Image as ImageIcon, Layers, ListTree, Lock, Mail, Paperclip, Search, SquareArrowOutUpRight, StickyNote, Type } from 'lucide-react'
 import { Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen, useSurface } from './Aside'
 import { addon, addonProblem, fromNpm } from '../lib/addons'
@@ -339,6 +339,40 @@ export function ArchiveView({ file }: { file: File }) {
   const total = items.reduce((sum, item) => sum + item.size, 0)
   const take = async (item: Packed, then: (inner: File) => void) => { setState(`Taking out ${item.name}…`); try { then(await item.extract()); setState('') } catch (error) { setState(addonProblem(error)) } }
   const crumbs = folder ? folder.replace(/\/$/, '').split('/') : []
+  // Changed as a file manager changes a folder: files added to the folder open, renamed, deleted; then saved as a zip
+  // (back into the file itself when it is a zip on the computer; any other kind of archive becomes a new zip).
+  const [changed, setChanged] = useState(false)
+  const [renaming, setRenaming] = useState('')
+  const adder = useRef<HTMLInputElement>(null)
+  const addFiles = (list: FileList | null) => {
+    if (!list?.length) return
+    const added: Packed[] = [...list].map(f => ({ path: folder, name: f.name, size: f.size, modified: f.lastModified, extract: async () => f }))
+    const names = new Set(added.map(a => a.path + a.name))
+    setItems([...items.filter(i => !names.has(i.path + i.name)), ...added])
+    setChanged(true)
+  }
+  const remove = (item: Packed) => { setItems(items.filter(i => i !== item)); setChosen(null); setChanged(true) }
+  const rename = (item: Packed, name: string) => {
+    const clean = name.trim().replace(/[\\/]/g, '')
+    setRenaming('')
+    if (!clean || clean === item.name) return
+    const next = { ...item, name: clean }
+    setItems(items.map(i => i === item ? next : i).filter(i => i === next || i.path + i.name !== item.path + clean))
+    setChosen(next); setChanged(true)
+  }
+  const saveZip = async () => {
+    const { default: JSZip } = await import('jszip')
+    const zip = new JSZip()
+    for (const [i, item] of items.entries()) {
+      setState(`Packing ${i + 1} of ${items.length}…`)
+      zip.file(item.path + item.name, await item.extract(), item.modified ? { date: new Date(item.modified) } : undefined)
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    const { saveBack } = await import('../lib/disk')
+    const isZip = extensionOf(file.name) === 'zip'
+    if (!(isZip && await saveBack(file.name, bytes).catch(() => false))) await saveFileAs(isZip ? file.name : `${baseName(file.name)}.zip`, bytes)
+    setChanged(false); setState('')
+  }
   // Everything taken out at once, as one zip any computer or phone opens (a 7z or RAR becomes a zip on the way).
   const extractAll = async () => {
     const { default: JSZip } = await import('jszip')
@@ -378,6 +412,9 @@ export function ArchiveView({ file }: { file: File }) {
     <Frame state={locked || items.length ? '' : state} bar={<>
       <span className="file-facts"><FileArchive size={15} /><b>{baseName(file.name)}</b>{items.length > 0 && <span>{items.length.toLocaleString()} files · {sizeOf(total)} unpacked</span>}</span>
       <span className="grow" />
+      {changed && <Tool icon={Save} label="Save" hint={extensionOf(file.name) === 'zip' ? 'Save the changes into this zip' : 'Save it, with the changes, as a new .zip'} onClick={() => void saveZip()} />}
+      {(items.length > 0 || changed) && <Tool quiet icon={FilePlus} label="Add files" hint="Add files to the folder open here" onClick={() => adder.current?.click()} />}
+      <input ref={adder} type="file" multiple hidden onChange={e => { addFiles(e.target.files); e.target.value = '' }} />
       {items.length > 0 && <Tool quiet icon={Download} label="Extract all" hint="Take every file out, as one .zip" onClick={() => void extractAll()} />}
       {items.length > 0 && <Tool quiet icon={ListTree} label="Details" on={open} onClick={() => setOpen(!open)} />}
     </>}>
@@ -418,7 +455,13 @@ export function ArchiveView({ file }: { file: File }) {
             <div className="facts-actions">
               <button className="primary" onClick={() => void take(chosen, openInSidepage)}><SquareArrowOutUpRight size={15} /> Open in Sidepage</button>
               <button onClick={() => void take(chosen, inner => void saveCopy(inner))}><Download size={15} /> Save a copy</button>
+              <button onClick={() => setRenaming(chosen.name)}><Pencil size={15} /> Rename</button>
+              <button onClick={() => remove(chosen)}><Trash2 size={15} /> Delete</button>
             </div>
+            {renaming && <form className="archive-rename" onSubmit={e => { e.preventDefault(); rename(chosen, renaming) }}>
+              <input autoFocus value={renaming} onChange={e => setRenaming(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setRenaming('') }} aria-label="New name" />
+              <button type="submit" className="primary">Rename</button>
+            </form>}
           </div> : <p className="aside-note">Pick a file to see it here. Double-click it, or open it from here, to read it in Sidepage.</p>}
         </Aside>
       </WithAside>}
