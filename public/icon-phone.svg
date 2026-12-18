@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The phone's icon: the same two pages, smaller, inside the part of the icon a phone always shows (its own tile
+       is white, behind them). -->
+  <g transform="translate(112.6 112.6) scale(0.56)">
+    <rect x="44" y="72" width="204" height="368" rx="22" fill="#ffffff" stroke="#d3d6dc" stroke-width="8"/>
+    <rect x="264" y="72" width="204" height="368" rx="22" fill="#fff6d6" stroke="#e6d9ac" stroke-width="8"/>
+    <g fill="#b9bdc7"><rect x="80" y="132" width="132" height="18" rx="9"/><rect x="80" y="184" width="132" height="18" rx="9"/><rect x="80" y="236" width="132" height="18" rx="9"/><rect x="80" y="288" width="132" height="18" rx="9"/><rect x="80" y="340" width="84" height="18" rx="9"/></g>
+    <path d="M298 330c28-74 48-104 66-104s10 68 28 68 26-66 38-122" fill="none" stroke="#2e3035" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

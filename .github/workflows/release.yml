@@ -111,7 +111,8 @@ jobs:
       - run: npm ci
       # The Android project is generated fresh each time; nothing of it is kept in the repository.
       - run: npx tauri android init
-      - run: npx tauri icon public/favicon.svg
+      # A phone shows only the middle of an icon, on a tile of its own: its icon has the pages smaller, centred.
+      - run: npx tauri icon public/icon-phone.svg
       # Sidepage's own Android screen: keeps the app clear of the status bar, navigation bar and keyboard.
       - run: cp src-tauri/android/MainActivity.kt "$(find src-tauri/gen/android -name MainActivity.kt | head -1)"
       # A test build can be inspected from a computer; a release never can.
