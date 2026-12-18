@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
-import { Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download, Crop } from 'lucide-react'
+import { Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download, Crop, PenTool } from 'lucide-react'
 import { PictureCardMaker, addPictureCards } from '../notes/PictureCards'
 import { readText } from '../lib/ocr'
 import { Menu, Tool } from '../ui'
@@ -8,7 +8,15 @@ import { baseName, saveFileAs, sendClip, sendQuote } from '../lib/platform'
 
 // A single picture (JPG, PNG, GIF, WebP, …), shown to fit the panel. Tap it to see it at full size and scroll.
 // extra: a tool a viewer that shows its pictures here adds to the bar (developing a camera RAW file, say).
+const PictureMarkup = lazy(() => import('./PictureMarkup'))
 export default function ImageView({ file, extra }: { file: File; extra?: React.ReactNode }) {
+  // A picture marked up becomes the picture shown: crop, adjust and save then work on it, marks and all.
+  const [edited, setEdited] = useState<File | null>(null)
+  useEffect(() => setEdited(null), [file])
+  return <PicturePane key={edited ? edited.lastModified : 'first'} file={edited ?? file} extra={extra} onEdited={setEdited} />
+}
+function PicturePane({ file, extra, onEdited }: { file: File; extra?: React.ReactNode; onEdited(next: File): void }) {
+  const [marking, setMarking] = useState<HTMLCanvasElement | null>(null)
   const [url, setUrl] = useState('')
   const zoomBody = useRef<HTMLDivElement>(null)
   usePinchZoom(zoomBody, url)
@@ -121,12 +129,14 @@ export default function ImageView({ file, extra }: { file: File; extra?: React.R
   }
   const changed = !!filter || flip.x || flip.y || turn !== 0 || !!crop
 
+  if (marking) return <Suspense fallback={null}><PictureMarkup picture={marking} onDone={blob => { setMarking(null); if (blob) onEdited(new File([blob], file.name, { type: 'image/png', lastModified: Date.now() })) }} /></Suspense>
   return (
     <div className="viewer">
       <div className="viewer-bar">
         <Tool icon={full ? ZoomOut : ZoomIn} label={full ? 'Fit to the panel' : 'Full size'} onClick={() => setFull(!full)} />
         <Tool icon={RotateCw} label="Turn" hint="Turn the picture a quarter" onClick={() => setTurn((turn + 90) % 360)} />
         {extra}
+        <Tool icon={PenTool} label="Mark up" hint="Draw, highlight, point, box, write on it, or blur a part" onClick={() => void drawn().then(setMarking)} />
         <Menu icon={SlidersHorizontal} label="Adjust and save" hint="Mirror, flip, light, contrast and colour; save as PNG, JPEG or WebP; copy" on={changed}>
           <div className="picture-menu">
             <button onClick={() => { setTurn(0); setFlip({ x: false, y: false }); setCropping(crop ?? { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }); setCrop(null) }}><Crop size={16} />Crop</button>
