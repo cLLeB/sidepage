@@ -2743,3 +2743,7 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .odp-slide-tools span { margin-right: 6px; font-variant-numeric: tabular-nums; }
 .odp-slide-tools button { display: grid; place-items: center; width: 30px; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; }
 .odp-slide-tools button:disabled { opacity: .4; cursor: default; }
+/* In a narrow panel the slide comes first and the strip of slides runs under it. */
+.slide-editor.narrow .pptx-default__workspace { flex-direction: column-reverse; }
+.slide-editor.narrow .pptx-rail { flex: none; width: 100% !important; height: auto; max-height: 128px; }
+.slide-editor.narrow .pptx-default__main { flex: 1; min-height: 0; width: 100%; }

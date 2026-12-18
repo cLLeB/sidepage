@@ -16,6 +16,11 @@ export default function SlideEditor({ file, onDone }: { file: File; onDone(edite
   const kept = useRef<File | null>(null)
   const ready = useRef(false)
   const theme = useTheme()
+  // On a phone, or in a narrow panel: the slides as a strip under the slide, as phone slide apps show them, and the
+  // speaker notes folded until asked for, so the slide itself has the room.
+  const box = useRef<HTMLDivElement>(null)
+  const [narrow, setNarrow] = useState<boolean | null>(null)
+  useEffect(() => { setNarrow((box.current?.clientWidth ?? innerWidth) < 700) }, [])
   useEffect(() => { void file.arrayBuffer().then(b => setBytes(new Uint8Array(b))) }, [file])
   // Saved back into the file it was opened from, on a computer; elsewhere (or for a file from an archive) as a copy.
   const save = async (): Promise<File | null> => {
@@ -37,7 +42,7 @@ export default function SlideEditor({ file, onDone }: { file: File; onDone(edite
     onDone(kept.current)
   }
   return (
-    <div className="viewer slide-editor" onKeyDownCapture={e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); void save() } }}>
+    <div ref={box} className={`viewer slide-editor${narrow ? ' narrow' : ''}`} onKeyDownCapture={e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); void save() } }}>
       <div className="slide-editor-bar">
         <span className="grow" />
         {state && <span className="word-state">{state}</span>}
@@ -46,8 +51,10 @@ export default function SlideEditor({ file, onDone }: { file: File; onDone(edite
           <button className="primary" onClick={() => void done()}><Check size={15} /> Done</button>
         </span>
       </div>
-      {bytes && (
+      {bytes && narrow !== null && (
         <PptxEditor
+          slideRail={narrow ? { orientation: 'horizontal' } : true}
+          notesPane={narrow ? { defaultOpen: false } : true}
           ref={editor}
           document={bytes}
           mode="edit"
