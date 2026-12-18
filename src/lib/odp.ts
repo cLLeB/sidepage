@@ -3,7 +3,12 @@
 // and its background), as HTML at the page's own size, to be scaled to fit.
 
 export type OdpSlide = { html: string; text: string; notes: string; name: string }
-export type OdpDeck = { width: number; height: number; slides: OdpSlide[]; close(): void }
+export type OdpDeck = {
+  width: number; height: number; slides: OdpSlide[]; close(): void
+  // The file written again: paragraphs given new text (by their number on the page), and the slides in a new order
+  // (each a slide's first number; one given twice is duplicated, one left out is deleted). Everything else is kept.
+  save(edits: Map<number, string>, order: number[]): Promise<Uint8Array>
+}
 
 const NS = {
   draw: 'urn:oasis:names:tc:opendocument:xmlns:drawing:1.0', svg: 'urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0',
@@ -28,6 +33,7 @@ export async function openOdp(file: File): Promise<OdpDeck> {
   const parse = (t: string) => new DOMParser().parseFromString(t, 'application/xml')
   let content: Document, styles: Document | null = null
   const urls: string[] = []
+  const zipped = bytes[0] === 0x50 && bytes[1] === 0x4b
   let picture: (href: string) => Promise<string> = async () => ''
   if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
     const { default: JSZip } = await import('jszip')
@@ -135,11 +141,15 @@ export async function openOdp(file: File): Promise<OdpDeck> {
       default: return inline(e)
     }
   }).join('')
+  // Each paragraph of a slide (not of its master) is numbered, so a change typed on the page goes back to it.
+  const paras: Element[] = []
+  let numbering = false
   const block = (el: Element, outline: string | null, level: number): string => [...el.children].map(c => {
     if (c.localName === 'p' || c.localName === 'h') {
       const body = inline(c)
       words.push('\n')
-      return `<p style="${paraCss(props('paragraph', at(c, 'text', 'style-name')))}">${body || '&nbsp;'}</p>`
+      const id = numbering ? paras.push(c) - 1 : -1
+      return `<p${id >= 0 ? ` data-odp-p="${id}"` : ''} style="${paraCss(props('paragraph', at(c, 'text', 'style-name')))}">${body || '&nbsp;'}</p>`
     }
     if (c.localName === 'list') {
       const items = [...c.children].filter(i => i.localName === 'list-item' || i.localName === 'list-header')
@@ -240,11 +250,46 @@ export async function openOdp(file: File): Promise<OdpDeck> {
     const masterShapes = master ? (await Promise.all([...master.children].filter(c => c.namespaceURI === NS.draw).map(c => shape(c, true)))).join('') : ''
     words.length = 0
     const background = await backgroundOf(at(page, 'draw', 'style-name')) || (master ? await backgroundOf(at(master, 'draw', 'style-name')) : '') || '#fff'
+    numbering = true
     const body = (await Promise.all([...page.children].filter(c => c.namespaceURI === NS.draw).map(c => shape(c, false)))).join('')
+    numbering = false
     const text = words.join('').replace(/[ \t]+/g, ' ').trim()
     const notesEl = [...page.children].find(c => c.localName === 'notes')
     const notes = notesEl ? [...notesEl.getElementsByTagNameNS(NS.text, 'p')].map(p => p.textContent ?? '').join('\n').trim() : ''
     slides.push({ name: at(page, 'draw', 'name') ?? '', text, notes, html: `<div class="odp-slide" style="position:relative;overflow:hidden;width:${width}px;height:${height}px;background:${background};color:#000;font-family:'Liberation Sans',Arial,sans-serif;font-size:18pt;line-height:1.2">${masterShapes}${body}</div>` })
   }
-  return { width, height, slides, close: () => urls.forEach(u => URL.revokeObjectURL(u)) }
+  // A paragraph given new text: its one run of text keeps its style; a paragraph of several styled runs becomes one.
+  const setText = (para: Element, text: string) => {
+    const spans = [...para.getElementsByTagNameNS(NS.text, 'span')]
+    const target = spans.length === 1 && (spans[0].textContent ?? '') === (para.textContent ?? '') ? spans[0] : para
+    while (target.firstChild) target.removeChild(target.firstChild)
+    text.replace(/\n$/, '').split('\n').forEach((line, i) => {
+      if (i) target.appendChild(content.createElementNS(NS.text, 'text:line-break'))
+      target.appendChild(content.createTextNode(line))
+    })
+  }
+  const save = async (edits: Map<number, string>, order: number[]) => {
+    edits.forEach((text, id) => { if (paras[id]) setText(paras[id], text) })
+    const after = pages[pages.length - 1]?.nextSibling ?? null
+    const parent = pages[0]?.parentNode
+    const used = new Set<number>()
+    const arranged = order.map(i => {
+      if (!used.has(i)) { used.add(i); return pages[i] }
+      const copy = pages[i].cloneNode(true) as Element
+      copy.setAttributeNS(NS.draw, 'draw:name', `${at(pages[i], 'draw', 'name') ?? 'Slide'} (copy ${Math.random().toString(36).slice(2, 6)})`)
+      return copy
+    })
+    pages.forEach(p => p.parentNode?.removeChild(p))
+    arranged.forEach(p => parent?.insertBefore(p, after))
+    const xml = new XMLSerializer().serializeToString(content)
+    if (!zipped) return new TextEncoder().encode(xml)
+    const { default: JSZip } = await import('jszip')
+    const zip = await JSZip.loadAsync(bytes)
+    zip.file('content.xml', xml)
+    // OpenDocument asks for its "mimetype" entry first and not squeezed; it keeps its place in the zip.
+    const mime = await zip.file('mimetype')?.async('string')
+    if (mime) zip.file('mimetype', mime, { compression: 'STORE' })
+    return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: mime })
+  }
+  return { width, height, slides, save, close: () => urls.forEach(u => URL.revokeObjectURL(u)) }
 }
