@@ -410,7 +410,7 @@ export function ArchiveView({ file }: { file: File }) {
   )
   return (
     <Frame state={locked || items.length ? '' : state} bar={<>
-      <span className="file-facts"><FileArchive size={15} /><b>{baseName(file.name)}</b>{items.length > 0 && <span>{items.length.toLocaleString()} files · {sizeOf(total)} unpacked</span>}</span>
+      <span className="file-facts"><FileArchive size={15} /><b>{baseName(file.name)}</b>{items.length > 0 && <span>{items.length.toLocaleString()} {items.length === 1 ? 'file' : 'files'} · {sizeOf(total)} unpacked</span>}</span>
       <span className="grow" />
       {changed && <Tool icon={Save} label="Save" hint={extensionOf(file.name) === 'zip' ? 'Save the changes into this zip' : 'Save it, with the changes, as a new .zip'} onClick={() => void saveZip()} />}
       {(items.length > 0 || changed) && <Tool quiet icon={FilePlus} label="Add files" hint="Add files to the folder open here" onClick={() => adder.current?.click()} />}
@@ -437,7 +437,7 @@ export function ArchiveView({ file }: { file: File }) {
             {found ? found.map(row) : <>
               {folder && <li><button onClick={() => setFolder(folder.replace(/[^/]+\/$/, ''))}><FolderOpen size={16} /><span className="row-main">..</span></button></li>}
               {folders.map(name => <li key={name}><button onClick={() => setFolder(folder + name + '/')}><Folder size={16} /><span className="row-main">{name}</span>
-                <small>{items.filter(item => item.path.startsWith(folder + name + '/')).length} files</small></button></li>)}
+                <small>{(count => `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`)(items.filter(item => item.path.startsWith(folder + name + '/')).length)}</small></button></li>)}
               {files.map(row)}
             </>}
           </ul>
@@ -595,7 +595,7 @@ export function EmailView({ file }: { file: File }) {
     </>}>
       {box.length ? <WithAside>
         <div className="aside-main">{message}</div>
-        <Aside id="mbox" title="Messages" open={open} onClose={() => setOpen(false)}>
+        <Aside id="mbox" start title="Messages" open={open} onClose={() => setOpen(false)}>
           <ul className="aside-list mail-list">{box.map((m, i) => <li key={i}><button className={i === shown ? 'on' : ''} onClick={() => setShown(i)}>
             <span className="row-main"><b>{m.from}</b><span>{m.subject}</span></span><small>{m.date.replace(/\s\d\d:\d\d.*$/, '').replace(/^\w+,\s*/, '')}</small></button></li>)}</ul>
         </Aside>

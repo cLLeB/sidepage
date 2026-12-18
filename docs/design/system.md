@@ -95,3 +95,23 @@ system asks for reduced motion. No blur over content that scrolls.
 
 Only one menu is open at a time. A tap outside, Escape, or opening another closes it. Picking an action closes it;
 a setting changed inside it keeps it open.
+
+## Viewers
+
+Rules every file viewer follows, learnt from going through each kind against the app that does it best.
+
+- **What a file lies on.** Pages (a PDF, a Word page, a slide, a scan, a photo) lie on the grey desk, as a document
+  app lays its pages. Everything else (a list, a table, a player, a map, a canvas, cards) lies on white.
+- **Reading text.** Plain text and Markdown read on white in a column of about 72 characters, as GitHub, Obsidian and
+  iA Writer set them.
+- **The bar.** Every file has one bar above it, never floating over the file (a pill that steps aside while reading
+  is a choice in Go to anything). A bar is one row: names give way first, then it scrolls with a fading edge.
+- **Canvases** (maps, diagrams, drawings, mind maps, CAD): open fitted and centred, and stay fitted while their panel
+  settles or is resized, until the reader moves them. Their zoom sits in a corner, as Figma, Miro and maps keep it.
+- **Lists that choose what is shown** sit where the kind's own app keeps them: a mailbox's messages and a database's
+  tables on the left; a preview or details on the right.
+- **Spreadsheets** look like a spreadsheet program: letters and numbers round a full grid, a formula bar with the
+  chosen cell, the sheets as tabs at the foot.
+- **Sound** plays like a music app: its art (or art made from its name), a scrubber with the time gone and left, one
+  large play button between the skips. Video keeps the system's own player.
+- **On a phone**, a book's actions on its cover wait behind one button.

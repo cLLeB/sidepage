@@ -34,6 +34,8 @@ const kindOf = (name: string) => {
 // Only what is read or played through has a place to come back to: a picture or an archive has no "% read".
 const GOES_ON = ['PDFs', 'Books', 'Comics', 'Documents', 'Slides', 'Recordings', 'Videos', 'Libraries', 'Notebooks', 'Code']
 const goesOn = (name: string) => GOES_ON.includes(kindOf(name))
+// Sound and video are played through, not read.
+const doneWord = (name: string) => ['Recordings', 'Videos'].includes(kindOf(name)) ? 'played' : 'read'
 
 // A book with no cover of its own gets a cloth binding in a colour that is always the same for that title.
 const BINDINGS = ['#3d5a80', '#7a4b3a', '#4a6b52', '#8a6d2f', '#5b5f6b', '#2f6b73', '#8a4a55']
@@ -108,6 +110,8 @@ export default function Home({ books, covers, favourites, goal, onOpen, onBrowse
   // Shelves of your own ("Semester 1 — Biology"): a book can stand on several.
   const [mine, setMine] = usePref<Record<string, string[]>>('collections', {})
   const [placing, setPlacing] = useState<string | null>(null)
+  // On a touch screen a book's own actions wait behind one button on its cover, as Apple Books and Play Books keep them.
+  const [acting, setActing] = useState<string | null>(null)
   const [newShelf, setNewShelf] = useState('')
   const [renaming, setRenaming] = useState<string | null>(null)
   const [sure, setSure] = useState(false)
@@ -177,7 +181,7 @@ export default function Home({ books, covers, favourites, goal, onOpen, onBrowse
               <span className="hero-text">
                 <span className="eyebrow">Continue reading</span>
                 <span className="hero-title">{baseName(last.name)}</span>
-                <span className="hero-meta">{kindOf(last.name).replace(/s$/, '')}{goesOn(last.name) ? ` · ${Math.round(progressOf(last.name) * 100)}% read${timeLeft(last.name) ? ` · about ${asTime(timeLeft(last.name))} left` : ''}` : ''}</span>
+                <span className="hero-meta">{kindOf(last.name).replace(/s$/, '')}{goesOn(last.name) ? ` · ${Math.round(progressOf(last.name) * 100)}% ${doneWord(last.name)}${timeLeft(last.name) ? ` · about ${asTime(timeLeft(last.name))} left` : ''}` : ''}</span>
                 {goesOn(last.name) && <span className="meter"><i style={{ width: `${Math.round(progressOf(last.name) * 100)}%` }} /></span>}
                 <span className="hero-go"><BookOpenText size={17} aria-hidden /> {goesOn(last.name) ? 'Pick up where you left off' : 'Open it again'}</span>
                 {goesOn(last.name) && !planned[last.name] && <span className="hero-plan" role="button" tabIndex={0} onClick={e => { e.stopPropagation(); pickDate(last.name) }}><CalendarClock size={14} aria-hidden /> Set a day to finish it by</span>}
@@ -301,11 +305,12 @@ export default function Home({ books, covers, favourites, goal, onOpen, onBrowse
           )}
           <ul className="bookcase">
             {shown.map(book => (
-              <li key={book.name}>
+              <li key={book.name} className={acting === book.name ? 'acting' : undefined}>
+                <button className="book-more" aria-label="This book's actions" aria-expanded={acting === book.name} onClick={() => setActing(acting === book.name ? null : book.name)}><Ellipsis size={16} aria-hidden /></button>
                 <button className="book" onClick={() => onOpen(book.name)}>
                   <Cover name={book.name} cover={covers[book.name]} />
                   <span className="book-name">{baseName(book.name)}</span>
-                  <span className="book-meta">{goesOn(book.name) ? `${Math.round(progressOf(book.name) * 100)}% read` : kindOf(book.name).replace(/s$/, '')}{spentOn(book.name) >= 1 ? ` · ${asTime(Math.round(spentOn(book.name)))}` : ''}</span>
+                  <span className="book-meta">{goesOn(book.name) ? `${Math.round(progressOf(book.name) * 100)}% ${doneWord(book.name)}` : kindOf(book.name).replace(/s$/, '')}{spentOn(book.name) >= 1 ? ` · ${asTime(Math.round(spentOn(book.name)))}` : ''}</span>
                   {goesOn(book.name) && <span className="meter"><i style={{ width: `${Math.round(progressOf(book.name) * 100)}%` }} /></span>}
                 </button>
                 <button

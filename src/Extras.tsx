@@ -441,7 +441,7 @@ export function Translator() {
 // ── The sitting just ended, told in a few figures ──
 export function SittingCard({ sitting, onClose }: { sitting: import('./lib/session').Sitting; onClose(): void }) {
   useEffect(() => {
-    const timer = setTimeout(onClose, 14_000)
+    const timer = setTimeout(onClose, 8_000)
     return () => clearTimeout(timer)
   }, [onClose])
   const moved = Math.round((sitting.to - sitting.from) * 100)

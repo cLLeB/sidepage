@@ -19,8 +19,9 @@
   --text-3: #8f9098;
   --accent: #2c2d32;
   --on-accent: #ffffff;
-  --accent-soft: rgb(44 45 50 / 0.07);
-  --accent-ring: rgb(44 45 50 / 0.28);
+  /* Mixed from the accent, so a chosen accent (Settings) carries into selections and rings. */
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, transparent);
+  --accent-ring: color-mix(in srgb, var(--accent) 30%, transparent);
   --focus: #3b6fe0;
   --fill-hover: rgb(20 20 28 / 0.045);
   --fill-press: rgb(20 20 28 / 0.08);
@@ -82,8 +83,6 @@
   --text-3: #9a8c79;
   --accent: #574a38;
   --on-accent: #fbf7ef;
-  --accent-soft: rgb(87 74 56 / 0.09);
-  --accent-ring: rgb(87 74 56 / 0.3);
   --focus: #9a6a2a;
   --fill-hover: rgb(70 50 20 / 0.05);
   --fill-press: rgb(70 50 20 / 0.09);
@@ -102,8 +101,6 @@
   --text-3: #6f7079;
   --accent: #e8e8ec;
   --on-accent: #151517;
-  --accent-soft: rgb(255 255 255 / 0.08);
-  --accent-ring: rgb(255 255 255 / 0.3);
   --focus: #7aa2ff;
   --fill-hover: rgb(255 255 255 / 0.055);
   --fill-press: rgb(255 255 255 / 0.09);
@@ -183,17 +180,16 @@ select { min-height: var(--control); padding: 0 28px 0 10px; background-color: v
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238f9098' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 10px center; }
 select:hover:not(:disabled) { background-color: var(--sunken); box-shadow: inset 0 0 0 1px var(--line-strong); }
-input:is([type='text'], [type='search'], [type='url'], [type='email'], [type='password'], [type='number'], [type='date'], [type='time'], :not([type])),
-textarea {
+/* Zero specificity (:where), so a library's own fields (Excalidraw, tldraw, the office editors) and any field with a
+   class of its own keep their look. */
+:where(input:is([type='text'], [type='search'], [type='url'], [type='email'], [type='password'], [type='number'], [type='date'], [type='time'], :not([type])), textarea) {
   font: inherit; color: var(--text); background: var(--sunken); border: 0; border-radius: var(--r-sm);
   box-shadow: inset 0 0 0 1px var(--line); padding: 0 10px; min-height: var(--control);
   transition: box-shadow var(--t-fast), background-color var(--t-fast);
 }
-textarea { padding: 8px 10px; line-height: 1.5; }
-input:is([type='text'], [type='search'], [type='url'], [type='email'], [type='password'], [type='number'], [type='date'], [type='time'], :not([type])):hover,
-textarea:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
-input:is([type='text'], [type='search'], [type='url'], [type='email'], [type='password'], [type='number'], [type='date'], [type='time'], :not([type])):focus,
-textarea:focus { outline: 0; background: var(--surface); box-shadow: inset 0 0 0 1px var(--focus), 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent); }
+:where(textarea) { padding: 8px 10px; line-height: 1.5; }
+:where(input:is([type='text'], [type='search'], [type='url'], [type='email'], [type='password'], [type='number'], [type='date'], [type='time'], :not([type])), textarea):hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+:where(input:is([type='text'], [type='search'], [type='url'], [type='email'], [type='password'], [type='number'], [type='date'], [type='time'], :not([type])), textarea):focus { outline: 0; background: var(--surface); box-shadow: inset 0 0 0 1px var(--focus), 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent); }
 ::placeholder { color: var(--text-3); opacity: 1; }
 /* Fields that live inside a larger field (search rows, the command field) stay bare. */
 :is(.palette-field, .drawer-find, .search-box, .ProseMirror, .milkdown, .cm-editor, .shelf-search-wrap) input,
@@ -451,4 +447,123 @@ html[data-form='phone'] .pdf-lock-card { bottom: 16px; }
   .home.calm .shelf-head .shelf-search { grid-column: 1 / -1; grid-row: 2; width: 100%; }
   .home.calm .shelf-head .shelf-order { grid-column: 2; grid-row: 1; min-height: 32px; font-size: 13px; }
   .home.calm .hero-go { min-height: 36px; }
+}
+
+/* ── Spreadsheets, as a spreadsheet program shows them (AddonViews.tsx SheetView) ─────────────────────── */
+:root { --grid-line: #e2e3e6; --grid-head: #f6f6f7; }
+:root[data-theme='dark'] { --grid-line: rgb(255 255 255 / 0.08); --grid-head: #1d1d21; }
+:root[data-theme='sepia'] { --grid-line: #e2d7c3; --grid-head: #f1e9da; }
+.sheet-formula { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 0; height: 30px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 13px; }
+.sheet-formula b { flex: none; width: 72px; height: 100%; display: grid; place-items: center; border-right: 1px solid var(--line); color: var(--text-2); font-weight: 500; font-variant-numeric: tabular-nums; }
+.sheet-formula span { flex: 1; min-width: 0; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 12.5px; }
+.sheet-host { padding: 0; background: var(--surface); }
+.sheet-host table { border-collapse: separate; border-spacing: 0; font-family: Calibri, Carlito, var(--font); font-size: 13.5px; color: var(--text); }
+.sheet-host td, .sheet-host th { height: 22px; padding: 0 6px; border: 0; border-right: 1px solid var(--grid-line); border-bottom: 1px solid var(--grid-line); white-space: nowrap; max-width: 28em; overflow: hidden; text-overflow: ellipsis; }
+.sheet-host td { min-width: 76px; }
+.sheet-host tr:first-child td { font-weight: inherit; background: transparent; position: static; }
+.sheet-host .grid-letters th { position: sticky; top: 30px; z-index: 2; height: 22px; background: var(--grid-head); color: var(--text-2); font: 500 11.5px var(--font); text-align: center; }
+.sheet-host th.grid-number { position: sticky; left: 0; z-index: 1; min-width: 44px; background: var(--grid-head); color: var(--text-2); font: 500 11.5px var(--font); text-align: center; font-variant-numeric: tabular-nums; }
+.sheet-host th.grid-corner { position: sticky; left: 0; top: 30px; z-index: 3; min-width: 44px; background: var(--grid-head); }
+.sheet-host td.picked { box-shadow: inset 0 0 0 2px var(--focus); }
+.sheet-host td:not(:empty) { cursor: cell; }
+/* The sheets of a workbook along the foot. */
+.sheet-tabs { flex: none; display: flex; gap: 0; padding: 0 8px; overflow-x: auto; background: var(--grid-head); border-top: 1px solid var(--line); }
+.sheet-tabs button { min-height: 30px; padding: 0 14px; border-radius: 0; color: var(--text-2); font-size: 12.5px; border-right: 1px solid var(--grid-line); }
+.sheet-tabs button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: inset 0 2px 0 var(--accent); }
+.viewer-body:has(> .sheet-tabs) { display: flex; flex-direction: column; }
+.viewer-body:has(> .sheet-tabs) > .with-aside { flex: 1; min-height: 0; height: auto; }
+
+/* ── Reading surfaces ───────────────────────────────────────────────────────────────────────────────── */
+/* Text and Markdown read on a white page in a column of comfortable length, as GitHub, Obsidian and iA Writer
+   set them; a web page file on white, as a browser shows it. */
+.text-host { background: var(--surface); }
+pre.plain-text { padding: 32px max(28px, calc((100% - 72ch) / 2)) 96px; line-height: 1.65; }
+.markdown-host .markdown-body { max-width: 760px; padding: 32px 40px 96px; }
+.html-frame { background: #ffffff; }
+:root[data-theme='dark'] .html-frame { background: var(--surface); }
+/* Slides lie on the same neutral desk as every other page. */
+.rpv-stage { background: var(--canvas) !important; }
+
+/* Bars are one row: names give way first, then the row scrolls (lib/barEdges.ts). */
+.viewer-bar, .note-bar, .page-bar { flex-wrap: nowrap !important; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+:is(.viewer-bar, .note-bar, .page-bar)[data-compact='true'] .tool-label { display: none; }
+:is(.viewer-bar, .note-bar, .page-bar)[data-compact='true'] .tool { padding: 0 7px; }
+
+/* ── Sound and video (AddonViews.tsx Recording) ─────────────────────────────────────────────────────── */
+.media-host { background: var(--surface); gap: 10px; padding: clamp(20px, 6vh, 56px) 20px 32px; min-height: 100%; }
+.media-host.video { background: var(--canvas); }
+.media-host.audio audio { display: none; }
+.media-cover { width: min(280px, 64vw); border-radius: var(--r-lg); box-shadow: 0 18px 40px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.08); }
+.media-cover.blank { color: rgb(255 255 255 / 0.9); background: var(--sunken); }
+.media-title { margin: 14px 0 0; font-size: var(--text-xl); font-weight: 650; letter-spacing: -0.015em; }
+.transport { width: min(420px, 100%); display: grid; gap: 4px; margin-top: 6px; }
+.transport-scrub { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; margin: 0; background: transparent; cursor: pointer; }
+.transport-scrub::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--text) var(--done), var(--line-strong) var(--done)); }
+.transport-scrub::-moz-range-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--text) var(--done), var(--line-strong) var(--done)); }
+.transport-scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: -4px; border-radius: 50%; background: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); transition: transform var(--t-fast); }
+.transport-scrub::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: var(--text); }
+.transport-scrub:hover::-webkit-slider-thumb { transform: scale(1.2); }
+.transport-times { display: flex; justify-content: space-between; color: var(--text-3); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.transport-buttons { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 6px; }
+.transport-buttons button { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--text); padding: 0; }
+.transport-buttons .transport-play { width: 64px; height: 64px; background: var(--text); color: var(--surface); }
+.transport-buttons .transport-play:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 86%, var(--surface)); }
+/* Lists of files (an archive, a folder) on white, as Finder and Explorer show them. */
+.archive-main, .archive-main .aside-main { background: var(--surface); }
+.archive-list button { min-height: var(--row); padding: 0 10px; border-radius: var(--r-xs); }
+.archive-list small { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.aside-column.at-start { order: -1; border-left: 0; border-right: 1px solid var(--line-2); }
+.aside-column.at-start .aside-edge { left: auto; right: -3px; }
+/* A database or data pane fills its panel on white, like a database browser. */
+.sql-pane { background: var(--surface); }
+.aside-main:has(> .sql-pane), .viewer-body:has(.sql-pane) { background: var(--surface); }
+
+/* A line to type a sample into, in the font being looked at: a line of text, not a field. */
+.font-sample { flex: none; min-height: 0; height: 1.35em; line-height: 1.2; padding: 4px 0; background: transparent; box-shadow: none; border-radius: 0; }
+.font-sample:focus { box-shadow: none; background: transparent; }
+
+/* ── Diagrams (StructuredViews.tsx) ─────────────────────────────────────────────────────────────────── */
+.diagram-drawio { background: var(--surface); }
+.diagram-drawio > .mxgraph { width: 100% !important; height: 100% !important; max-width: none !important; }
+/* draw.io's own bar of tools, as a quiet pill at the foot. */
+.diagram-drawio .mxgraph > div:has(> img), .diagram-drawio .geToolbar { background: var(--raised) !important; border: 0 !important; border-radius: var(--r-md) !important; box-shadow: var(--elev-float) !important; padding: 4px !important; }
+/* A canvas's zoom, in its corner, as Figma, Miro and maps keep it. */
+.diagram-stage { position: relative; }
+.canvas-zoom { position: absolute; right: 12px; bottom: 12px; z-index: 5; display: flex; gap: 2px; padding: 3px; border-radius: var(--r-sm); background: var(--raised); box-shadow: var(--elev-float); }
+.canvas-zoom button { width: 30px; height: 30px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-2); }
+.canvas-zoom button:hover:not(:disabled) { color: var(--text); }
+
+/* What a viewer lies on: white, as a list, a table, a player or a card shows on (Contacts, Calendar, Mail); the grey
+   desk only under pages (a document, a slide, a scan, a photo), as a document app lays its pages on a desk. */
+.viewer-body { background: var(--surface); }
+.office-host, .image-host,
+.viewer-body:has(> .with-aside > .aside-main > :is(.djvu-page, .xps-pages, .odp-slides, .ppt-host, .flipbook, .slide-book)),
+.viewer-body:has(.djvu-page, .xps-page, .odp-slides, .ppt-host, .flipbook, .slide-book) { background: var(--canvas); }
+/* A reference's actions wait at the end of its line, not on a line of their own. */
+.refs li { position: relative; padding-right: 190px; }
+.ref-actions { position: absolute; right: 0; top: -2px; }
+.ref-actions button { min-height: 26px; padding: 0 9px; background: var(--sunken); }
+@media (max-width: 700px) { .refs li { padding-right: 0; } .ref-actions { position: static; } }
+
+/* MIDI: the player as Sidepage's own, the roll across the whole width on white. */
+.midi-host { background: var(--surface); }
+.midi-host midi-player::part(control-panel) { background: var(--sunken); border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--line-2); }
+.midi-host midi-player::part(play-button) { background: var(--text); color: var(--surface); border-radius: 50%; }
+.midi-host midi-player::part(seek-bar) { accent-color: var(--text); }
+.midi-roll { border: 0; box-shadow: var(--ring); border-radius: var(--r-md); background: var(--surface); }
+/* A diagram drawn from text (Mermaid, Graphviz) fills the width it has, as Mermaid's own editor shows it. */
+.diagram-svg { display: flex; justify-content: center; padding: 24px; transform-origin: top center; }
+.diagram-svg svg { width: min(100%, 880px) !important; max-width: none !important; height: auto !important; }
+
+/* A book's own actions on its cover: on hover with a pointer; behind one button under a finger. */
+.book-more { display: none; }
+@media (pointer: coarse) {
+  .bookcase .book-more { position: absolute; top: 6px; right: 6px; z-index: 2; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; color: #fff; background: rgb(20 22 28 / 0.5); }
+  .bookcase li:not(.acting) :is(.book-star:not(.on), .book-remove, .book-plan, .book-shelve) { display: none; }
+  .bookcase li:not(.acting) .book-star.on { top: 6px; left: 6px; right: auto; opacity: 1; }
+  .bookcase li.acting :is(.book-star, .book-remove, .book-plan, .book-shelve) { opacity: 1; }
+  .bookcase li.acting .book-star { top: 44px; }
+  .bookcase li.acting .book-plan { top: 80px; }
+  .bookcase li.acting .book-shelve { top: 116px; }
+  .bookcase li.acting .book-more { background: rgb(20 22 28 / 0.8); }
 }

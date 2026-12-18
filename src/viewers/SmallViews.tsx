@@ -953,10 +953,15 @@ export function MindMapView({ file }: { file: File }) {
       const back = (n: Node): Idea => ({ topic: n.topic, children: (n.children ?? []).map(back) })
       // Sidepage's own light or dark, not the system's.
       made.changeTheme(document.documentElement.dataset.theme === 'dark' ? MindElixir.DARK_THEME : MindElixir.THEME)
-      const whole = () => { (made as unknown as { scaleFit?(): void }).scaleFit?.(); made.toCenter() }
+      const whole = () => { made.toCenter(); (made as unknown as { scaleFit?(): void }).scaleFit?.() }
       mind.current = { toCenter: whole, destroy: () => made.destroy?.(), data: () => back((made.getData() as unknown as { nodeData: Node }).nodeData) }
-      // A map made in a hidden tab has no size yet: fitted the first time it is shown.
-      centre = new ResizeObserver(() => { if (host.current?.clientWidth) { whole(); centre?.disconnect() } })
+      // A map made in a hidden tab has no size yet, and its panel settles after it opens: it is fitted to its room
+      // whenever that changes, until the reader takes hold of it.
+      let held = false
+      const hold = () => { held = true }
+      host.current.addEventListener('pointerdown', hold, { once: true })
+      host.current.addEventListener('wheel', hold, { once: true, passive: true })
+      centre = new ResizeObserver(() => { if (host.current?.clientWidth && !held) whole() })
       centre.observe(host.current)
     })
     return () => { gone = true; centre?.disconnect(); mind.current?.destroy?.(); mind.current = null; if (host.current) host.current.innerHTML = '' }

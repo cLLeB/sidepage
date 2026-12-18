@@ -8,11 +8,13 @@
 //             marks where it waits.
 // It stays while it is being used: a field in it has the focus, the pointer is on it, or one of its menus is open.
 // While the file is being edited it gives way to the editor's own bar, which has Save and Done. Each file shows it for a few seconds on opening, so it is learnt where it is.
-// "Bars: always show" (Go to anything) keeps the bars as they were. The PDF viewer has its own floating bar.
+// It is a choice, not the default (docs/design/system.md): out of the box every file's bar sits above the file and
+// nothing floats over it. "Bars: step aside while I read" (Go to anything) turns the pill on; "Bars: always show"
+// turns it off again. The PDF viewer's bar follows its own layout (PdfView.tsx).
 
 const IDLE = 2600
 const PREF = 'sidepage:bars'
-export const barsAlways = () => localStorage.getItem(PREF) === 'always'
+export const barsAlways = () => localStorage.getItem(PREF) !== 'quiet'
 export const setBarsAlways = (always: boolean) => { localStorage.setItem(PREF, always ? 'always' : 'quiet'); window.dispatchEvent(new Event('sidepage:bars')); apply() }
 
 const form = () => { const app = document.querySelector('.app'); return app?.classList.contains('phone') ? 'phone' : app?.classList.contains('tablet') ? 'tablet' : 'desktop' }

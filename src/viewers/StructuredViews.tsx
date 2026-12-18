@@ -49,8 +49,26 @@ function useZoom() {
 // ── Diagrams: Mermaid (.mmd), Graphviz (.dot, .gv), draw.io and Excalidraw drawings ──
 const ExcalidrawShow = lazy(() => import('@excalidraw/excalidraw').then(m => {
   void import('@excalidraw/excalidraw/index.css')
-  return { default: ({ data }: { data: Anything }) => <m.Excalidraw viewModeEnabled zenModeEnabled theme={dark() ? 'dark' : 'light'}
-    initialData={{ elements: data.elements ?? [], appState: { ...(data.appState ?? {}), viewBackgroundColor: data.appState?.viewBackgroundColor ?? '#ffffff', scrollToContent: true }, files: data.files ?? {} }} /> }
+  // The drawing fitted and centred in its panel, and again as the panel settles, until the reader takes hold of it.
+  function Show({ data }: { data: Anything }) {
+    const box = useRef<HTMLDivElement>(null)
+    const api = useRef<{ scrollToContent(target?: unknown, options?: { fitToContent?: boolean }): void } | null>(null)
+    useEffect(() => {
+      const el = box.current
+      if (!el) return
+      let held = false
+      const hold = () => { held = true }
+      el.addEventListener('pointerdown', hold, { once: true })
+      el.addEventListener('wheel', hold, { once: true, passive: true })
+      const room = new ResizeObserver(() => { if (!held) requestAnimationFrame(() => api.current?.scrollToContent(undefined, { fitToContent: true })) })
+      room.observe(el)
+      return () => room.disconnect()
+    }, [])
+    return <div ref={box} style={{ width: '100%', height: '100%' }}><m.Excalidraw viewModeEnabled zenModeEnabled theme={dark() ? 'dark' : 'light'}
+      excalidrawAPI={made => { api.current = made as never }}
+      initialData={{ elements: data.elements ?? [], appState: { ...(data.appState ?? {}), viewBackgroundColor: data.appState?.viewBackgroundColor ?? '#ffffff' }, scrollToContent: true, files: data.files ?? {} }} /></div>
+  }
+  return { default: Show }
 }))
 
 const WordDocument = lazy(() => import('./OfficeView'))
@@ -63,8 +81,22 @@ export function DiagramView({ file }: { file: File }) {
   const [excalidraw, setExcalidraw] = useState<Anything | null>(null)
   const [showSource, setShowSource] = useState(false)
   const [wordTemplate, setWordTemplate] = useState(false)
+  const [drawioReady, setDrawioReady] = useState(false)
   const host = useRef<HTMLDivElement>(null)
   const drawio = useRef<HTMLDivElement>(null)
+  // draw.io's own viewer, for its zoom: the diagram is fitted and centred in its panel, and again whenever the panel
+  // changes size, until the reader zooms it.
+  type Graph = { fit(border?: number): void; center(): void; zoomIn(): void; zoomOut(): void; view: { scale: number } }
+  const drawioGraph = useRef<Graph | null>(null)
+  const drawioZoomed = useRef(false)
+  const fitDrawio = () => { const graph = drawioGraph.current; if (!graph) return; graph.fit(24); if (graph.view.scale > 1.5) graph.zoomOut(); graph.center() }
+  useEffect(() => {
+    const el = drawio.current
+    if (!el) return
+    const room = new ResizeObserver(() => { if (!drawioZoomed.current) fitDrawio() })
+    room.observe(el)
+    return () => room.disconnect()
+  }, [])
   const { zoom, onWheel, tools } = useZoom()
   useEffect(() => {
     let gone = false
@@ -82,9 +114,12 @@ export function DiagramView({ file }: { file: File }) {
           if (gone || !drawio.current) return
           const holder = document.createElement('div')
           holder.className = 'mxgraph'
-          holder.setAttribute('data-mxgraph', JSON.stringify({ xml: text, nav: true, resize: true, toolbar: 'pages zoom layers lightbox', 'toolbar-nohide': true, highlight: '#4e5058', 'dark-mode': dark() ? 'dark' : 'light' }))
+          // The diagram fills its panel, fitted and centred, as a whiteboard opens; Sidepage's own zoom sits in a
+          // corner of it (below), not draw.io's bar.
+          holder.setAttribute('data-mxgraph', JSON.stringify({ xml: text, nav: true, resize: false, toolbar: '', highlight: '#4e5058', 'dark-mode': dark() ? 'dark' : 'light' }))
           drawio.current.replaceChildren(holder)
-          ;(window as unknown as { GraphViewer: { processElements(): void } }).GraphViewer.processElements()
+          ;(window as unknown as { GraphViewer: { createViewerForElement(el: HTMLElement, done: (viewer: { graph: Graph }) => void): void } })
+            .GraphViewer.createViewerForElement(holder, viewer => { drawioGraph.current = viewer.graph; drawioZoomed.current = false; fitDrawio(); setDrawioReady(true) })
           setState(''); return
         }
         if (ext === 'dot' || ext === 'gv') {
@@ -127,6 +162,11 @@ export function DiagramView({ file }: { file: File }) {
         <div className="aside-main diagram-stage" onWheel={onWheel}>
           {svg && <div ref={host} className="diagram-svg" style={{ transform: `scale(${zoom})` }} dangerouslySetInnerHTML={{ __html: svg }} />}
           <div ref={drawio} className="diagram-drawio" />
+          {drawioReady && <div className="canvas-zoom" role="group" aria-label="Zoom">
+            <button aria-label="Zoom out" title="Zoom out" onClick={() => { drawioZoomed.current = true; drawioGraph.current?.zoomOut() }}><Minus size={16} /></button>
+            <button aria-label="Fit to the panel" title="Fit" onClick={() => { drawioZoomed.current = false; fitDrawio() }}><Maximize size={15} /></button>
+            <button aria-label="Zoom in" title="Zoom in" onClick={() => { drawioZoomed.current = true; drawioGraph.current?.zoomIn() }}><Plus size={16} /></button>
+          </div>}
           {excalidraw && <Suspense fallback={null}><div className="diagram-excalidraw"><ExcalidrawShow data={excalidraw} /></div></Suspense>}
         </div>
         <Aside id="diagram-source" title="Source" open={showSource} onClose={() => setShowSource(false)} actions={<button className="aside-close" title="Copy" aria-label="Copy" onClick={() => copy(source)}><Copy size={15} /></button>}>
@@ -161,8 +201,12 @@ export function DxfView({ file }: { file: File }) {
         // The whole drawing in view: now, and again when a tab that was hidden is first shown.
         const whole = () => { const b = made.GetBounds(), o = made.GetOrigin(); if (b && o) made.FitView(b.minX - o.x, b.maxX - o.x, b.minY - o.y, b.maxY - o.y) }
         requestAnimationFrame(whole)
-        let lastWidth = host.current?.clientWidth ?? 0
-        watch = new ResizeObserver(() => { const width = host.current?.clientWidth ?? 0; if (!lastWidth && width) requestAnimationFrame(whole); lastWidth = width })
+        // And whenever its room changes (a hidden tab shown, the panel settling), until the reader moves the drawing.
+        let held = false
+        const hold = () => { held = true }
+        host.current?.addEventListener('pointerdown', hold, { once: true })
+        host.current?.addEventListener('wheel', hold, { once: true, passive: true })
+        watch = new ResizeObserver(() => { if ((host.current?.clientWidth ?? 0) && !held) requestAnimationFrame(whole) })
         if (host.current) watch.observe(host.current)
       } catch (error) { if (!gone) setState(`This drawing could not be opened. ${addonProblem(error)}`) }
     })()
@@ -283,7 +327,7 @@ export function SqliteView({ file }: { file: File }) {
             {result && <SortableTable result={result} />}
           </div>
         </div>
-        <Aside id="sqlite" title="Tables" open={open} onClose={() => setOpen(false)}>
+        <Aside id="sqlite" start title="Tables" open={open} onClose={() => setOpen(false)}>
           <ul className="aside-list">{tables.map(t => <li key={t.name}><button className={t.name === table ? 'on' : ''} onClick={() => show(t.name)}>
             <Table2 size={15} /><span className="row-main">{t.name}</span><small>{t.kind === 'view' ? 'view' : t.rows.toLocaleString()}</small></button></li>)}</ul>
         </Aside>

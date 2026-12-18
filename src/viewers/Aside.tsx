@@ -32,13 +32,15 @@ export function useAsideOpen(id: string, firstTime: boolean) {
   return [open, set] as const
 }
 
-export function Aside({ id, title, open, onClose, children, actions }: {
+export function Aside({ id, title, open, onClose, children, actions, start }: {
   id: string
   title: ReactNode
   open: boolean
   onClose(): void
   children: ReactNode
   actions?: ReactNode
+  // Before the file instead of after it, where the kind's own app keeps it (a mailbox's list of messages).
+  start?: boolean
 }) {
   const device = useSurface()
   // On a computer, a column only where the file's panel has room for both; in a narrow panel, a drawer over its edge.
@@ -52,7 +54,7 @@ export function Aside({ id, title, open, onClose, children, actions }: {
   // The column's width, dragged by its edge.
   const dragWidth = (e: React.PointerEvent) => {
     const startX = e.clientX, startWidth = width
-    const move = (m: PointerEvent) => setWidth(Math.max(220, Math.min(720, startWidth + startX - m.clientX)))
+    const move = (m: PointerEvent) => setWidth(Math.max(220, Math.min(720, startWidth + (start ? m.clientX - startX : startX - m.clientX))))
     const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); setWidth(w => { localStorage.setItem(widthKey, String(w)); return w }) }
     addEventListener('pointermove', move)
     addEventListener('pointerup', up)
@@ -83,7 +85,7 @@ export function Aside({ id, title, open, onClose, children, actions }: {
     </header>
   )
   if (surface === 'column') return (
-    <aside ref={box} className="aside aside-column" style={{ width }}>
+    <aside ref={box} className={start ? 'aside aside-column at-start' : 'aside aside-column'} style={{ width }}>
       <div className="aside-edge" onPointerDown={dragWidth} role="separator" aria-orientation="vertical" aria-label="Width" />
       {head}
       <div className="aside-body">{children}</div>
