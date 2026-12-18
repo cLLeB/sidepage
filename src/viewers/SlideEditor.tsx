@@ -3,6 +3,7 @@ import { PptxEditor, type PptxEditorRef } from '@pptx-editor.dev/react'
 import '@pptx-editor.dev/core/styles/editor.css'
 import { Check, Save } from 'lucide-react'
 import { saveFileAs } from '../lib/platform'
+import { plainProblem } from '../lib/problems'
 import { useTheme } from '../lib/theme'
 import { installOfficeFonts } from '../lib/officeFonts'
 
@@ -38,7 +39,7 @@ export default function SlideEditor({ file, onDone }: { file: File; onDone(edite
       setChanged(false); setState('Saved')
       setTimeout(() => setState(now => now === 'Saved' ? '' : now), 2500)
       return kept.current
-    } catch (error) { setState(`It could not be saved. ${(error as Error).message ?? ''}`); return null }
+    } catch (error) { setState(`It could not be saved. ${plainProblem(error)}`); return null }
   }
   // Done saves what is not saved yet, and the slides are then shown as saved.
   const done = async () => {

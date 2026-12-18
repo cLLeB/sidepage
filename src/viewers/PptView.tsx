@@ -14,6 +14,7 @@ import { installOfficeFonts } from '../lib/officeFonts'
 // Office's fonts, shared with every other office viewer (lib/officeFonts.ts).
 installOfficeFonts()
 import { baseName, extensionOf, onGoToPlace, placeNow, prefersFlip, rememberFlip, sendQuote, tellPlace } from '../lib/platform'
+import { plainProblem } from '../lib/problems'
 
 setWasmSource(new URL(wasmUrl, document.baseURI).href)
 
@@ -78,7 +79,7 @@ function SlideReader({ file, onEdit }: { file: File; onEdit?: () => void }) {
     if (text) sendQuote({ text, source: `${baseName(file.name)}, slide ${slide + 1}`, book: file.name, place: `slide=${slide + 1}` })
   }
 
-  if (error) return <div className="viewer-message">Could not open these slides: {error}</div>
+  if (error) return <div className="viewer-message">These slides could not be opened. {error}</div>
 
   return (
     <div className="viewer" onPointerDownCapture={() => { if (count) tellPlace({ book: file.name, place: `slide=${slide + 1}` }) }}>
@@ -103,7 +104,7 @@ function SlideReader({ file, onEdit }: { file: File; onEdit?: () => void }) {
             onReady={setController}
             onLoad={presentation => setCount(presentation.document.slides.length)}
             onSlideChange={index => { if (!turning) setSlide(index) }}
-            onError={e => setError(e.message)}
+            onError={e => setError(plainProblem(e))}
           />
         </div>
         {turning && <SlidesView controller={controller} count={count} start={slide} onSlide={setSlide} />}

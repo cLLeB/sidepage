@@ -16,6 +16,7 @@ import { onPinch, textPinch } from '../lib/pinch'
 import { addReadingFonts, fontFaces } from '../lib/fonts'
 import { fixate, fixationCSS, unfixate } from '../lib/fixation'
 import CurlBook, { type CurlHandle, type CurlPlace } from './CurlBook'
+import { plainProblem } from '../lib/problems'
 import {
   baseName, extensionOf, findInNotes, onGoToPlace, prefersFlip, rememberFlip, sendQuote, tellPlace,
   tellContents,
@@ -198,7 +199,7 @@ export default function BookView({ file }: { file: File }) {
       // Only now is the reader's place known, so only now may the paper pages be built from it.
       setCurlStart(s => ({ place: here.current, key: s.key + 1 }))
       setSections(view.book.sections)
-    }).catch((e: Error) => setError(String(e?.message ?? e)))
+    }).catch((e: Error) => setError(plainProblem(e)))
     return () => {
       closed = true
       stopGoTo()
@@ -423,7 +424,7 @@ export default function BookView({ file }: { file: File }) {
     }
   }
 
-  if (error) return <div className="viewer-message">Could not open this book: {error}</div>
+  if (error) return <div className="viewer-message">This book could not be opened. {error}</div>
 
   return (
     <div className="viewer" onPointerDownCapture={() => tellPlace({ book: file.name, place: `section=${here.current.index}`, cfi: placeNow.current })}>

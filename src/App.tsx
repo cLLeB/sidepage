@@ -44,6 +44,7 @@ const isTauriApp = '__TAURI_INTERNALS__' in window
 import { viewerFor, viewerOrAny } from './viewers/registry'
 import { FileMenu, printFile } from './viewers/FileMenu'
 import { KINDS } from './lib/kinds'
+import { plainProblem } from './lib/problems'
 const WrittenNote = lazy(() => import('./notes/WrittenNote'))
 const CanvasNote = lazy(() => import('./notes/CanvasNote'))
 const MindMapNote = lazy(() => import('./notes/MindMapNote'))
@@ -87,7 +88,7 @@ const besideNotes = () => (({ within: 'within', below: 'above', right: 'left' })
 
 // One panel failing must not take the rest of the workspace with it.
 const Broken = ({ error }: { error: unknown }) => (
-  <div className="viewer-message">This panel hit a problem: {error instanceof Error ? error.message : String(error)}</div>
+  <div className="viewer-message">This panel stopped working. {plainProblem(error)} Closing and opening it again usually helps.</div>
 )
 
 const Loading = () => <div className="viewer-message">Loading…</div>

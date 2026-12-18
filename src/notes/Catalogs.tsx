@@ -3,6 +3,7 @@ import { getFeed, getOpenSearch, getSearch, REL, SYMBOL } from 'foliate-js/opds.
 import { openFileNow, isTauri } from '../lib/platform'
 import { usePref } from '../lib/prefs'
 import { openLink } from '../lib/links'
+import { checkAnswer } from '../lib/problems'
 
 // Catalogs: any OPDS catalogue, the open standard e-book libraries publish their shelves in (Project Gutenberg,
 // Open Library, Standard Ebooks, a home Calibre, Calibre-Web, Kavita or Komga server…). Atom catalogues (OPDS 1) are
@@ -62,7 +63,7 @@ export default function Catalogs() {
     if (catalog?.user) headers.Authorization = `Basic ${btoa(unescape(encodeURIComponent(`${catalog.user}:${catalog.password ?? ''}`)))}`
     const answer = await webFetch(url, { headers })
     if (answer.status === 401 || answer.status === 403) throw new Error('This catalogue asks for a sign-in. Add it again with your name and password.')
-    if (!answer.ok) throw new Error(`The catalogue answered ${answer.status}.`)
+    checkAnswer(answer, 'The catalogue')
     return answer
   }
   const resolve = (base: string, list: Link[] = []) => list.map(link => ({ ...link, href: link.href && !link.href.startsWith('data:') ? new URL(link.href, base).href : link.href }))

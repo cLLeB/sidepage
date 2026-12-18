@@ -1,5 +1,6 @@
 import { webFetch } from './net'
 import { getPref } from './prefs'
+import { checkAnswer } from './problems'
 
 // Scholarly works from OpenAlex, the free and open catalogue of some 250 million papers, books and theses: a work,
 // the works it cites, the works that cite it and the works on the same subject, as Connected Papers or
@@ -38,7 +39,7 @@ async function ask<T>(path: string, query: Record<string, string> = {}): Promise
   const params = new URLSearchParams(key ? { ...query, api_key: key } : query)
   const answer = await webFetch(`${API}${path}?${params}`)
   if (answer.status === 429) throw new Error('OpenAlex has had enough questions from this network for today. A free key (openalex.org) lifts that.')
-  if (!answer.ok) throw new Error(`OpenAlex answered ${answer.status}.`)
+  checkAnswer(answer, 'OpenAlex')
   return answer.json() as Promise<T>
 }
 
@@ -88,7 +89,7 @@ export async function guessFromBook(book: string): Promise<string> {
 export async function paperFile(work: Paper): Promise<File> {
   if (!work.pdf) throw new Error('This paper has no free PDF.')
   const answer = await webFetch(work.pdf)
-  if (!answer.ok) throw new Error(`The PDF could not be fetched (${answer.status}).`)
+  checkAnswer(answer, 'The paper’s site')
   // Some publishers answer with a browser check instead of the PDF: that is not opened as a book.
   const bytes = await answer.arrayBuffer()
   if (new TextDecoder().decode(bytes.slice(0, 5)) !== '%PDF-') throw new Error('not-a-pdf')

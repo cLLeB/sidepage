@@ -3,6 +3,7 @@ import { DocxEditor, type DocxEditorRef } from '@eigenpal/docx-editor-react'
 import '@eigenpal/docx-editor-react/styles.css'
 import { Check, Save } from 'lucide-react'
 import { saveFileAs } from '../lib/platform'
+import { plainProblem } from '../lib/problems'
 import { useTheme } from '../lib/theme'
 import { setGoogleFontsEnabled } from '@eigenpal/docx-editor-core'
 import { installOfficeFonts, missingOfficeFonts } from '../lib/officeFonts'
@@ -40,7 +41,7 @@ export default function WordEditor({ file, original, encode, onDone }: { file: F
       setTimeout(() => setState(now => now === 'Saved' ? '' : now), 2500)
       kept.current = new File([bytes as BlobPart], target.name, { type: target.type })
       return kept.current
-    } catch (error) { setState(`It could not be saved. ${(error as Error).message ?? ''}`); return null }
+    } catch (error) { setState(`It could not be saved. ${plainProblem(error)}`); return null }
   }
   // Done saves what is not saved yet, and the reader then shows the last saved version.
   const done = async () => {
@@ -68,7 +69,7 @@ export default function WordEditor({ file, original, encode, onDone }: { file: F
           toolbarExtra={extra}
           onChange={() => setChanged(true)}
           onSave={() => void save()}
-          onError={e => setState(e.message)}
+          onError={e => setState(plainProblem(e))}
         />
       )}
     </div>

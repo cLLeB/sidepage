@@ -4,6 +4,7 @@ import { usePref } from '../lib/prefs'
 import { addon, addonProblem, fromNpm } from '../lib/addons'
 import { openLink } from '../lib/links'
 import Catalogs from './Catalogs'
+import { checkAnswer } from '../lib/problems'
 
 // Free books and papers, and references: Project Gutenberg's free e-books (through Gutendex), arXiv's papers,
 // Open Library's catalogue (with an ISBN scanner, ZXing), any OPDS catalogue (Catalogs.tsx), and references in any citation style (citation-js).
@@ -13,8 +14,7 @@ type Part = keyof typeof PARTS
 const fetchSome = async (url: string) => {
   const { webFetch } = await import('../lib/net')
   const answer = await webFetch(url)
-  if (!answer.ok) throw new Error(`The service answered ${answer.status}.`)
-  return answer
+  return checkAnswer(answer)
 }
 const openFetched = async (url: string, name: string, setBusy: (s: string) => void) => {
   setBusy('Fetching…')
@@ -355,7 +355,7 @@ function Zotero() {
     const { webFetch } = await import('../lib/net')
     const answer = await webFetch(`https://api.zotero.org/users/${account!.user}${path}`, { headers: { 'Zotero-API-Key': account!.key, 'Zotero-API-Version': '3' } })
     if (answer.status === 403) throw new Error('Zotero refused the key. Check the user ID and the key, and that the key may read your library.')
-    if (!answer.ok) throw new Error(`Zotero answered ${answer.status}.`)
+    checkAnswer(answer, 'Zotero')
     return answer
   }
   const search = async () => {

@@ -57,11 +57,8 @@ export async function transformers() {
   return library
 }
 
-// A plain message for a failed fetch of an add-on.
-export const addonProblem = (error: unknown) =>
-  /fetch|network|load|import/i.test(String((error as Error)?.message ?? error))
-    ? 'This part of Sidepage is fetched the first time it is used, and needs the internet for that.'
-    : String((error as Error)?.message ?? error)
+// What went wrong, said plainly (lib/problems.ts): every error shown anywhere in Sidepage passes through this.
+export { plainProblem as addonProblem } from './problems'
 
 // A Hugging Face model as a transformers.js pipeline, fetched once with its progress told, and fetched again (twice)
 // when a download breaks off, as large downloads from the model hub sometimes do.

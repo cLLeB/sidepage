@@ -1,4 +1,5 @@
 import { webFetch } from './net'
+import { checkAnswer } from './problems'
 
 // A page on the web taken in as something to read: Mozilla's Readability (the engine of Firefox's Reader View)
 // keeps the article and drops menus, adverts and the rest; Turndown writes the article as Markdown. The result is
@@ -6,7 +7,7 @@ import { webFetch } from './net'
 export async function articleFrom(address: string): Promise<File> {
   const url = new URL(/^https?:\/\//i.test(address.trim()) ? address.trim() : `https://${address.trim()}`)
   const answer = await webFetch(url.href, { headers: { Accept: 'text/html,application/xhtml+xml' } })
-  if (!answer.ok) throw new Error(`The page answered ${answer.status}.`)
+  checkAnswer(answer, 'The website')
   const html = await answer.text()
   const page = new DOMParser().parseFromString(html, 'text/html')
   // Links and pictures are made whole, so they still work once the page is read away from its site.

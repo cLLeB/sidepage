@@ -8,6 +8,7 @@ import { Menu, Tool } from '../ui'
 import { baseName, extensionOf, onGoToPlace, saveFileAs, sendQuote, tellPlace } from '../lib/platform'
 import { keepWords } from '../lib/library'
 import { installOfficeFonts } from '../lib/officeFonts'
+import { plainProblem } from '../lib/problems'
 
 // Office's fonts, shared with every other office viewer (lib/officeFonts.ts).
 installOfficeFonts()
@@ -35,7 +36,7 @@ export default function OfficeView({ file }: { file: File }) {
       setState(''); setEditing(new File([docx as BlobPart], `${baseName(file.name)}.docx`))
     } catch (error) {
       // Said for a moment, then the document is shown again.
-      setState(`It could not be opened for editing. ${(error as Error).message}`)
+      setState(`It could not be opened for editing. ${plainProblem(error)}`)
       setTimeout(() => setState(''), 6000)
     }
   }
@@ -99,7 +100,7 @@ function OfficeReader({ file, onEdit, pandoc }: { file: File; onEdit?: () => voi
         // Its words, page by page, so the document can be searched, asked and studied like any book.
         void keepWords(file.name, pagesOf(el).map((page, i) => ({ place: `page=${i + 1}`, text: page.innerText })))
       })
-      .catch(e => setError(String(e?.message ?? e)))
+      .catch(e => setError(plainProblem(e)))
     return () => {
       cancelled = true
       resize.disconnect()
@@ -151,7 +152,7 @@ function OfficeReader({ file, onEdit, pandoc }: { file: File; onEdit?: () => voi
     if (markdown) { const { default: Turndown } = await import('turndown'); text = new Turndown({ headingStyle: 'atx' }).turndown(el.innerHTML) }
     await saveFileAs(`${baseName(file.name)}.${markdown ? 'md' : 'txt'}`, new TextEncoder().encode(text))
   }
-  if (error) return <div className="viewer-message">Could not open this document: {error}</div>
+  if (error) return <div className="viewer-message">This document could not be opened. {error}</div>
 
   return (
     <div className="viewer" onPointerDownCapture={() => { if (ready) tellPlace({ book: file.name, place: `page=${page}` }) }}>

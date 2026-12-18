@@ -5,6 +5,7 @@ import { BookOpen, Download, Ellipsis, FileText, ImagePlus, Moon, ZoomIn, ZoomOu
 import { Menu, Tool } from '../ui'
 import { baseName, prefersFlip, rememberFlip, saveFileAs, sendClip, sendQuote } from '../lib/platform'
 import { useTheme } from '../lib/theme'
+import { plainProblem } from '../lib/problems'
 
 type Size = { width: number; height: number; dpi?: number }
 type Task<T> = { run(): Promise<T> }
@@ -68,7 +69,7 @@ export default function DjvuView({ file }: { file: File }) {
       await instance.createDocument(await file.arrayBuffer())
       const pages = await instance.doc.getPagesSizes().run()
       if (!cancelled) setSizes(pages)
-    })().catch(e => setError(String(e?.message ?? e)))
+    })().catch(e => setError(plainProblem(e)))
     return () => {
       cancelled = true
       worker.current?.terminate()
@@ -154,7 +155,7 @@ export default function DjvuView({ file }: { file: File }) {
   }
   useEffect(() => { if (list.current) (list.current.style as unknown as { zoom: string }).zoom = String(zoom) }, [zoom, sizes, flipping])
 
-  if (error) return <div className="viewer-message">Could not open this DjVu file: {error}</div>
+  if (error) return <div className="viewer-message">This DjVu file could not be opened. {error}</div>
   if (!sizes) return <div className="viewer-message">Opening…</div>
 
   return (
