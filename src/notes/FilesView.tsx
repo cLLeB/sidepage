@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Tree, type NodeRendererProps } from 'react-arborist'
 import { createDragDropManager } from 'dnd-core'
 import { HTML5Backend } from 'react-dnd-html5-backend'
-import { FolderClosed, BookImage, BookOpen, ChevronDown, ChevronLeft, ChevronRight, File as FileIcon, FileText, FolderOpen, FolderPlus, Globe, Image, Plus, Presentation, RefreshCw, Search, Trash2, Box, Sheet, Music, Atom, Film, Headphones, CircuitBoard, NotebookPen, Sigma, Map as MapIcon, FileArchive, Mail, Type, Library, Database, Waypoints, Contact, CalendarDays, Captions, Quote } from 'lucide-react'
+import { FolderClosed, Folders, BookImage, BookOpen, ChevronDown, ChevronLeft, ChevronRight, File as FileIcon, FileText, FolderOpen, FolderPlus, Globe, Image, Plus, Presentation, RefreshCw, Search, Trash2, Box, Sheet, Music, Atom, Film, Headphones, CircuitBoard, NotebookPen, Sigma, Map as MapIcon, FileArchive, Mail, Type, Library, Database, Waypoints, Contact, CalendarDays, Captions, Quote } from 'lucide-react'
 import { extensionOf, onPlace, openFileNow, placeNow } from '../lib/platform'
 import { usePref } from '../lib/prefs'
 import { addFilesTo, addFolder, askLeave, bookNameOf, canLinkFolders, countFiles, filesIn, folders as savedFolders, listFolder, needsLeave, openEntry, removeFolder, type Entry, type Folder } from '../lib/folders'
@@ -148,6 +148,7 @@ export default function FilesView() {
     return (
       <div className="note files" ref={panel}>
         <div className="review-empty">
+          <Folders size={30} strokeWidth={1.6} aria-hidden className="empty-mark" />
           <h2>Your folders</h2>
           <p>{canLinkFolders
             ? 'Open a folder of books, papers, slides or notes once. It stays here: open any file with a tap, and move to the next or the previous one as you work.'

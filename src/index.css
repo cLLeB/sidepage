@@ -2361,7 +2361,8 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .present.still .present-progress { opacity: 0.35; }
 
 /* Editing text and code */
-.editor { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--panel); }
+/* Not the notes' own writing area, which the note editor also names "editor": that one lies on the paper. */
+.editor:not(.ProseMirror) { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--panel); }
 .viewer > .editor { position: relative; inset: auto; flex: 1; min-height: 0; }
 .editor-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
 .editor-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2822,3 +2823,11 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 @container topbar (max-width: 1100px) { .app.desktop .brand-name, .app.desktop .topbar .jump kbd { display: none; } }
 @container topbar (max-width: 940px) { .app.desktop .topbar .tool-label { display: none; } }
 @container topbar (max-width: 760px) { .app.desktop .topbar .jump span { display: none; } }
+/* A menu opened from the bar always says what each thing is, however narrow the bar. */
+.app.desktop .topbar .menu .tool-label { display: inline !important; }
+/* A panel with nothing in it yet says so in its middle, calmly: centred both ways, a small heading, a flat button. */
+.note > .review-empty { box-sizing: border-box; min-height: 100%; margin: 0 auto; padding: 32px 24px; justify-content: center; gap: 10px; }
+.note > .review-empty h2 { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+.note > .review-empty p { margin: 0; font-size: 13.5px; }
+.note > .review-empty > button.primary { margin-top: 6px; height: 36px; padding: 0 16px; border-radius: 10px; font-size: 13.5px; box-shadow: none; }
+.review-empty .empty-mark { color: var(--accent); opacity: 0.85; margin-bottom: 2px; }
