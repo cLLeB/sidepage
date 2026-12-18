@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Expand, Mail, Paperclip, Pause, Play, Repeat, Square, Volume2, VolumeX } from 'lucide-react'
+import { Expand, Mail, Music, Paperclip, Pause, Play, Repeat, Square, Volume2, VolumeX } from 'lucide-react'
 import { Tool } from '../ui'
+import { artOf, Transport } from './Transport'
 import { Frame, sizeOf } from './MoreViews'
 import { Aside, WithAside, useAsideOpen } from './Aside'
 import { addon, addonProblem, addonScript, fromNpm } from '../lib/addons'
@@ -13,7 +14,6 @@ type Any = any // eslint-disable-line @typescript-eslint/no-explicit-any
 const openInSidepage = (file: File) => window.dispatchEvent(new CustomEvent('sidepage:open-file', { detail: file }))
 const CodeView = lazy(() => import('./CodeView'))
 const PdfView = lazy(() => import('./PdfView'))
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 // ── Flash (.swf): played by Ruffle (MIT or Apache-2.0), Flash's open-source successor ──
 const RUFFLE = fromNpm('@ruffle-rs/ruffle@0.8.0', '')
@@ -103,21 +103,15 @@ export function TrackerView({ file }: { file: File }) {
   const names = [...(meta?.song?.instruments ?? []), ...(meta?.song?.samples ?? [])].filter(n => n.trim())
   return (
     <Frame state={state} bar={<>
-      <Tool icon={playing ? Pause : Play} label={playing ? 'Pause' : 'Play'} onClick={() => void start()} />
       <Tool quiet icon={Square} label="Stop" onClick={stop} />
       <Tool quiet icon={Repeat} label="Loop" on={loop} onClick={() => setLoop(!loop)} />
       <select className="small-pick" value={speed} onChange={e => setSpeed(Number(e.target.value))} aria-label="Speed">{[0.75, 1, 1.25, 1.5].map(v => <option key={v} value={v}>{v === 1 ? 'Speed' : `${v * 100}%`}</option>)}</select>
     </>}>
-      <div className="any-file small-sheet tracker">
-        <div className="any-card"><div className="any-icon">{(file.name.split('.').pop() ?? '').toUpperCase()}</div><div>
-          <h3>{meta?.title?.trim() || baseName(file.name)}</h3>
-          <p>{[meta?.artist, meta?.type_long, meta?.tracker].filter(Boolean).join(' · ') || 'Music from a tracker'}{meta?.song?.channels ? ` · ${meta.song.channels.length} channels` : ''}</p>
-        </div></div>
-        {meta?.dur ? (
-          <label className="tracker-time"><span>{clock(at)}</span>
-            <input type="range" min={0} max={Math.round(meta.dur)} value={Math.round(at)} onChange={e => { player.current?.setPos(Number(e.target.value)); setAt(Number(e.target.value)) }} aria-label="Position" />
-            <span>{clock(meta.dur)}</span></label>
-        ) : <p className="small-note">Press play to hear it.</p>}
+      <div className="media-host audio tracker">
+        <div className="media-cover blank" style={artOf(meta?.title?.trim() || baseName(file.name))}><Music size={64} strokeWidth={1.5} aria-hidden /></div>
+        <div className="tracker-title"><h2 className="media-title">{meta?.title?.trim() || baseName(file.name)}</h2>
+          <p>{[meta?.artist, meta?.type_long, meta?.tracker].filter(Boolean).join(' · ') || 'Music from a tracker'}{meta?.song?.channels ? ` · ${meta.song.channels.length} channels` : ''}</p></div>
+        <Transport at={at} length={meta?.dur ?? 0} playing={playing} onToggle={() => void start()} onSeek={to => { player.current?.setPos(to); setAt(to) }} />
         {meta?.message?.trim() && <pre className="tracker-message">{meta.message.trim()}</pre>}
         {/* Trackers' musicians wrote their greetings in the names of the instruments. */}
         {names.length > 0 && <ol className="tracker-names">{names.map((n, i) => <li key={i}>{n}</li>)}</ol>}

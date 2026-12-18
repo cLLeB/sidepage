@@ -244,17 +244,17 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   --step: calc(var(--rule) * var(--paper-zoom, 1));
 }
 [data-paper='lined'] .paper {
-  background-image: linear-gradient(to bottom, transparent calc(var(--step) - 1px), var(--paper-line) calc(var(--step) - 1px));
+  background-image: linear-gradient(to bottom, transparent calc(var(--step) - 1px), var(--paper-rule) calc(var(--step) - 1px));
   background-size: 100% var(--step);
 }
 [data-paper='grid'] .paper {
   background-image:
-    linear-gradient(to bottom, transparent calc(var(--step) - 1px), var(--paper-line) calc(var(--step) - 1px)),
-    linear-gradient(to right, transparent calc(var(--step) - 1px), var(--paper-line) calc(var(--step) - 1px));
+    linear-gradient(to bottom, transparent calc(var(--step) - 1px), var(--paper-rule) calc(var(--step) - 1px)),
+    linear-gradient(to right, transparent calc(var(--step) - 1px), var(--paper-rule) calc(var(--step) - 1px));
   background-size: var(--step) var(--step);
 }
 [data-paper='dots'] .paper {
-  background-image: radial-gradient(circle, var(--paper-line) 1.3px, transparent 1.6px);
+  background-image: radial-gradient(circle, var(--paper-rule) 1.3px, transparent 1.6px);
   background-size: var(--step) var(--step);
 }
 
@@ -275,7 +275,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   left: var(--margin-x);
   width: 1px;
   height: 100%;
-  background: var(--paper-margin);
+  background: color-mix(in srgb, var(--paper-margin) 45%, transparent);
 }
 .written-note .milkdown .ProseMirror > * { margin-block: 0; }
 .written-note .milkdown .ProseMirror :is(p, li, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) { font-family: inherit; line-height: var(--rule); margin-block: 0; padding-block: 0; }

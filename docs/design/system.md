@@ -115,3 +115,10 @@ Rules every file viewer follows, learnt from going through each kind against the
 - **Sound** plays like a music app: its art (or art made from its name), a scrubber with the time gone and left, one
   large play button between the skips. Video keeps the system's own player.
 - **On a phone**, a book's actions on its cover wait behind one button.
+- **Covers.** A picture of the file where there is one. Otherwise a light sheet tinted with the colour of its kind
+  (red for PDFs, blue for documents, green for spreadsheets), its name in the app's own type.
+- **Note paper** is clean white. Lines, squares and dots are a choice in Settings, drawn faintly behind the writing.
+- **A field with an icon** is one field: the row is the well, never a field inside a field.
+- **Short panels.** The controls always stay in view; pictures and art give way first.
+- **Changing a file never loses what was not changed.** Editing a cell writes that cell alone, so every formula stays
+  a formula; what rests on it is worked out again.

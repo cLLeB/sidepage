@@ -37,16 +37,18 @@ const goesOn = (name: string) => GOES_ON.includes(kindOf(name))
 // Sound and video are played through, not read.
 const doneWord = (name: string) => ['Recordings', 'Videos'].includes(kindOf(name)) ? 'played' : 'read'
 
-// A book with no cover of its own gets a cloth binding in a colour that is always the same for that title.
-const BINDINGS = ['#3d5a80', '#7a4b3a', '#4a6b52', '#8a6d2f', '#5b5f6b', '#2f6b73', '#8a4a55']
-const binding = (name: string) => BINDINGS[[...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7) % BINDINGS.length]
+// A file without a cover of its own shows its name on a light sheet, in the colour of its kind: the colour says what it is.
+const TINTS: Record<string, string> = {
+  PDFs: '#e0483e', Books: '#8a5cf6', Comics: '#e8598b', Documents: '#2f6fed', Slides: '#e8772e', Spreadsheets: '#1f9d61', Recordings: '#d9488b', Music: '#d9488b', Videos: '#7a5af8',
+  Pictures: '#0ea5b7', Archives: '#b7791f', Email: '#2b8ae0', Libraries: '#4f6f52', Maps: '#2f9e6e', '3D models': '#6a7bd6', Fonts: '#50525c', Diagrams: '#0f9b8e', Notebooks: '#e8772e', Code: '#5566d8', Data: '#1f9d61', Calendars: '#e0483e', Contacts: '#2b8ae0',
+}
 
 
 function Cover({ name, cover, large }: { name: string; cover?: string; large?: boolean }) {
   return cover
     ? <img className={large ? 'cover large' : 'cover'} src={cover} alt="" />
     : (
-      <span className={large ? 'cover large bound' : 'cover bound'} style={{ background: binding(name) }}>
+      <span className={large ? 'cover large bound' : 'cover bound'} style={{ '--tint': TINTS[kindOf(name)] ?? '#71737d' } as React.CSSProperties}>
         <span className="bound-title">{baseName(name)}</span>
         <span className="bound-kind">{extensionOf(name)}</span>
       </span>

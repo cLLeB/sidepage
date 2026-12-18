@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Pause, Music, RotateCcw, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
+import { artOf, MediaTransport } from './Transport'
+import { ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Music, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Menu, Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen } from './Aside'
@@ -170,7 +171,12 @@ export function SheetView({ file }: { file: File }) {
       const read = ext === 'csv' || ext === 'tsv'
         ? XLSX.read(await file.text(), { type: 'string', FS: ext === 'tsv' ? '\t' : undefined })
         : ext === 'prn' ? fixedWidth(XLSX, await file.text())
-        : XLSX.read(await file.arrayBuffer(), { cellDates: true })
+        : XLSX.read(await file.arrayBuffer(), { cellDates: true, sheetStubs: true })
+      // Stubs are asked for so that a formula saved without its answer is not dropped; other empty cells are.
+      for (const name of read.SheetNames) for (const at of Object.keys(read.Sheets[name])) if (at[0] !== '!' && read.Sheets[name][at].t === 'z' && !read.Sheets[name][at].f) delete read.Sheets[name][at]
+      const { calculate, unanswered } = await import('../lib/sheetMath')
+      if (unanswered(read)) { setState('Working out the formulas…'); await calculate(XLSX, read).catch(() => { /* Offline: shown without them. */ }) }
+      if (gone) return
       book.current = read
       setNames(read.SheetNames)
       setShown(0)
@@ -179,14 +185,21 @@ export function SheetView({ file }: { file: File }) {
     }).catch(error => setState(addonProblem(error)))
     return () => { gone = true }
   }, [file])
+  // How many times the sheet has been worked out again: each draws it anew.
+  const [worked, setWorked] = useState(0)
   useEffect(() => {
     const XLSX = lib.current, read = book.current
     if (!XLSX || !read || !names[shown]) return
     setHtml(DOMPurify.sanitize(asGrid(XLSX, read.Sheets[names[shown]])))
     setPicked(null)
-  }, [names, shown])
+  }, [names, shown, worked])
   // As in any spreadsheet program, a cell is always chosen: the first one, until another is clicked.
-  useEffect(() => { const first = sheetHost.current?.querySelector('td[data-a]'); if (first) pick(first) }, [html]) // eslint-disable-line react-hooks/exhaustive-deps
+  const wrote = useRef(new Map<string, string>())
+  useEffect(() => {
+    const cells = [...(sheetHost.current?.querySelectorAll<HTMLElement>('td[data-a]') ?? [])]
+    wrote.current = new Map(cells.map(cell => [cell.dataset.a!, cell.textContent ?? '']))
+    if (cells[0]) pick(cells[0])
+  }, [html]) // eslint-disable-line react-hooks/exhaustive-deps
   // The cell last clicked, shown in the formula bar as a spreadsheet program does: its address, then its formula or
   // its value.
   const [picked, setPicked] = useState<{ address: string; content: string } | null>(null)
@@ -251,15 +264,21 @@ export function SheetView({ file }: { file: File }) {
   // saved, charted or asked in SQL).
   const sheetHost = useRef<HTMLDivElement>(null)
   const [editingCells, setEditingCells] = useState(false)
-  const keepEdits = () => {
-    const XLSX = lib.current, read = book.current, table = sheetHost.current?.querySelector('table')
-    if (!XLSX || !read || !table || !editingCells) return
-    // SheetJS keeps each cell's first value beside it (data-v); the cells are read as they now show instead.
-    const copy = table.cloneNode(true) as HTMLTableElement
-    // The letters along the top and the numbers down the side are the grid's, not the sheet's.
-    copy.querySelectorAll('tr.grid-letters, th.grid-number').forEach(head => head.remove())
-    copy.querySelectorAll('[data-v], [data-t]').forEach(cell => { cell.removeAttribute('data-v'); cell.removeAttribute('data-t') })
-    read.Sheets[names[shown]] = XLSX.utils.table_to_sheet(copy, { raw: false })
+  // Only the cells that were changed are written: every other keeps its formula and its kind. Then whatever rests on them
+  // is worked out again.
+  const keepEdits = async () => {
+    const XLSX = lib.current, read = book.current
+    if (!XLSX || !read || !editingCells) return
+    const changed = [...(sheetHost.current?.querySelectorAll<HTMLElement>('td[data-a]') ?? [])]
+      .filter(cell => (cell.textContent ?? '') !== (wrote.current.get(cell.dataset.a!) ?? ''))
+    if (!changed.length) return
+    const { calculate, typeInto } = await import('../lib/sheetMath')
+    const plainText = ['csv', 'tsv'].includes(extensionOf(file.name))
+    for (const cell of changed) typeInto(XLSX, read.Sheets[names[shown]], cell.dataset.a!, cell.textContent ?? '', plainText)
+    if (!plainText && read.SheetNames.some((name: string) => Object.values(read.Sheets[name]).some(cell => (cell as O3D)?.f))) {
+      try { await calculate(XLSX, read) } catch (error) { setState(`The formulas could not be worked out. ${addonProblem(error)}`); setTimeout(() => setState(''), 5000) }
+    }
+    setWorked(n => n + 1)
   }
   // On a computer, a workbook Sidepage can write in its own kind is saved back into the file it came from.
   const [canSaveHere, setCanSaveHere] = useState(false)
@@ -275,11 +294,11 @@ export function SheetView({ file }: { file: File }) {
     <Frame state={state} bar={<>
       <Tool quiet icon={ClipboardList} label="Into notes" hint="Put this sheet into your notes as a table" onClick={intoNotes} />
       <Tool quiet icon={ChartLine} label="Chart" hint="Chart this sheet's columns of numbers (Vega-Lite)" on={charted} onClick={() => charted ? setCharted(false) : void chart()} />
-      {names.length > 0 && <Tool quiet icon={PenLine} label={editingCells ? 'Done editing' : 'Edit cells'} hint="Type into the cells; Save as keeps the changes" on={editingCells} onClick={() => { keepEdits(); setEditingCells(!editingCells) }} />}
+      {names.length > 0 && <Tool quiet icon={PenLine} label={editingCells ? 'Done editing' : 'Edit cells'} hint="Type into the cells; Save as keeps the changes" on={editingCells} onClick={() => void keepEdits().then(() => setEditingCells(!editingCells))} />}
       {names.length > 0 && <Menu icon={Download} label="Save as" hint="Save as Excel, OpenDocument or CSV" quiet>
         <div className="picture-menu">
-          {canSaveHere && <button onClick={() => {
-            keepEdits()
+          {canSaveHere && <button onClick={async () => {
+            await keepEdits()
             const XLSX = lib.current, read = book.current, type = extensionOf(file.name)
             if (!XLSX || !read) return
             // A CSV keeps its own shape: plain text, no byte-order mark, a line break at the end, as it came.
@@ -289,8 +308,8 @@ export function SheetView({ file }: { file: File }) {
             void import('../lib/disk').then(({ saveBack }) => saveBack(file.name, bytes)).then(done => { setState(done ? 'Saved.' : 'Could not save it there.'); setTimeout(() => setState(''), 3000) }, error => setState(String(error)))
           }}><Download size={16} />Save into {file.name}</button>}
           {([['xlsx', 'Excel workbook (.xlsx)'], ['ods', 'OpenDocument (.ods)'], ['csv', 'This sheet as CSV'], ['html', 'This sheet as a web page']] as const).map(([type, name]) =>
-            <button key={type} onClick={() => {
-              keepEdits()
+            <button key={type} onClick={async () => {
+              await keepEdits()
               const XLSX = lib.current, read = book.current
               if (!XLSX || !read) return
               const whole = type === 'xlsx' || type === 'ods'
@@ -313,7 +332,7 @@ export function SheetView({ file }: { file: File }) {
         </Aside>
       </WithAside>
       {/* The sheets of the workbook, as tabs along the foot, where Excel, Numbers and Sheets keep them. */}
-      {names.length > 1 && <div className="sheet-tabs" role="tablist">{names.map((name, i) => <button key={name} role="tab" aria-selected={i === shown} className={i === shown ? 'on' : ''} onClick={() => { keepEdits(); setShown(i) }}>{name}</button>)}</div>}
+      {names.length > 1 && <div className="sheet-tabs" role="tablist">{names.map((name, i) => <button key={name} role="tab" aria-selected={i === shown} className={i === shown ? 'on' : ''} onClick={() => void keepEdits().then(() => setShown(i))}>{name}</button>)}</div>}
     </Frame>
   )
 }
@@ -479,7 +498,7 @@ export function MoleculeView({ file }: { file: File }) {
   const snap = () => { const made = viewer.current; if (made) sendClip({ image: made.pngURI(), source: baseName(file.name), book: file.name, place: '' }) }
   return (
     <Frame state={state} bar={<>
-      <div className="sheet-tabs">{(['cartoon', 'stick', 'sphere'] as const).map(kind => <button key={kind} className={kind === look ? 'on' : ''} onClick={() => setLook(kind)}>{kind === 'cartoon' ? 'Ribbons' : kind === 'stick' ? 'Sticks' : 'Spheres'}</button>)}</div>
+      <div className="bar-switch">{(['cartoon', 'stick', 'sphere'] as const).map(kind => <button key={kind} className={kind === look ? 'on' : ''} onClick={() => setLook(kind)}>{kind === 'cartoon' ? 'Ribbons' : kind === 'stick' ? 'Sticks' : 'Spheres'}</button>)}</div>
       <Tool quiet icon={RotateCw} label="Spin" hint="Turn the molecule slowly round" on={spinning} onClick={() => { viewer.current?.spin(spinning ? false : 'y'); setSpinning(!spinning) }} />
       <Tool quiet icon={Camera} label="Picture into notes" onClick={snap} />
       <Tool quiet icon={Download} label="Save as a picture" onClick={() => { const made = viewer.current; if (made) void fetch(made.pngURI()).then(r => r.arrayBuffer()).then(bytes => saveFileAs(`${baseName(file.name)}.png`, new Uint8Array(bytes))) }} />
@@ -501,48 +520,6 @@ type Chapter = { title: string; from: number }
 // packets starting with the sync byte 0x47.
 const GuitarScore = lazy(() => import('./ReaderViews').then(m => ({ default: m.GuitarProView })))
 const TypeScriptModule = lazy(() => import('./CodeView'))
-// A sound's own controls, as a music player draws them: a scrubber with the time gone and the time left, and one
-// large play button between the skips. (A video keeps the system's own controls over the picture.)
-function Transport({ media, ready }: { media: React.RefObject<HTMLMediaElement | null>; ready: boolean }) {
-  const [, tick] = useState(0)
-  useEffect(() => {
-    const el = media.current
-    if (!el) return
-    const update = () => tick(n => n + 1)
-    const events = ['timeupdate', 'play', 'pause', 'durationchange', 'loadedmetadata', 'ended', 'seeked']
-    events.forEach(name => el.addEventListener(name, update))
-    return () => events.forEach(name => el.removeEventListener(name, update))
-  }, [media, ready])
-  const el = media.current
-  const at = el?.currentTime ?? 0
-  const length = el && Number.isFinite(el.duration) ? el.duration : 0
-  const playing = !!el && !el.paused && !el.ended
-  const skip = (by: number) => { if (el) el.currentTime = Math.max(0, Math.min(length || Infinity, el.currentTime + by)) }
-  return (
-    <div className="transport">
-      <input
-        type="range" className="transport-scrub" aria-label="Position" min={0} max={length || 1} step={0.1} value={Math.min(at, length || 1)}
-        style={{ '--done': `${length ? (at / length) * 100 : 0}%` } as React.CSSProperties}
-        onChange={e => { if (el) el.currentTime = Number(e.target.value) }}
-      />
-      <div className="transport-times"><span>{clock(at)}</span><span>−{clock(Math.max(0, length - at))}</span></div>
-      <div className="transport-buttons">
-        <button aria-label="Back 15 seconds" title="Back 15 s" onClick={() => skip(-15)}><RotateCcw size={22} /></button>
-        <button className="transport-play" aria-label={playing ? 'Pause' : 'Play'} onClick={() => { if (!el) return; if (playing) el.pause(); else void el.play() }}>
-          {playing ? <Pause size={26} fill="currentColor" /> : <Play size={26} fill="currentColor" />}
-        </button>
-        <button aria-label="On 15 seconds" title="On 15 s" onClick={() => skip(15)}><RotateCw size={22} /></button>
-      </div>
-    </div>
-  )
-}
-
-// Art for a sound that brings none: a soft gradient of its own, made from its name, and a note on it.
-const artOf = (name: string) => {
-  const hue = [...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 360, 17)
-  return { background: `linear-gradient(135deg, hsl(${hue} 55% 62%), hsl(${(hue + 50) % 360} 60% 42%))` }
-}
-
 export function MediaView({ file }: { file: File }) {
   const [code, setCode] = useState(false)
   useEffect(() => {
@@ -785,7 +762,7 @@ function Recording({ file }: { file: File }) {
         {url && <Player ref={player} src={url} controls={video} preload="metadata" playsInline onError={() => void unplayable()}>
           {subs && <track kind="subtitles" src={subs} default label="Subtitles" />}
         </Player>}
-        {url && !video && <Transport media={player} ready={!!url} />}
+        {url && !video && <MediaTransport media={player} ready={!!url} />}
         {wave && <div className="media-wave"><div ref={waveHost} />
           {stretch ? <div className="device-ai-row">
             <span className="viewer-pos">{clock(stretch.start)} – {clock(stretch.end)}</span>

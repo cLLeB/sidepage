@@ -669,7 +669,8 @@ function readSitemap(html: string): Topic[] {
   const top = doc.body.querySelector('ul')
   return top ? list(top) : []
 }
-const CLICKS = `<script>document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href'); if (h.startsWith('#')) return; e.preventDefault(); parent.postMessage({ chmLink: h }, '*') })<\/script>`
+const PICTURE_TYPES: Record<string, string> = { gif: 'image/gif', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', bmp: 'image/bmp', svg: 'image/svg+xml', ico: 'image/x-icon' }
+const CLICKS = `<style>body { padding: 14px 22px 40px !important; box-sizing: border-box; } @media (max-width: 600px) { * { white-space: normal !important; } pre, pre * { white-space: pre-wrap !important; } }</style><script>document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href'); if (h.startsWith('#')) return; e.preventDefault(); parent.postMessage({ chmLink: h }, '*') })<\/script>`
 function ChmTopic({ topic, depth, current, go }: { topic: Topic; depth: number; current: string; go(local: string): void }) {
   const [open, setOpen] = useState(depth < 1)
   return (
@@ -709,7 +710,7 @@ export function ChmView({ file }: { file: File }) {
         setState(home ? '' : 'This help file has no pages.')
       } finally { seven.close() }
     })().catch(error => { if (!gone) setState(`This help file could not be opened. ${addonProblem(error)}`) })
-    return () => { gone = true; urls.current.forEach(u => URL.revokeObjectURL(u)); urls.current.clear() }
+    return () => { gone = true; urls.current.clear() }
   }, [file])
   // A path inside the help file, from a link on a page (relative, or written as ms-its:…::/path).
   const resolve = (from: string, href: string) => {
@@ -721,7 +722,14 @@ export function ChmView({ file }: { file: File }) {
   }
   const urlOf = (path: string, type: string) => {
     let u = urls.current.get(path)
-    if (!u && help?.files.has(path)) { u = URL.createObjectURL(new Blob([help.files.get(path) as BlobPart], { type })); urls.current.set(path, u) }
+    // Written into the page itself: the page is shown sealed off from Sidepage, and cannot reach a link made outside it.
+    const bytes = u ? undefined : help?.files.get(path)
+    if (bytes) {
+      let text = ''
+      for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192))
+      u = `data:${type || PICTURE_TYPES[path.split('.').pop() ?? ''] || 'application/octet-stream'};base64,${btoa(text)}`
+      urls.current.set(path, u)
+    }
     return u
   }
   const pageHtml = (path: string) => {
@@ -769,7 +777,7 @@ export function ChmView({ file }: { file: File }) {
     </>}>
       {help && <WithAside>
         <div className="aside-main"><iframe ref={frame} className="small-page" title={baseName(file.name)} sandbox="allow-scripts allow-popups" srcDoc={page ? pageHtml(page) : ''} /></div>
-        <Aside id="chm" title="Contents" open={open} onClose={() => setOpen(false)}>
+        <Aside id="chm" start title="Contents" open={open} onClose={() => setOpen(false)}>
           <input className="chm-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search the help" aria-label="Search the help" />
           <nav className="chm-topics">
             {found

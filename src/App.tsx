@@ -284,7 +284,7 @@ const components = { doc: DocPanel, note: NotePanel, graph: GraphPanel, review: 
 export default function App() {
   const api = useRef<DockviewApi | null>(null)
   const [notebook, setNotebook] = useState('My notebook')
-  const [paper, setPaper] = useState<Paper>(() => (localStorage.getItem('sidepage:paper') as Paper) || 'lined')
+  const [paper, setPaper] = useState<Paper>(() => (localStorage.getItem('sidepage:paper') as Paper) || 'blank')
   const [empty, setEmpty] = useState(true)
   const theme = useThemeChoice()
   // A short message after something has been done out of sight (a backup made, notes restored).
