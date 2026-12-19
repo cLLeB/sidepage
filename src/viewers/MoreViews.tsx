@@ -684,16 +684,16 @@ export function FontView({ file }: { file: File }) {
 // HEIC/HEIF by libheif-js (LGPL-3.0), Photoshop by ag-psd (MIT) with its layers, TIFF by UTIF.js (MIT), Targa by
 // tga-js (MIT), JPEG XL by jSquash (Apache-2.0), camera RAW by the full-size preview every camera writes into it,
 // icons by the browser, and Netpbm by a few lines here.
-const RAW = ['dng', 'cr2', 'cr3', 'nef', 'nrw', 'arw', 'orf', 'rw2', 'raf', 'pef', 'srw', '3fr', 'ari', 'bay', 'crw', 'dcr', 'erf', 'fff', 'iiq', 'kdc', 'mef', 'mos', 'mrw', 'ptx', 'rwl', 'sr2', 'srf', 'x3f']
+const RAW = ['dng', 'cr2', 'cr3', 'nef', 'nrw', 'arw', 'orf', 'rw2', 'raf', 'pef', 'srw', '3fr', 'ari', 'crw', 'dcr', 'erf', 'fff', 'iiq', 'kdc', 'mef', 'mos', 'mrw', 'rwl', 'sr2', 'srf', 'x3f']
 // Pictures read by ImageMagick (magick-wasm, Apache-2.0), fetched the first time (about 16 MB): by the format each
 // ending names, as some of them carry no mark of their own to be known by.
 const MAGICK: Record<string, string> = {
   pcx: 'PCX', dcx: 'DCX', xbm: 'XBM', xpm: 'XPM', dds: 'DDS', exr: 'EXR', hdr: 'HDR', qoi: 'QOI', jp2: 'JP2', j2k: 'J2K', jpf: 'JP2', jpx: 'JP2',
   sgi: 'SGI', ras: 'RAS', wbmp: 'WBMP', pict: 'PICT', pct: 'PICT', fits: 'FITS', fts: 'FITS', mng: 'MNG', pfm: 'PFM', pam: 'PAM', dpx: 'DPX',
   cin: 'CIN', miff: 'MIFF', xcf: 'XCF',
-  psb: 'PSB', dib: 'BMP', mpo: 'JPEG', insp: 'JPEG', jps: 'JPEG', jfi: 'JPEG', jif: 'JPEG', j2c: 'J2C', jpc: 'JPC', jpt: 'JPT', jpm: 'JPM', jng: 'JNG', rle: 'RLE', hrz: 'HRZ', g3: 'G3', fax: 'FAX', cal: 'CAL', cals: 'CALS',
+  psb: 'PSB', dib: 'BMP', mpo: 'JPEG', insp: 'JPEG', jps: 'JPEG', jfi: 'JPEG', jif: 'JPEG', j2c: 'J2C', jpc: 'JPC', jpm: 'JPM', jng: 'JNG', rle: 'RLE', hrz: 'HRZ', g3: 'G3', fax: 'FAX', cal: 'CAL', cals: 'CALS',
   sun: 'SUN', farbfeld: 'FARBFELD', ff: 'FF', fl32: 'FL32', aai: 'AAI', art: 'ART', avs: 'AVS', mtv: 'MTV', otb: 'OTB', palm: 'PALM', pcd: 'PCD', pcds: 'PCDS', pgx: 'PGX', phm: 'PHM', picon: 'PICON', pix: 'PIX', ptif: 'PTIF',
-  rgf: 'RGF', rla: 'RLA', sfw: 'SFW', sixel: 'SIXEL', six: 'SIX', tim: 'TIM', tm2: 'TM2', vda: 'VDA', vst: 'VST', icb: 'ICB', vicar: 'VICAR', viff: 'VIFF', xv: 'XV', vips: 'VIPS', wpg: 'WPG',
+  rgf: 'RGF', rla: 'RLA', sixel: 'SIXEL', six: 'SIX', tim: 'TIM', tm2: 'TM2', vda: 'VDA', vst: 'VST', icb: 'ICB', vicar: 'VICAR', viff: 'VIFF', xv: 'XV', vips: 'VIPS', wpg: 'WPG',
   icn: 'ICN', ipl: 'IPL', aseprite: 'ASEPRITE', heics: 'HEIC', hif: 'HEIC',
 }
 type Magick = { initializeImageMagick(wasm: URL): Promise<void>; ImageMagick: { read(data: Uint8Array, format: string, then: (image: { width: number; height: number; write(format: string, done: (data: Uint8Array) => void): void }) => void): void }; MagickFormat: Record<string, string> }
@@ -752,6 +752,37 @@ function netpbm(bytes: Uint8Array) {
     out[p * 4] = r; out[p * 4 + 1] = g; out[p * 4 + 2] = b; out[p * 4 + 3] = 255
   }
   return canvasOf(width, height, out)
+}
+// Seattle FilmWorks' photos on disk (.sfw): a JPEG with its markers renamed and its standard tables left out. Both are put
+// back here.
+const FILM_MARKS: Record<number, number> = { 0xc8: 0xd8, 0xd0: 0xe0, 0xcb: 0xdb, 0xa0: 0xc0, 0xa4: 0xc4, 0xca: 0xda, 0xc9: 0xd9 }
+function filmWorks(bytes: Uint8Array): Blob {
+  const b = bytes.slice()
+  const find = (from: number, ...marks: number[]) => { for (let i = from; i < b.length - marks.length + 1; i++) if (marks.every((m, k) => b[i + k] === m)) return i; return -1 }
+  const rename = (i: number) => { b[i + 1] = FILM_MARKS[b[i + 1]] ?? b[i + 1] }
+  const start = find(0, 0xff, 0xc8, 0xff, 0xd0)
+  if (start < 0) throw new Error('This picture is damaged.')
+  rename(start)
+  b.set([0x4a, 0x46, 0x49, 0x46, 0, 1, 0], start + 6)
+  let at = start + 2
+  while (at + 4 < b.length) { rename(at); if (b[at + 1] === 0xda) break; at += ((b[at + 2] << 8) | b[at + 3]) + 2 }
+  const end = find(at, 0xff, 0xc9)
+  if (end < 0) throw new Error('This picture is damaged.')
+  rename(end)
+  return new Blob([b.subarray(start, at), huffman(), b.subarray(at, end + 2)] as BlobPart[], { type: 'image/jpeg' })
+}
+// The tables every JPEG may share (its standard's own, Annex K): how many codes of each length, then what each stands for.
+function huffman(): Uint8Array {
+  const row = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
+  const read = (text: string) => text.match(/../g)!.map(h => parseInt(h, 16))
+  const bright = read('01020300041105122131410613516107227114328191a1082342b1c11552d1f02433627282090a161718191a25262728292a3435363738393a434445464748494a535455565758595a636465666768696a737475767778797a838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9bac2c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae1e2e3e4e5e6e7e8e9eaf1f2f3f4f5f6f7f8f9fa')
+  const colour = read('0001020311040521310612415107617113223281081442 91a1b1c109233352f0156272d10a162434e125f11718191a262728292a35363738393a434445464748494a535455565758595a636465666768696a737475767778797a82838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9bac2c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae2e3e4e5e6e7e8e9eaf2f3f4f5f6f7f8f9fa'.replace(/ /g, ''))
+  const tables: [number, number[], number[]][] = [
+    [0x00, [0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], row(0, 11)], [0x10, [0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7d], bright],
+    [0x01, [0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], row(0, 11)], [0x11, [0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 0x77], colour],
+  ]
+  const body = tables.flatMap(([name, lengths, codes]) => [name, ...lengths, ...codes])
+  return new Uint8Array([0xff, 0xc4, (body.length + 2) >> 8, (body.length + 2) & 255, ...body])
 }
 type Decoded = { canvas?: HTMLCanvasElement; blob?: Blob; layers?: { name: string; canvas?: HTMLCanvasElement; hidden: boolean }[]; facts: [string, string][] }
 export async function decodePicture(file: File): Promise<Decoded> {
@@ -866,6 +897,13 @@ export async function decodePicture(file: File): Promise<Decoded> {
     const m = await addon<Anything>(fromNpm('@jsquash/jxl@1.3.0'))
     const data = await (m.decode ?? m.default.decode)(bytes.buffer)
     return { canvas: canvasOf(data.width, data.height, data.data), facts: [['Size', `${data.width} × ${data.height}`]] }
+  }
+  if (ext === 'sfw') {
+    // Kept with its last row first: drawn the right way up.
+    const upsideDown = await createImageBitmap(filmWorks(bytes))
+    const canvas = canvasOf(upsideDown.width, upsideDown.height), draw = canvas.getContext('2d')!
+    draw.translate(0, canvas.height); draw.scale(1, -1); draw.drawImage(upsideDown, 0, 0)
+    return { canvas, facts: [['Made with', 'Seattle FilmWorks'], ['Size', `${canvas.width} × ${canvas.height}`]] }
   }
   if (MAGICK[ext]) {
     const found = await viaMagick(bytes, MAGICK[ext])
