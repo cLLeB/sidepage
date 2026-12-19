@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { PINCH_INSIDE } from '../lib/pinch'
 import { Aperture, Contrast, Copy, FileDown, House, KeyRound, ListTree, Lock, Maximize, Minus, Music, Pause, Play, Plus, RotateCcw, Square, Timer } from 'lucide-react'
 import { Aside, WithAside, useAsideOpen } from './Aside'
 import { Tool } from '../ui'
@@ -777,7 +778,7 @@ export function ChmView({ file }: { file: File }) {
     </>}>
       {help && <WithAside>
         <div className="aside-main">{/* A frame of its own for each page, made once the page is there: one made empty and filled a moment later could stay blank. */}
-          {page && <iframe key={page} ref={frame} className="small-page" title={baseName(file.name)} sandbox="allow-scripts allow-popups" srcDoc={pageHtml(page)} />}</div>
+          {page && <iframe key={page} ref={frame} className="small-page" title={baseName(file.name)} sandbox="allow-scripts allow-popups" srcDoc={pageHtml(page) + PINCH_INSIDE} />}</div>
         <Aside id="chm" start title="Contents" open={open} onClose={() => setOpen(false)}>
           <input className="chm-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search the help" aria-label="Search the help" />
           <nav className="chm-topics">
@@ -922,8 +923,14 @@ async function readCerts(file: File): Promise<CertFacts[]> {
       if (/CERTIFICATE REQUEST/.test(part.label) || extensionOf(file.name) === 'csr') {
         const req = new x509.Pkcs10CertificateRequest(data)
         out.push({ title: nameOf(req.subject), kind: 'Request for a certificate', pem: req.toString('pem'), rows: [['For', req.subject], ...extensionRows(req.extensions), ['Key', req.publicKey.algorithm.name], ['SHA-256 fingerprint', await hex(req.rawData, 'SHA-256')]] })
-      } else if (/PKCS7/.test(part.label) || ['p7b', 'p7c'].includes(extensionOf(file.name))) {
+      } else if (/PKCS7/.test(part.label) || ['p7b', 'p7c', 'p7', 'p7s'].includes(extensionOf(file.name))) {
         for (const cert of new x509.X509Certificates(data)) out.push(await one(cert))
+      } else if (/X509 CRL/.test(part.label) || extensionOf(file.name) === 'crl') {
+        // An authority's list of the certificates it has taken back.
+        const list = new x509.X509Crl(data)
+        const gone = (list.entries ?? []) as Any[]
+        out.push({ title: `${gone.length.toLocaleString()} taken back`, kind: 'List of certificates no longer trusted', pem: list.toString('pem'), rows: [['By', list.issuer], ['From', list.thisUpdate?.toLocaleString() ?? ''], ['Next list', list.nextUpdate?.toLocaleString() ?? ''],
+          ...gone.slice(0, 500).map((entry: Any) => [`Serial ${entry.serialNumber}`, entry.revocationDate?.toLocaleDateString() ?? ''] as [string, string])] })
       } else if (/PRIVATE KEY/.test(part.label)) {
         out.push({ title: 'A private key', kind: /ENCRYPTED/.test(part.label) ? 'Private key, locked with a password' : 'Private key', pem: '', rows: [['Keep it secret', 'Anyone with this key can act as its owner. Sidepage shows only what it is.']] })
       } else if (/PUBLIC KEY/.test(part.label)) {

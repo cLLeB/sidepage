@@ -37,7 +37,7 @@ async function svgToPng(svg: SVGElement, background = '#ffffff'): Promise<Blob> 
 // Zoom for a drawing: buttons, Ctrl and the wheel, and pinch.
 function useZoom() {
   const [zoom, setZoom] = useState(1)
-  const onWheel = (e: React.WheelEvent) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(z => Math.min(8, Math.max(0.1, z * (e.deltaY < 0 ? 1.1 : 0.9)))) } }
+  const onWheel = (e: React.WheelEvent) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(z => Math.min(8, Math.max(0.1, z * Math.exp(-Math.max(-60, Math.min(60, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY)) * 0.01)))) } }
   const tools = <>
     <Tool quiet icon={Minus} label="Zoom out" onClick={() => setZoom(z => Math.max(0.1, z / 1.25))} />
     <button className="zoom-level" title="Back to the whole drawing" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
@@ -513,6 +513,25 @@ const stamp = (s: number, comma = true) => { const h = Math.floor(s / 3600), m =
 function parseCues(text: string, ext: string): Cue[] {
   if (ext === 'ass' || ext === 'ssa') return text.split(/\r?\n/).filter(l => /^Dialogue:/i.test(l)).map(l => { const p = l.slice(9).split(','); return { start: toSeconds(p[1]), end: toSeconds(p[2]), text: p.slice(9).join(',').replace(/\{[^}]*\}/g, '').replace(/\\N/gi, '\n') } })
   if (ext === 'sbv') return text.split(/\r?\n\r?\n/).map(b => { const [times, ...rest] = b.trim().split(/\r?\n/); const [a, z] = (times ?? '').split(','); return { start: toSeconds(a ?? '0'), end: toSeconds(z ?? '0'), text: rest.join('\n') } }).filter(c => c.text)
+  // Words of songs: the moment each line is sung, until the next.
+  if (ext === 'lrc') {
+    const found = text.split(/\r?\n/).flatMap(l => { const words = l.replace(/\[[^\]]*\]|<[\d:.]+>/g, '').trim(); return [...l.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)].map(([, m, sec]) => ({ start: +m * 60 + Number(sec.replace(':', '.')), end: 0, text: words })) }).sort((a, b) => a.start - b.start)
+    return found.map((c, i) => ({ ...c, end: found[i + 1]?.start ?? c.start + 5 })).filter(c => c.text)
+  }
+  // MicroDVD counts frames (its first line may say how many a second); other .sub files are timed like the rest.
+  if (ext === 'sub' && /^\{\d+\}/.test(text.trim())) {
+    const rate = Number(text.match(/^\{1\}\{1\}([\d.]+)/)?.[1]) || 23.976
+    return [...text.matchAll(/^\{(\d+)\}\{(\d+)\}(.+)$/gm)].filter(([, a, , words]) => !(a === '1' && /^[\d.]+$/.test(words.trim()))).map(([, a, z, words]) => ({ start: +a / rate, end: +z / rate, text: words.replace(/\{[^}]*\}/g, '').replace(/\|/g, '\n').trim() }))
+  }
+  if (ext === 'ttml' || ext === 'dfxp') {
+    const doc = new DOMParser().parseFromString(text, 'text/xml')
+    const time = (t: string | null) => !t ? 0 : /^[\d.]+(h|m|s|ms)$/.test(t) ? parseFloat(t) * (t.endsWith('ms') ? 0.001 : t.endsWith('h') ? 3600 : t.endsWith('m') ? 60 : 1) : toSeconds(t)
+    return [...doc.getElementsByTagNameNS('*', 'p')].map(p => { p.querySelectorAll('br').forEach(br => br.replaceWith('\n')); const start = time(p.getAttribute('begin')); return { start, end: time(p.getAttribute('end')) || start + time(p.getAttribute('dur')), text: (p.textContent ?? '').replace(/[ \t]+/g, ' ').trim() } }).filter(c => c.text)
+  }
+  if (ext === 'smi' || ext === 'sami') {
+    const found = text.split(/<SYNC\s+Start\s*=\s*"?/i).slice(1).map(part => ({ start: parseInt(part) / 1000, end: 0, text: (new DOMParser().parseFromString(part.slice(part.indexOf('>') + 1).replace(/<br\s*\/?>/gi, '\n'), 'text/html').body.textContent ?? '').replace(/\u00a0/g, ' ').trim() }))
+    return found.map((c, i) => ({ ...c, end: found[i + 1]?.start ?? c.start + 4 })).filter(c => c.text)
+  }
   return text.replace(/\r/g, '').split(/\n\n+/).map(block => {
     const lines = block.split('\n'); const at = lines.findIndex(l => l.includes('-->'))
     if (at < 0) return null
@@ -557,6 +576,30 @@ export function SubtitleView({ file }: { file: File }) {
 // ── Reference lists: BibTeX and RIS in any citation style (citation-js, MIT, with the CSL styles) ──
 const STYLES: Record<string, string> = { apa: 'APA', 'modern-language-association': 'MLA', 'chicago-author-date': 'Chicago', ieee: 'IEEE', 'harvard-cite-them-right': 'Harvard', vancouver: 'Vancouver', nature: 'Nature' }
 type Citer = { default: { async(input: string): Promise<{ data: Anything[]; format(kind: string, options: Record<string, unknown>): string }> }; plugins: { config: { get(name: string): { styles?: { add(n: string, x: string): void; has(n: string): boolean }; templates?: { add(n: string, x: string): void; has(n: string): boolean } } } } }
+// EndNote's and PubMed's lists say the same things under other marks: they are read as RIS.
+function asRis(text: string, ext: string): string {
+  if (ext !== 'enw' && ext !== 'nbib') return text
+  const marks: Record<string, string> = ext === 'enw'
+    ? { '%A': 'AU', '%T': 'TI', '%J': 'JO', '%B': 'T2', '%D': 'PY', '%V': 'VL', '%N': 'IS', '%P': 'SP', '%I': 'PB', '%C': 'CY', '%R': 'DO', '%U': 'UR', '%X': 'AB', '%K': 'KW', '%E': 'ED', '%@': 'SN' }
+    : { FAU: 'AU', TI: 'TI', JT: 'JO', DP: 'PY', VI: 'VL', IP: 'IS', PG: 'SP', AB: 'AB', LID: 'DO', IS: 'SN' }
+  const entries = text.replace(/\r/g, '').replace(/\n {6}/g, ' ').trim().split(/\n\s*\n/)
+  return entries.map(entry => {
+    const out: string[] = []
+    let type = 'JOUR'
+    for (const row of entry.split('\n')) {
+      const [, mark, value] = (ext === 'enw' ? row.match(/^(%\S)\s+(.*)$/) : row.match(/^([A-Z]+)\s*- (.*)$/)) ?? []
+      if (!mark) continue
+      if (mark === '%0') { type = /book section/i.test(value) ? 'CHAP' : /book/i.test(value) ? 'BOOK' : /conference/i.test(value) ? 'CONF' : /thesis/i.test(value) ? 'THES' : /web/i.test(value) ? 'ELEC' : /report/i.test(value) ? 'RPRT' : 'JOUR'; continue }
+      const name = marks[mark]
+      if (!name) continue
+      if (name === 'SP') { const [from, to] = value.split(/-+/); out.push(`SP  - ${from}`); if (to) out.push(`EP  - ${to}`) }
+      else if (name === 'PY') out.push(`PY  - ${value.match(/\d{4}/)?.[0] ?? value}`)
+      else if (name === 'DO') { if (ext === 'enw' || /\[doi\]/.test(value)) out.push(`DO  - ${value.replace(/\s*\[doi\]/, '')}`) }
+      else out.push(`${name}  - ${value}`)
+    }
+    return `TY  - ${type}\n${out.join('\n')}\nER  - \n`
+  }).join('\n')
+}
 export function ReferencesView({ file }: { file: File }) {
   const [state, setState] = useState('Reading the references…')
   const [items, setItems] = useState<{ text: string; doi?: string; url?: string; year?: string }[]>([])
@@ -569,7 +612,7 @@ export function ReferencesView({ file }: { file: File }) {
         const { default: Cite, plugins } = await addon<Citer>(fromNpm('citation-js@0.9.0'))
         const csl = plugins.config.get('@csl'); const styles = (csl.styles ?? csl.templates)!
         if (!styles.has(style)) styles.add(style, await (await fetch(`https://raw.githubusercontent.com/citation-style-language/styles/master/${style}.csl`)).text())
-        const cite = await Cite.async(await file.text())
+        const cite = await Cite.async(asRis(await file.text(), extensionOf(file.name)))
         const out = await Promise.all(cite.data.map(async (entry: Anything) => {
           const one = await Cite.async([entry] as unknown as string)
           return { text: one.format('bibliography', { format: 'text', template: style, lang: 'en-GB' }).trim(), doi: entry.DOI, url: entry.URL, year: String(entry.issued?.['date-parts']?.[0]?.[0] ?? '') }

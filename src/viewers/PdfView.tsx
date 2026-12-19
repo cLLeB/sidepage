@@ -55,7 +55,7 @@ type Actions = {
 const commandsFor = (act: { current: Actions }): CommandDefinition[] => [
   // Sidepage's own buttons on the viewer's bar, made as the viewer's own so it sizes them and folds them into its
   // "More" menu like any other when the bar is short of room.
-  { id: 'sidepage:menu', label: 'Sidepage', icon: 'sparkles', run: () => { window.dispatchEvent(new Event('sidepage:pdf-menu')) } },
+  { id: 'sidepage:menu', label: 'Reading and study tools', icon: 'sparkles', run: () => { window.dispatchEvent(new Event('sidepage:pdf-menu')) } },
   { id: 'sidepage:bookmark', label: 'Bookmark this page', icon: 'bookmark', active: ({ appState }: { appState: { bookmarked?: boolean } }) => !!appState?.bookmarked, run: () => act.current.bookmark() },
   // One full screen only: Sidepage's Focus (only the pages, and the way out). The viewer's own is hidden.
   { id: 'view:fullscreen', label: 'Full screen', icon: 'fullscreen', visible: () => false, run: () => { window.dispatchEvent(new Event('sidepage:focus')) } },
@@ -359,7 +359,11 @@ export default function PdfView({ file }: { file: File }) {
       void part
     },
   }
-  const commands = useMemo(() => commandsFor(act), [])
+  // The viewer's bar is sealed off from the page, where the translator (lib/language.ts) cannot reach: the names of
+  // Sidepage's buttons on it are given in the reader's language from the start.
+  const [words, setWords] = useState<Record<string, string> | null>(() => uiLanguage() === 'fr' ? null : {})
+  useEffect(() => { if (!words) void import('../lib/french').then(m => setWords(m.FRENCH), () => setWords({})) }, [words])
+  const commands = useMemo(() => commandsFor(act).map(command => ({ ...command, label: typeof command.label === 'string' ? words?.[command.label] ?? command.label : command.label }) as CommandDefinition), [words])
 
   // ── Reading the words of pictures (scanned pages) ──
   const wordsFrom = async (picture: HTMLCanvasElement, number: number) => {
@@ -722,7 +726,7 @@ export default function PdfView({ file }: { file: File }) {
       onTouchMoveCapture={() => pacer.scrolledByHand()}
       {...peek.handlers}
     >
-      {src && (
+      {src && words && (
         <PDFViewer
           key={focus ? 'focus' : 'reading'}
           src={src}
@@ -758,7 +762,7 @@ export default function PdfView({ file }: { file: File }) {
         {voice.speaking && <Tool quiet icon={Square} label="Stop reading" on onClick={readAloud} />}
       </div>
       <div className="embed-menu-anchor">
-              <Menu quiet icon={Sparkles} label="Sidepage" hint="Reading aids, taking from the page, study marks" opener="sidepage:pdf-menu" wide>
+              <Menu quiet icon={Sparkles} label="Reading and study tools" hint="Reading aids, taking from the page, study marks" opener="sidepage:pdf-menu" wide>
                 {bookmarks.list.length > 0 && <>
                   <p className="menu-head">Bookmarks</p>
                   {bookmarks.list.map(mark => <button key={mark.place} className="menu-item" onClick={() => go(pageOf(mark.place))}>{mark.label}</button>)}

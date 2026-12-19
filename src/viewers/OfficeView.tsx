@@ -110,7 +110,8 @@ function OfficeReader({ file, onEdit, pandoc }: { file: File; onEdit?: () => voi
 
   // Which page is in view, told to the notes and the study guide; a link in a note brings its page back.
   const [page, setPage] = useState(1)
-  usePinchZoom(host, ready)
+  // One zoom, whichever way it is asked for: the buttons, Ctrl and the wheel, or a pinch.
+  const [zoom, setZoom] = usePinchZoom(host, ready)
   useEffect(() => {
     const el = host.current
     if (!el || !ready) return
@@ -138,9 +139,7 @@ function OfficeReader({ file, onEdit, pandoc }: { file: File; onEdit?: () => voi
 
   // What a word processor offers a reader: the headings to go to, find, larger or smaller, how long it is, and the
   // words saved as Markdown or plain text.
-  const [zoom, setZoom] = useState(1)
   const [find, setFind] = useState('')
-  useEffect(() => { if (host.current) (host.current.style as unknown as { zoom: string }).zoom = String(zoom) }, [zoom, ready])
   const headings = () => ready && host.current ? [...host.current.querySelectorAll<HTMLElement>('h1, h2, h3, p[class*="Heading"], p[class*="heading"], p[class*="Title"]')]
     .map(el => ({ el, text: (el.textContent ?? '').trim(), depth: /3/.test(el.tagName + el.className) ? 2 : /2/.test(el.tagName + el.className) ? 1 : 0 })).filter(h => h.text).slice(0, 200) : []
   const words = () => (host.current?.innerText.trim().split(/\s+/).length ?? 0)
@@ -159,9 +158,9 @@ function OfficeReader({ file, onEdit, pandoc }: { file: File; onEdit?: () => voi
       <div className="viewer-bar">
         {ready && pagesOf(host.current!).length > 1 && <span className="viewer-pos">p. {page} / {pagesOf(host.current!).length}</span>}
         <span className="spacer" />
-        <Tool quiet icon={Minus} label="Zoom out" onClick={() => setZoom(z => Math.max(0.5, +(z - 0.1).toFixed(2)))} />
+        <Tool quiet icon={Minus} label="Zoom out" onClick={() => setZoom(+(zoom - 0.1).toFixed(2))} />
         <button className="zoom-level" title="Back to 100%" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
-        <Tool quiet icon={Plus} label="Zoom in" onClick={() => setZoom(z => Math.min(3, +(z + 0.1).toFixed(2)))} />
+        <Tool quiet icon={Plus} label="Zoom in" onClick={() => setZoom(+(zoom + 0.1).toFixed(2))} />
         <Menu icon={ListTree} label="Contents and find" quiet>
           {close => <div className="picture-menu doc-menu">
             <label className="table-filter"><Search size={14} /><input className="stay" placeholder="Find in the document" value={find} onChange={e => setFind(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') findNext() }} /></label>

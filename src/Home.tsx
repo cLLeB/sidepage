@@ -25,8 +25,15 @@ const FAMILY_NAMES: [keyof typeof FAMILIES, string][] = [
   ['access', 'Spreadsheets'], ['dicom', 'Pictures'], ['hdf', 'Data'], ['guitar', 'Music'], ['abc', 'Music'], ['xps', 'Documents'], ['dwg', 'Diagrams'],
   ['bpmn', 'Diagrams'], ['pgp', 'Locked files'], ['chm', 'Documents'], ['odp', 'Slides'], ['cert', 'Locked files'], ['mindmap', 'Diagrams'], ['playlist', 'Music'], ['illustrator', 'Pictures'], ['flash', 'Videos'], ['tracker', 'Music'], ['postscript', 'Documents'], ['pst', 'Email'], ['odg', 'Diagrams'], ['code', 'Code'],
 ]
+// Kinds shown through another kind's viewer (lib/turn.ts), by what they are.
+const TURNED_AS: [string, string][] = [
+  ['Spreadsheets', 'sav zsav por dta sas7bdat xpt rds rdata rda mat arrow feather ipc sxc stc gsheet ots'], ['Documents', 'sxw stw fodt enex htmlz txtz hwp hwpx gdoc gform'], ['Slides', 'sxi sti gslides thmx'],
+  ['Pictures', 'emf wmf fig xd afdesign afphoto afpub cdr indd indt pdn idml'], ['Diagrams', 'sxd std vsdx vssx vstx vsdm ggb gdraw dwfx'], ['Web pages', 'webarchive'], ['Flashcards', 'apkg colpkg'], ['Maps', 'fit igc osm'],
+  ['Code', 'wasm'], ['Email', 'emlx oft'], ['Fonts', 'eot'], ['Books', 'kepub ibooks'], ['Music', 'rmi smf'],
+]
 const kindOf = (name: string) => {
   const ext = extensionOf(name)
+  if ((FAMILIES.turned as readonly string[]).includes(ext)) return TURNED_AS.find(([, endings]) => endings.split(' ').includes(ext))?.[0] ?? '3D models'
   if (BOOKS[ext]) return BOOKS[ext]
   if (PICTURE_EXTENSIONS.includes(ext)) return 'Pictures'
   return FAMILY_NAMES.find(([family]) => (FAMILIES[family] as readonly string[]).includes(ext))?.[1] ?? 'Files'

@@ -102,10 +102,38 @@ function unixCompress(bytes: Uint8Array): Uint8Array {
   return new Uint8Array(out)
 }
 
+// LZ4 frames: blocks of plain letters and "copy what came N back", each block on its own length.
+function lz4(bytes: Uint8Array): Uint8Array {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length), flags = bytes[4]
+  let at = 7 + (flags & 8 ? 8 : 0) + (flags & 1 ? 4 : 0)
+  let out = new Uint8Array(Math.max(1 << 16, bytes.length * 4)), n = 0
+  const room = (more: number) => { if (n + more > out.length) { const wider = new Uint8Array(Math.max(out.length * 2, n + more)); wider.set(out.subarray(0, n)); out = wider } }
+  while (at + 4 <= bytes.length) {
+    const size = view.getUint32(at, true); at += 4
+    if (!size) break
+    const length = size & 0x7fffffff, end = at + length
+    if (size >>> 31) { room(length); out.set(bytes.subarray(at, end), n); n += length; at = end }
+    while (at < end) {
+      const token = bytes[at++]
+      let plain = token >> 4
+      if (plain === 15) { let more; do { more = bytes[at++]; plain += more } while (more === 255) }
+      room(plain); out.set(bytes.subarray(at, at + plain), n); n += plain; at += plain
+      if (at >= end) break
+      const back = bytes[at] | bytes[at + 1] << 8; at += 2
+      let copy = (token & 15) + 4
+      if ((token & 15) === 15) { let more; do { more = bytes[at++]; copy += more } while (more === 255) }
+      if (!back || back > n) throw new Error('This file looks damaged.')
+      room(copy); for (let i = 0; i < copy; i++, n++) out[n] = out[n - back]
+    }
+    at = end + (flags & 16 ? 4 : 0)
+  }
+  return out.slice(0, n)
+}
+
 export async function unpackSingle(file: File): Promise<Unpacked | null> {
   const bytes = new Uint8Array(await file.arrayBuffer())
   let out: Uint8Array | null = null
-  if (starts(bytes, 0x1f, 0x8b)) out = await stream(bytes, 'gzip')
+  if (starts(bytes, 0x1f, 0x8b)) out = await stream(bytes, 'gzip').catch(async () => (await addon<{ ungzip(b: Uint8Array): Uint8Array }>(fromNpm('pako@2.1.0'))).ungzip(bytes))
   else if (starts(bytes, 0x42, 0x5a, 0x68)) {
     const m = await addon<Record<string, unknown>>(fromNpm('seek-bzip@2.0.0'))
     const bzip = (m.default ?? m) as { decode(input: Uint8Array): ArrayLike<number> }
@@ -115,6 +143,8 @@ export async function unpackSingle(file: File): Promise<Unpacked | null> {
   } else if (starts(bytes, 0x4c, 0x5a, 0x49, 0x50)) out = await lzip(bytes)
   else if (starts(bytes, 0x1f, 0x9d)) out = unixCompress(bytes)
   else if (bytes[0] === 0x5d && bytes[1] === 0x00) out = await lzma(bytes)
+  else if (starts(bytes, 0x28, 0xb5, 0x2f, 0xfd)) out = (await addon<{ decompress(b: Uint8Array): Uint8Array }>(fromNpm('fzstd@0.1.1'))).decompress(bytes)
+  else if (starts(bytes, 0x04, 0x22, 0x4d, 0x18)) out = lz4(bytes)
   return out ? { name: innerName(file.name), bytes: out } : null
 }
 

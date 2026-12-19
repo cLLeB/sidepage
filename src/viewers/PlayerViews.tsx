@@ -250,7 +250,7 @@ export function PstView({ file }: { file: File }) {
                 ))}</div>}
                 {message.html && !pictures && /<img[^>]+src=["']?https?:/i.test(message.html) && <button className="pst-pictures" onClick={() => setPictures(true)}>Show pictures from the web</button>}
               </header>
-              <iframe key={message.index} className="pst-body" title={message.subject} sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={body} />
+              <iframe key={message.index} className="pst-body" title={message.subject} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={body} />
             </> : <p className="small-note pst-none">Choose a message to read it.</p>}
           </div>
         </div></div>

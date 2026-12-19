@@ -219,7 +219,28 @@ export async function openOdp(file: File): Promise<OdpDeck> {
         if (!inner && cls && !master) return ''
         return `<div class="odp-shape" style="position:absolute;${place(el)};${s.css};${s.text}">${inner}</div>`
       }
-      case 'rect': case 'ellipse': case 'custom-shape': case 'circle': case 'polygon': case 'path': case 'polyline': {
+      // OpenOffice 1 puts a text or a picture straight on the page, with no frame around it.
+      case 'text-box': {
+        const s = await shapeStyle(el)
+        const inner = block(el, s.outline, 0)
+        return inner ? `<div class="odp-shape" style="position:absolute;${place(el)};${s.css};${s.text}">${inner}</div>` : ''
+      }
+      case 'image': {
+        const u = await picture((el.getAttributeNS(NS.xlink, 'href') ?? '').replace(/^#/, ''))
+        return u ? `<img src="${u}" alt="" style="position:absolute;${place(el)};object-fit:fill">` : ''
+      }
+      // Drawn by its own outline, in the units its viewBox gives.
+      case 'path': case 'polygon': case 'polyline': {
+        const p = { ...props('graphic', at(el, 'draw', 'style-name')) }
+        const box = at(el, 'svg', 'viewBox') ?? `0 0 ${px(at(el, 'svg', 'width')) || 1} ${px(at(el, 'svg', 'height')) || 1}`
+        const paint = el.localName === 'polyline' || p['fill'] === 'none' ? 'none' : p['fill-color'] ?? '#99ccff'
+        const line = p['stroke'] === 'none' ? 'none' : p['stroke-color'] ?? '#000'
+        const looks = `fill="${esc(paint)}" fill-rule="evenodd" stroke="${esc(line)}" stroke-width="${Math.max(1, px(p['stroke-width']))}" vector-effect="non-scaling-stroke"`
+        const outline = el.localName === 'path' ? `<path d="${esc(at(el, 'svg', 'd') ?? '')}" ${looks}/>` : `<${el.localName} points="${esc(at(el, 'draw', 'points') ?? '')}" ${looks}/>`
+        const words = block(el, null, 0)
+        return `<div class="odp-shape" style="position:absolute;${place(el)}"><svg viewBox="${esc(box)}" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${outline}</svg>${el.textContent?.trim() ? `<div style="position:relative;${paraCss(p)}">${words}</div>` : ''}</div>`
+      }
+      case 'rect': case 'ellipse': case 'custom-shape': case 'circle': {
         const s = await shapeStyle(el)
         const kind = el.localName === 'custom-shape' ? at([...el.children].find(c => c.localName === 'enhanced-geometry') ?? el, 'draw', 'type') ?? '' : el.localName
         const round = /ellipse|circle/.test(kind) ? 'border-radius:50%;' : /round/.test(kind) ? 'border-radius:12%;' : ''

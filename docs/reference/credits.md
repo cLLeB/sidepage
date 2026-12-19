@@ -80,6 +80,17 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | QR codes | [node-qrcode](https://github.com/soldair/node-qrcode) | MIT |
 | Library catalogues (OPDS) | [foliate-js](https://github.com/johnfactotum/foliate-js)'s OPDS reader | MIT |
 | Map files (GPX, KML, TCX) | [togeojson](https://github.com/placemark/togeojson), [TopoJSON client](https://github.com/topojson/topojson-client), [Leaflet](https://github.com/Leaflet/Leaflet) with [OpenStreetMap](https://www.openstreetmap.org) and [OpenTopoMap](https://opentopomap.org) | BSD-2-Clause, ISC, BSD-2-Clause; map data ODbL, CC BY-SA |
+| 3D models from Blender, games and older programs | [assimpjs](https://github.com/kovacsv/assimpjs) on [assimp](https://github.com/assimp/assimp) | MIT, BSD-3-Clause |
+| USD and X3D scenes | [three.js](https://github.com/mrdoob/three.js) | MIT |
+| SPSS, Stata, SAS, R and MATLAB data | [webR](https://github.com/r-wasm/webr) with [haven](https://github.com/tidyverse/haven) and [R.matlab](https://github.com/HenrikBengtsson/R.matlab) | GPL-2.0 or later, MIT, LGPL-2.1 |
+| Arrow and Feather tables | [Apache Arrow](https://github.com/apache/arrow-js) | Apache-2.0 |
+| Windows metafiles (EMF, WMF) | [rtf.js](https://github.com/tbluemel/rtf.js) | MIT |
+| Hangul documents | [hwp.js](https://github.com/hahnlee/hwp.js) | Apache-2.0 |
+| Garmin activities | [fit-file-parser](https://github.com/jimmykane/fit-parser) | MIT |
+| OpenStreetMap extracts | [osmtogeojson](https://github.com/tyrasd/osmtogeojson) | MIT |
+| WebAssembly as text | [wabt.js](https://github.com/AssemblyScript/wabt.js) | Apache-2.0 |
+| Previews kept in SolidWorks, 3ds Max and Revit files | [SheetJS CFB](https://github.com/SheetJS/js-cfb) | Apache-2.0 |
+| Zstandard and gzip files | [fzstd](https://github.com/101arrowz/fzstd), [pako](https://github.com/nodeca/pako) | MIT |
 | Typst in notes | [Typst](https://github.com/typst/typst) through [typst.ts](https://github.com/Myriad-Dreamin/typst.ts) | Apache-2.0 |
 | R in notes | [webR](https://github.com/r-wasm/webr) | GPL-3.0 (its R binaries), MIT |
 | Word 97 to 2003 (.doc) | [@file-viewer/doc](https://www.npmjs.com/package/@file-viewer/doc) | MIT |

@@ -437,7 +437,7 @@ export function SavedPageView({ file }: { file: File }) {
       <span className="grow" />
       {isWebLink(page.from) && <Tool quiet icon={SquareArrowOutUpRight} label="Open the page as it is now" onClick={() => openLink(page.from)} />}
     </>}>
-      {page && <iframe className="small-page" title={page.subject || file.name} sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={page.html} />}
+      {page && <iframe className="small-page" title={page.subject || file.name} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={page.html} />}
     </Frame>
   )
 }
@@ -1002,6 +1002,13 @@ function readPlaylist(text: string, ext: string): { tracks: Track[]; stream: boo
       const get = (n: string) => [...t.children].find(c => c.localName === n)?.textContent?.trim() ?? ''
       return { location: decodeURI(get('location')), title: [get('creator'), get('title')].filter(Boolean).join(' · '), seconds: Number(get('duration')) / 1000 || 0 }
     }).filter(t => t.location) }
+  }
+  // Windows Media's lists: <media src="…"> and <entry><ref href="…">, not always well-formed.
+  if (['wpl', 'asx', 'wax', 'wvx'].includes(ext) && text.includes('<')) {
+    const doc = new DOMParser().parseFromString(text, 'text/html')
+    const found = ext === 'wpl' ? [...doc.querySelectorAll('media[src]')].map(m => ({ location: m.getAttribute('src') ?? '', title: '', seconds: 0 }))
+      : [...doc.querySelectorAll('entry')].map(e => ({ location: e.querySelector('ref')?.getAttribute('href') ?? '', title: e.querySelector('title')?.textContent?.trim() ?? '', seconds: 0 }))
+    return { stream: false, tracks: found.filter(t => t.location).map(t => ({ ...t, title: t.title || t.location.split(/[\\/]/).pop() || t.location })) }
   }
   const tracks: Track[] = []
   let info: { title: string; seconds: number } | null = null

@@ -172,6 +172,9 @@ export function SheetView({ file }: { file: File }) {
         ? XLSX.read(await file.text(), { type: 'string', FS: ext === 'tsv' ? '\t' : undefined })
         : ext === 'prn' ? fixedWidth(XLSX, await file.text())
         : XLSX.read(await file.arrayBuffer(), { cellDates: true, sheetStubs: true })
+      if (!read.SheetNames.length) throw new Error('This spreadsheet could not be read.')
+      // A date an old program wrote badly (dBase, Lotus) is left empty rather than stopping the whole sheet.
+      for (const name of read.SheetNames) for (const at of Object.keys(read.Sheets[name])) { const cell = read.Sheets[name][at]; if (at[0] !== '!' && cell?.v instanceof Date && Number.isNaN(cell.v.getTime())) Object.assign(cell, { t: 's', v: '', w: '' }) }
       // Stubs are asked for so that a formula saved without its answer is not dropped; other empty cells are.
       for (const name of read.SheetNames) for (const at of Object.keys(read.Sheets[name])) if (at[0] !== '!' && read.Sheets[name][at].t === 'z' && !read.Sheets[name][at].f) delete read.Sheets[name][at]
       const { calculate, unanswered } = await import('../lib/sheetMath')
@@ -481,6 +484,8 @@ export function MoleculeView({ file }: { file: File }) {
         const made = $3Dmol.createViewer(host.current, { backgroundColor: panelColour() })
         const kind = extensionOf(file.name) === 'mmcif' ? 'cif' : extensionOf(file.name)
         made.addModel(await file.text(), kind)
+        // Ribbons follow the backbone of a protein or of DNA: anything smaller is shown as sticks from the start.
+        if (!gone && made.selectedAtoms({ atom: ['CA', 'P'] }).length < 4) setLook(now => now === 'cartoon' ? 'stick' : now)
         viewer.current = made
         setState('')
       } catch (error) { if (!gone) setState(addonProblem(error)) }
@@ -560,13 +565,18 @@ function Recording({ file }: { file: File }) {
       if (made.current) URL.revokeObjectURL(made.current)
       made.current = URL.createObjectURL(blob)
       setUrl(made.current)
-      setBusy(next === 'copy' ? '' : 'Made playable on this device.')
-      if (next === 'encode') setTimeout(() => setBusy(now => now === 'Made playable on this device.' ? '' : now), 4000)
+      setBusy('')
     } catch (error) {
       // Pictures and sound that cannot go into an MP4 as they are (an old codec) are made again instead.
       if (next === 'copy') return void unplayable()
       setBusy(addonProblem(error))
     }
+  }
+  // An old film can play its sound and no picture (MPEG-4 ASP, MPEG-2, H.263…): the player says nothing is wrong, so it
+  // is looked at once it is ready, and made again. Should that fail, what does play is kept.
+  const pictured = async (el: HTMLVideoElement) => {
+    if (!video || el.videoWidth || tried.current === 'encode') return
+    await unplayable()
   }
   useEffect(() => {
     // A recording on the computer is streamed from where it lies (a film of many gigabytes plays at once).
@@ -759,7 +769,7 @@ function Recording({ file }: { file: File }) {
       <div className={video ? 'media-host video' : 'media-host audio'}>
         {!video && (cover ? <img className="media-cover" src={cover} alt="" /> : <div className="media-cover blank" style={artOf(title)}><Music size={64} strokeWidth={1.5} aria-hidden /></div>)}
         {!video && <h2 className="media-title">{title}</h2>}
-        {url && <Player ref={player} src={url} controls={video} preload="metadata" playsInline onError={() => void unplayable()}>
+        {url && <Player ref={player} src={url} controls={video} preload="metadata" playsInline onError={() => void unplayable()} onLoadedMetadata={e => void pictured(e.currentTarget as HTMLVideoElement)}>
           {subs && <track kind="subtitles" src={subs} default label="Subtitles" />}
         </Player>}
         {url && !video && <MediaTransport media={player} ready={!!url} />}

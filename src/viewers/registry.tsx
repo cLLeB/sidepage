@@ -14,6 +14,7 @@ const WebView = lazy(() => import('./WebView'))
 const ImageView = lazy(() => import('./ImageView'))
 const CodeView = lazy(() => import('./CodeView'))
 const OdpView = lazy(() => import('./OdpView'))
+const TurnedView = lazy(() => import('./Turned'))
 // Kinds only some readers have, each shown by an open-source viewer fetched on first use (viewers/AddonViews.tsx).
 const addonView = <K extends string>(name: K) => lazy(() => import('./AddonViews').then(m => ({ default: (m as unknown as Record<K, React.ComponentType<{ file: File }>>)[name] })))
 const ModelView = addonView('ModelView'), SheetView = addonView('SheetView'), TexView = addonView('TexView'), MusicView = addonView('MusicView'),
@@ -30,6 +31,7 @@ export function viewerFor(name: string) {
   if (PICTURE_EXTENSIONS.includes(ext)) return ImageView
   if (['epub', 'mobi', 'azw', 'azw3', 'kf8', 'fb2', 'fbz', 'cbz', 'cbr', 'cb7', 'cbt'].includes(ext)) return BookView
   if (KINDS.document.includes(ext)) return OfficeView
+  if (KINDS.turned.includes(ext)) return TurnedView
   if (KINDS.slides.includes(ext)) return PptView
   if (ext === 'djvu' || ext === 'djv') return DjvuView
   if (['txt', 'md', 'markdown', 'html', 'htm'].includes(ext)) return TextView

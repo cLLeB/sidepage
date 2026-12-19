@@ -290,7 +290,7 @@ export function ArchiveView({ file }: { file: File }) {
         }
         const all = (await archive.getFilesArray()) as unknown as { file: { name: string; size: number; lastModified?: number; extract(): Promise<File> }; path: string }[]
         if (gone) return
-        if (!all.length && await single()) return
+        if (!all.length && (await single() || await bySeven())) return
         setItems(all.map(({ file: inner, path }) => ({ path: path.replace(/^\/+/, ''), name: inner.name, size: inner.size, modified: inner.lastModified, extract: () => inner.extract() })))
         setState(all.length ? '' : 'This archive is empty.')
       }
@@ -302,6 +302,7 @@ export function ArchiveView({ file }: { file: File }) {
         if (gone) { seven.close(); return true }
         closeSeven = seven.close
         const files = seven.items.filter(i => !i.folder)
+        if (!files.length && !SEVEN_FIRST.includes(extensionOf(file.name))) { seven.close(); return false }
         setItems(files.map(i => ({ path: i.path, name: i.name, size: i.size, modified: i.modified, extract: async () => {
           const got = (await seven.extract([i.path + i.name])).get(i.path + i.name)
           if (!got) throw new Error(`${i.name} could not be taken out.`)
@@ -628,7 +629,7 @@ export function FontView({ file }: { file: File }) {
         setState('')
         // The names and the letters it holds (opentype.js reads all but WOFF2 and collections).
         const ext = extensionOf(file.name)
-        if (ext !== 'woff2' && ext !== 'ttc') {
+        if (ext !== 'woff2' && new Uint8Array(bytes)[0] !== 0x74) {
           const opentype = await addon<Anything>(fromNpm('opentype.js@1.3.4'))
           const font = (opentype.parse ?? opentype.default.parse)(bytes)
           const n = font.names ?? {}
@@ -680,6 +681,10 @@ const MAGICK: Record<string, string> = {
   pcx: 'PCX', dcx: 'DCX', xbm: 'XBM', xpm: 'XPM', dds: 'DDS', exr: 'EXR', hdr: 'HDR', qoi: 'QOI', jp2: 'JP2', j2k: 'J2K', jpf: 'JP2', jpx: 'JP2',
   sgi: 'SGI', ras: 'RAS', wbmp: 'WBMP', pict: 'PICT', pct: 'PICT', fits: 'FITS', fts: 'FITS', mng: 'MNG', pfm: 'PFM', pam: 'PAM', dpx: 'DPX',
   cin: 'CIN', miff: 'MIFF', xcf: 'XCF',
+  psb: 'PSB', dib: 'BMP', mpo: 'JPEG', jps: 'JPEG', jfi: 'JPEG', jif: 'JPEG', j2c: 'J2C', jpc: 'JPC', jpt: 'JPT', jpm: 'JPM', jng: 'JNG', rle: 'RLE', hrz: 'HRZ', g3: 'G3', fax: 'FAX', cal: 'CAL', cals: 'CALS',
+  sun: 'SUN', farbfeld: 'FARBFELD', ff: 'FF', fl32: 'FL32', aai: 'AAI', art: 'ART', avs: 'AVS', mtv: 'MTV', otb: 'OTB', palm: 'PALM', pcd: 'PCD', pcds: 'PCDS', pes: 'PES', pgx: 'PGX', phm: 'PHM', picon: 'PICON', pix: 'PIX', ptif: 'PTIF',
+  rgf: 'RGF', rla: 'RLA', sfw: 'SFW', sixel: 'SIXEL', six: 'SIX', tim: 'TIM', tm2: 'TM2', vda: 'VDA', vst: 'VST', icb: 'ICB', vicar: 'VICAR', viff: 'VIFF', xv: 'XV', vips: 'VIPS', wpg: 'WPG',
+  icn: 'ICN', ipl: 'IPL', aseprite: 'ASEPRITE', mvg: 'MVG', heics: 'HEIC', hif: 'HEIC',
 }
 type Magick = { initializeImageMagick(wasm: URL): Promise<void>; ImageMagick: { read(data: Uint8Array, format: string, then: (image: { width: number; height: number; write(format: string, done: (data: Uint8Array) => void): void }) => void): void }; MagickFormat: Record<string, string> }
 let magick: Promise<Magick> | null = null
@@ -767,13 +772,33 @@ export async function decodePicture(file: File): Promise<Decoded> {
   // Mac icons (.icns): the largest picture inside, most kept as PNG.
   if (ext === 'icns') {
     const v = new globalThis.DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-    let best: Uint8Array | null = null
+    let best: Uint8Array | null = null, older: Uint8Array | null = null
+    let plain = { side: 0, colours: new Uint8Array() as Uint8Array, masks: new Map<number, Uint8Array>() }
     for (let at = 8; at + 8 <= bytes.length;) {
       const length = v.getUint32(at + 4)
       if (length < 8) break
       const data = bytes.subarray(at + 8, at + length)
       if (data[0] === 0x89 && data[1] === 0x50 && (!best || data.length > best.length)) best = data
+      if (((data[4] === 0x6a && data[5] === 0x50) || (data[0] === 0xff && data[1] === 0x4f)) && (!older || data.length > older.length)) older = data
+      // Older still: red, then green, then blue, each with its repeats counted, and how solid it is in a part of its own.
+      const kind = new TextDecoder('latin1').decode(bytes.subarray(at, at + 4)), side = ({ is32: 16, il32: 32, ih32: 48, it32: 128 } as Record<string, number>)[kind]
+      if (side && side > plain.side) plain = { ...plain, side, colours: kind === 'it32' ? data.subarray(4) : data }
+      const mask = ({ s8mk: 16, l8mk: 32, h8mk: 48, t8mk: 128 } as Record<string, number>)[kind]
+      if (mask) plain.masks.set(mask, data)
       at += length
+    }
+    if (!best && older) { const found = await viaMagick(older as Uint8Array, (older as Uint8Array)[0] === 0xff ? 'J2K' : 'JP2'); return { blob: found.blob, facts: [['Size', `${found.width} × ${found.height}`]] } }
+    if (!best && plain.side) {
+      const { side, colours, masks } = plain, count = side * side, rgba = new Uint8ClampedArray(count * 4), solid = masks.get(side)
+      let from = 0
+      for (let channel = 0; channel < 3; channel++) for (let n = 0; n < count && from < colours.length;) {
+        const c = colours[from++]
+        if (c < 128) for (let k = 0; k <= c && n < count; k++) rgba[n++ * 4 + channel] = colours[from++]
+        else { for (let k = 0; k < c - 125 && n < count; k++) rgba[n++ * 4 + channel] = colours[from]; from++ }
+      }
+      for (let n = 0; n < count; n++) rgba[n * 4 + 3] = solid ? solid[n] : 255
+      const blob = await new Promise<Blob>(done => canvasOf(side, side, rgba).toBlob(b => done(b!), 'image/png'))
+      return { blob, facts: [['Size', `${side} × ${side}`]] }
     }
     if (!best) throw new Error('This icon keeps its pictures in an older form not shown here.')
     return { blob: new Blob([best.slice() as BlobPart], { type: 'image/png' }), facts: [] }
@@ -837,7 +862,9 @@ export async function decodePicture(file: File): Promise<Decoded> {
     return { blob: found.blob, facts: [['Size', `${found.width} × ${found.height}`]] }
   }
   if (RAW.includes(ext)) {
-    const blob = rawPreview(bytes)
+    // Some cameras keep the shot itself as a JPEG of a kind no browser draws: that one is developed instead.
+    const found = rawPreview(bytes)
+    const blob = found && await createImageBitmap(found).then(b => { b.close(); return found }, () => null)
     if (!blob) throw new Error('This camera file holds no preview to show.')
     return { blob, facts: [['Shown', 'The camera’s own full-size preview']] }
   }

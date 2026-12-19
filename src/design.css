@@ -695,3 +695,8 @@ label.page-jump:focus-within { box-shadow: inset 0 0 0 1px var(--focus), 0 0 0 3
 :is(.viewer-bar[data-compact='true'], .app.phone .viewer-bar) > .file-facts { flex: 0 1 auto; min-width: 72px; }
 .file-facts > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-facts > svg { flex: none; }
+
+/* The search keeps everything inside itself: its words shorten before its shortcut is pushed out. */
+.topbar .jump { overflow: hidden; }
+.topbar .jump span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar .jump :is(svg, kbd) { flex: none; }

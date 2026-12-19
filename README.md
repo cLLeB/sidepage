@@ -83,6 +83,17 @@ Every kind of file Sidepage reads, each by the project that knows it best.
 | Mind maps from XMind, FreeMind and OPML | [Mind Elixir](https://github.com/SSShooter/mind-elixir-core) | MIT |
 | Live streams in playlists | [hls.js](https://github.com/video-dev/hls.js) | Apache-2.0 |
 | Flash | [Ruffle](https://github.com/ruffle-rs/ruffle) | MIT or Apache-2.0 |
+| 3D models from Blender, games and older programs | [assimpjs](https://github.com/kovacsv/assimpjs) on [assimp](https://github.com/assimp/assimp) | MIT, BSD-3-Clause |
+| USD and X3D scenes | [three.js](https://github.com/mrdoob/three.js) | MIT |
+| SPSS, Stata, SAS, R and MATLAB data | [webR](https://github.com/r-wasm/webr) with [haven](https://github.com/tidyverse/haven) and [R.matlab](https://github.com/HenrikBengtsson/R.matlab) | GPL-2.0 or later, MIT, LGPL-2.1 |
+| Arrow and Feather tables | [Apache Arrow](https://github.com/apache/arrow-js) | Apache-2.0 |
+| Windows metafiles (EMF, WMF) | [rtf.js](https://github.com/tbluemel/rtf.js) | MIT |
+| Hangul documents | [hwp.js](https://github.com/hahnlee/hwp.js) | Apache-2.0 |
+| Garmin activities | [fit-file-parser](https://github.com/jimmykane/fit-parser) | MIT |
+| OpenStreetMap extracts | [osmtogeojson](https://github.com/tyrasd/osmtogeojson) | MIT |
+| WebAssembly as text | [wabt.js](https://github.com/AssemblyScript/wabt.js) | Apache-2.0 |
+| Previews kept in SolidWorks, 3ds Max and Revit files | [SheetJS CFB](https://github.com/SheetJS/js-cfb) | Apache-2.0 |
+| Zstandard and gzip files | [fzstd](https://github.com/101arrowz/fzstd), [pako](https://github.com/nodeca/pako) | MIT |
 | Music from trackers | [libopenmpt](https://lib.openmpt.org) through [chiptune3](https://github.com/DrSnuggles/chiptune) | BSD-3-Clause, MIT |
 | PostScript and EPS | [Ghostscript](https://ghostscript.com) through [ghostscript-wasm](https://github.com/jspawn/ghostscript-wasm) | AGPL-3.0 |
 | Outlook mailboxes (PST, OST) | [pst-extractor](https://github.com/epfromer/pst-extractor) | MIT |

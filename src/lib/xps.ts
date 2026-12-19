@@ -71,7 +71,7 @@ function unlockFont(bytes: Uint8Array, name: string) {
 export async function openXps(file: File): Promise<{ pages: XpsPage[]; close(): void }> {
   const { default: JSZip } = await import('jszip')
   const zip = await JSZip.loadAsync(file) as unknown as Zip
-  const read = async (path: string) => { const f = zip.file(path) ?? zip.file(decodeURIComponent(path)); if (!f) throw new Error(`The part ${path} is missing.`); return f.async('string') }
+  const read = async (path: string) => { const f = zip.file(path) ?? zip.file(decodeURIComponent(path)); if (!f) throw new Error(`The part ${path} is missing.`); const raw = await f.async('uint8array'); return new TextDecoder(raw[0] === 0xff && raw[1] === 0xfe ? 'utf-16le' : raw[0] === 0xfe && raw[1] === 0xff ? 'utf-16be' : 'utf-8').decode(raw) }
   // The document sequence named by the package, or the first one there is.
   const rels = zip.file('_rels/.rels') ? xml(await read('_rels/.rels')) : null
   const seqPath = [...(rels?.getElementsByTagNameNS('*', 'Relationship') ?? [])].find(r => /fixedrepresentation/i.test(r.getAttribute('Type') ?? ''))?.getAttribute('Target')?.replace(/^\//, '')

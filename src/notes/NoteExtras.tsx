@@ -91,7 +91,7 @@ addEventListener('click',e=>go(e.clientX>innerWidth/3?1:-1));
   const save = () => saveFileAs(`${title}.html`, new TextEncoder().encode(page))
   return createPortal(
     <div className="slides-show">
-      {state ? <p className="slides-state">{state}</p> : <iframe ref={frame} title={title} srcDoc={page} sandbox="allow-scripts" />}
+      {state ? <p className="slides-state">{state}</p> : <iframe ref={frame} title={title} srcDoc={page + '<script>addEventListener("wheel",e=>{if(e.ctrlKey||e.metaKey)e.preventDefault()},{passive:false})</script>'} sandbox="allow-scripts" />}
       <div className="slides-bar">
         <button className="soft" disabled={!page} onClick={() => void save()}>Save as a web page</button>
         <button className="slides-close" aria-label="Close the slides" onClick={onClose}><X size={20} aria-hidden /></button>

@@ -40,13 +40,6 @@ export default function TextView({ file }: { file: File }) {
     if (!el || !ready) return
     return onPinch(el, textPinch(() => el.firstElementChild as HTMLElement ?? el, scale => setTextStyle({ size: Math.round(textStyleNow().size * scale) })))
   }, [ready, isMarkdown])
-  // A web page is shown in a frame of its own (where nothing of it can run): pinching is listened for inside it.
-  const framed = (frame: HTMLIFrameElement) => {
-    const page = frame.contentDocument
-    if (!page) return
-    let zoom = 1
-    onPinch(page, textPinch(() => page.body, scale => { zoom = Math.max(0.4, Math.min(5, zoom * scale)); page.documentElement.style.zoom = String(zoom) }))
-  }
 
   useEffect(() => {
     let cancelled = false
@@ -90,7 +83,7 @@ export default function TextView({ file }: { file: File }) {
       </div>
       {editing && text !== null && <Editor name={file.name} text={text} mono={!isMarkdown} preview={isMarkdown ? value => <MarkdownBody text={value} onLink={openLink} /> : undefined} onDone={next => { setText(next); setEditing(false) }} />}
       {editing ? null : isHtml
-        ? <iframe className="viewer-body html-frame" sandbox="allow-same-origin" srcDoc={text ?? ''} title={file.name} onLoad={e => framed(e.currentTarget)} />
+        ? <iframe className="viewer-body html-frame" sandbox="allow-same-origin" srcDoc={text ?? ''} title={file.name} />
         : isMarkdown
           ? <div ref={host} className="viewer-body text-host markdown-host">{text !== null && <MarkdownBody text={text} onLink={openLink} />}</div>
           : <pre ref={pre} className="viewer-body text-host plain-text">{text}</pre>}

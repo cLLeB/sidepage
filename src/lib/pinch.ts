@@ -163,3 +163,28 @@ export function textPinch(shown: () => HTMLElement | null | undefined, resize: (
     end: scale => { const page = shown(); if (page) unstretch(page); if (scale !== 1) resize(scale) },
   }
 }
+
+// Pages kept in a frame of their own (emails, web pages, help, LaTeX) and long plain listings (code): a pinch over
+// any of them, whichever viewer it is in, makes its words larger or smaller. A frame hears its own pinches, so it is
+// listened to as each page in it arrives; one that is sealed off is sent PINCH_INSIDE along with its page.
+const LISTINGS = '.code-scroll, .any-text, .tex-plain'
+const within = (zoom: number) => Math.max(0.4, Math.min(5, zoom))
+export function pinchEverywhere() {
+  document.addEventListener('load', e => {
+    const frame = e.target
+    if (!(frame instanceof HTMLIFrameElement)) return
+    const page = frame.contentDocument
+    if (!page?.body) return
+    const show = () => { page.documentElement.style.zoom = frame.dataset.zoom ?? '' }
+    show()
+    onPinch(page, textPinch(() => page.body, scale => { frame.dataset.zoom = String(within(Number(frame.dataset.zoom ?? 1) * scale)); show() }))
+  }, true)
+  document.addEventListener('wheel', e => {
+    if (!e.ctrlKey && !e.metaKey) return
+    const listing = (e.target as Element | null)?.closest?.<HTMLElement>(LISTINGS)
+    if (!listing) return
+    const step = Math.max(-60, Math.min(60, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY))
+    listing.style.zoom = String(within(Number(listing.style.zoom || 1) * Math.exp(-step * 0.01)))
+  }, { passive: true })
+}
+export const PINCH_INSIDE = '<script>(()=>{let z=1;addEventListener("wheel",e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();z=Math.max(.4,Math.min(5,z*Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.01)));document.documentElement.style.zoom=z},{passive:false})})()</script>'

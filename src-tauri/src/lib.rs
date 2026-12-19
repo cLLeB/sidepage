@@ -265,8 +265,9 @@ pub fn run() {
     .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
     .invoke_handler(handlers())
     .setup(|_app| {
-      // A pinch on a Windows touchpad or touch screen would otherwise magnify the whole window (the web view's own
-      // pinch zoom) and cut its edges off: Sidepage zooms the page under the fingers itself (see src/lib/pinch.ts).
+      // A pinch on a touchpad reaches the page only while the web view's own pinch zoom is on: switched off (as Tauri
+      // leaves it), the pinch is dropped before the page hears of it. The page keeps the window itself from being
+      // magnified, and zooms what is under the fingers (see src/main.tsx and src/lib/pinch.ts).
       #[cfg(windows)]
       if let Some(window) = _app.get_webview_window("main") {
         let app = _app.handle().clone();
@@ -276,7 +277,7 @@ pub fn run() {
           if let Ok(core) = webview.controller().CoreWebView2() {
             if let Ok(settings) = core.Settings() {
               if let Ok(settings) = settings.cast::<ICoreWebView2Settings5>() {
-                let _ = settings.SetIsPinchZoomEnabled(false);
+                let _ = settings.SetIsPinchZoomEnabled(true);
               }
             }
             // The web view's own right-click menu offers to Share the page: what it shares is the app's inner

@@ -38,6 +38,35 @@ const BY_LANGUAGE: Record<string, string[]> = {
   xquery: ['xq', 'xql', 'xqm', 'xquery', 'xqy'], yaml: ['yaml', 'yml', 'clang-format', 'clang-tidy', 'gemrc', 'condarc', 'yamllint', 'sublime-syntax'], zephir: ['zep'],
   toml: ['toml', 'pipfile', 'cargo'], hcl: ['tf', 'tfvars', 'hcl', 'nomad'], solidity: ['sol'], zig: ['zig'], 'objectivec-h': [],
 }
+// Added later: frameworks, templates, game engines, infrastructure, circuits, mainframes and plain formats for writing.
+const MORE: [string, string[]][] = [
+  ['xml', ['vue', 'svelte', 'astro', 'axaml', 'cshtml', 'razor', 'aspx', 'ascx', 'master', 'cfm', 'cfml', 'jspx', 'tei', 'acsm', 'kdenlive', 'mlt', 'slnx', 'vsixmanifest', 'wixproj', 'xacro', 'urdf', 'gir', 'xcscheme', 'scxml', 'cdxml', 'sbml', 'pnml', 'jrxml', 'pubxml', 'settings', 'filters', 'natvis', 'ruleset', 'wxml', 'axml', 'gladep', 'sch', 'brd']],
+  ['css', ['pcss', 'postcss', 'wxss', 'acss']],
+  ['javascript', ['ejs', 'pac', 'sjs', 'cjsx', 'jsonnet', 'libsonnet']],
+  ['json', ['jsonld', 'sarif', 'code-workspace', 'swcrc', 'tfstate', 'mcmeta', 'uproject', 'uplugin', 'lottie', 'kicad_pro', 'arb', 'webapp']],
+  ['typescript', ['ets']],
+  ['php', ['hhi', 'hack', 'blade']],
+  ['django', ['tpl', 'latte', 'liquid', 'njk', 'nunjucks', 'tera', 'gotmpl', 'tmpl']],
+  ['ini', ['timer', 'socket', 'mount', 'automount', 'netdev', 'network', 'rdp', 'ovpn', 'gdbinit', 'tscn', 'tres', 'theme', 'bicep']],
+  ['bash', ['csh', 'tcsh', 'ash', 'dash', 'bats', 'ebuild', 'eclass', 'pkgbuild', 'apkbuild', 'xsh', 'nu']],
+  ['python', ['smk', 'snakefile', 'sage', 'mojo', 'gd', 'vy']],
+  ['cpp', ['inl', 'txx', 'cppm', 'ixx', 'metal', 'ispc', 'mq4', 'mq5', 'mqh']],
+  ['rust', ['ron', 'move', 'cairo']],
+  ['go', ['odin', 'templ']],
+  ['haskell', ['purs', 'idr', 'agda', 'lean', 'dhall']],
+  ['scheme', ['fnl', 'janet', 'kicad_mod', 'kicad_sym', 'kicad_wks']],
+  ['clojure', ['bb']],
+  ['perl', ['raku', 'rakumod', 'p6', 'pm6']],
+  ['yaml', ['unity', 'prefab', 'meta', 'cff']],
+  ['graphql', ['prisma']],
+  ['sql', ['plsql', 'pks', 'pkb', 'trg']],
+  ['latex', ['tikz', 'pgf', 'rnw', 'snw', 'bst', 'aux', 'bbl']],
+  ['markdown', ['mdc', 'markdn', 'mdtxt', 'mdtext', 'rmarkdown']],
+  ['reasonml', ['res', 'resi']],
+  ['properties', ['po', 'strings', 'ftl']],
+  ['plaintext', ['rst', 'org', 'textile', 'wiki', 'mediawiki', 'creole', 'fountain', 'bbcode', 'roff', 'troff', 'man', 'puml', 'plantuml', 'iuml', 'd2', 'gnuplot', 'plt', 'cob', 'cbl', 'cobol', 'cpy', 'jcl', 'rpg', 'abap', 'ledger', 'beancount', 'journal', 'taskpaper', 'pug', 'jade', 'slim', 'mailmap', 'codeowners', 'srec', 's19', 'hex', 'ihx', 'lss', 'ld', 'lds', 'cir', 'sp', 'spice', 'ckt', 'net', 'asy', 'cue', 'csl']],
+]
+for (const [language, endings] of MORE) BY_LANGUAGE[language] = [...(BY_LANGUAGE[language] ?? []), ...endings]
 // Whole names of files that have no ending of their own.
 const BY_NAME: Record<string, string> = {
   makefile: 'makefile', gnumakefile: 'makefile', dockerfile: 'dockerfile', containerfile: 'dockerfile', gemfile: 'ruby', rakefile: 'ruby', podfile: 'ruby',

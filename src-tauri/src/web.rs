@@ -56,6 +56,8 @@ pub async fn web_open(app: AppHandle, label: String, url: String, x: f64, y: f64
     // The same as the main window's (tauri.conf.json): web views sharing a folder must share these. With them, the
     // keyboard's and earbuds' media keys (play, pause, next) reach a video playing in a web tab.
     .additional_browser_args(MEDIA_ARGS)
+    // Pinching and Ctrl with the wheel zoom a web page, as in any browser.
+    .zoom_hotkeys_enabled(true)
     .initialization_script(PAGE_SCRIPT)
     // A link to a PDF or an e-book opens it as a book in Sidepage instead.
     .on_navigation(move |url| {

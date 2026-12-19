@@ -69,6 +69,27 @@ Every kind of file Sidepage opens, and what you can do with each.
 | A book with its notes | `.sidepage` | Opens the book and puts its notes back. See [Send one book with its notes](/data/backup#send-one-book-with-its-notes) |
 | A backup | `.zip` made by **Back up all notes** | Restores your notes. See [Restore a backup](/data/backup#restore-a-backup) |
 
+## More formats, opened as their nearest kind
+
+These are turned into a format Sidepage already shows well, on your device, the first time you open one. They then have that kind's tools.
+
+| Kind | Endings | Opens as |
+|---|---|---|
+| Statistics | `.sav`, `.zsav`, `.por` (SPSS), `.dta` (Stata), `.sas7bdat`, `.xpt` (SAS), `.rds`, `.rda`, `.rdata` (R), `.mat` (MATLAB), `.arrow`, `.feather`, `.ipc` | A spreadsheet, one sheet for each table |
+| 3D from other programs | `.blend`, `.usdz`, `.usda`, `.usdc`, `.x3d`, `.x3dv`, `.vrml`, `.vrm`, `.lwo`, `.ms3d`, `.x`, `.md2`, `.md3`, `.md5mesh`, `.smd`, `.b3d`, `.ac`, `.ase`, `.bvh`, `.zae` and about twenty more | A 3D model to turn round |
+| Design files | `.indd`, `.sldprt`, `.sldasm`, `.slddrw`, `.max`, `.cdr`, `.afdesign`, `.vsdx`, `.thmx`, and others that keep a preview | The preview kept in the file |
+| InDesign's open form, GeoGebra | `.idml`, `.ggb` | The text of each story; what the construction is made of |
+| OpenOffice 1 and StarOffice | `.sxw`, `.stw`, `.sxc`, `.stc`, `.sxi`, `.sti`, `.sxd`, `.std`, `.fodt` | A document, a spreadsheet, slides or a drawing |
+| Notes, cards and saved pages | `.enex` (Evernote), `.apkg`, `.colpkg` (Anki), `.webarchive` (Safari), `.htmlz`, `.txtz` | A page to read |
+| Hangul documents | `.hwp`, `.hwpx` | A page to read |
+| Activities and maps | `.fit` (Garmin), `.igc` (gliding), `.osm` | A map |
+| Google shortcuts | `.gdoc`, `.gsheet`, `.gslides`, `.gdraw`, `.gform` | The link it stands for |
+| Others | `.emf`, `.wmf`, `.eot`, `.emlx`, `.oft`, `.kepub`, `.ibooks`, `.dwfx`, `.rmi`, `.wasm` | A picture, a font, an email, a book, a document, music, text |
+
+A design file with no preview inside says so. Save it from its own app with the preview on.
+
+More than 700 endings for code and text open as text with their language's colours, from `.py` and `.vue` to `.cobol` and `.unity`.
+
 ## The bar of tools
 
 Each file's tools float over it as a small bar and step aside while you read, so the file has the whole space. On a computer, move the pointer over the file to bring them back; on a tablet or a phone, tap the file. On a phone the bar waits at the foot of the screen, above the tabs. To keep the bars in place, open **Go to anything** (Ctrl+K) and choose **Bars: always show**.
