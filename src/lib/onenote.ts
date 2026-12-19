@@ -309,8 +309,9 @@ export async function readNotebook(bytes: Uint8Array, name: string, password?: s
       const { html, svgSnapshot } = await m.renderPage(page, { resolveResource: (data: Uint8Array, file: string, _: string, size?: { width?: number }) => /\.(png|jpe?g|gif|bmp)$/i.test(file) || [0x89, 0xff, 0x47].includes(data[0]) ? `<img alt="" src="${asUrl(data)}"${size?.width ? ` style="width:${Math.round(size.width)}px"` : ''}>` : `<p class="file">${escape(file)}</p>` })
       const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html)?.[1] ?? html
       pages.push({ title: /<title>([^<]*)/i.exec(html)?.[1].replace(/&amp;/g, '&').replace(/^Untitled Page$/i, '').trim() || body.replace(/<style[\s\S]*?<\/style>|<[^>]+>|&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Untitled page', level: Number(page.level ?? 1), 
-        // A page drawn on by hand comes as a picture of itself too, words and all: shown alone, as both would say it twice.
-        html: svgSnapshot ?? body })
+        // A page drawn on by hand comes as a picture of itself too, words and all: shown alone, as both would say it twice, and
+        // at its own size, as one stray dot far off would shrink everything else to nothing.
+        html: svgSnapshot ? svgSnapshot.replace(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)" style="max-width:100%;height:auto;/, 'viewBox="$1 $2 $3 $4" style="display:block;width:$3px;height:$4px;max-width:none;') : body })
     }
     return [{ name: section, pages }]
   } catch (error) {
