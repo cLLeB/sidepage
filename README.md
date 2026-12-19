@@ -93,6 +93,8 @@ Every kind of file Sidepage reads, each by the project that knows it best.
 | OpenStreetMap extracts | [osmtogeojson](https://github.com/tyrasd/osmtogeojson) | MIT |
 | WebAssembly as text | [wabt.js](https://github.com/AssemblyScript/wabt.js) | Apache-2.0 |
 | Previews kept in SolidWorks, 3ds Max and Revit files | [SheetJS CFB](https://github.com/SheetJS/js-cfb) | Apache-2.0 |
+| MuseScore scores | [webmscore](https://github.com/LibreScore/webmscore) on [MuseScore](https://github.com/musescore/MuseScore) | GPL |
+| AI models (GGUF) | [gguf](https://github.com/huggingface/huggingface.js) by Hugging Face | MIT |
 | Zstandard and gzip files | [fzstd](https://github.com/101arrowz/fzstd), [pako](https://github.com/nodeca/pako) | MIT |
 | Music from trackers | [libopenmpt](https://lib.openmpt.org) through [chiptune3](https://github.com/DrSnuggles/chiptune) | BSD-3-Clause, MIT |
 | PostScript and EPS | [Ghostscript](https://ghostscript.com) through [ghostscript-wasm](https://github.com/jspawn/ghostscript-wasm) | AGPL-3.0 |

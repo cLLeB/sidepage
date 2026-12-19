@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { ChevronRight, Copy, ExternalLink, PenLine, Save as SaveIcon, FolderOpen, Link as LinkIcon, ListTree as ListTreeIcon, LocateFixed, Magnet, Package, SquareArrowOutUpRight } from 'lucide-react'
 type Anything = any // eslint-disable-line @typescript-eslint/no-explicit-any
 import { Tool } from '../ui'
+import { FactTools, GridTools } from './Takeaway'
 import { Frame, sizeOf } from './MoreViews'
 import { addon, addonProblem, fromNpm } from '../lib/addons'
 import { baseName, extensionOf, isTauri, openOutside, saveFileAs } from '../lib/platform'
@@ -232,7 +233,7 @@ export function ProgramView({ file }: { file: File }) {
     if (msi === 'reading') return <Frame state="Reading the installer…"><span /></Frame>
     const [platform, language] = (msi?.[7] ?? '').split(';')
     return (
-      <Frame state="">
+      <Frame state="" bar={<><span className="grow" /><FactTools file={file} /></>}>
         <div className="any-file small-sheet">
           <Card badge="MSI" title={msi?.[3] || baseName(file.name)} sub={`Windows Installer package · ${sizeOf(file.size)}`} />
           <Facts rows={[['Product', msi?.[3]], ['Made by', msi?.[4]], ['Title', msi?.[2]], ['Description', msi?.[6]], ['Keywords', msi?.[5]],
@@ -245,7 +246,7 @@ export function ProgramView({ file }: { file: File }) {
   if (!program) return <Fallback file={file} />
   const s = program.version.strings
   return (
-    <Frame state="">
+    <Frame state="" bar={<><span className="grow" /><FactTools file={file} /></>}>
       <div className="any-file small-sheet">
         <Card badge={extensionOf(file.name).toUpperCase()} icon={program.icon} title={s.FileDescription || s.ProductName || baseName(file.name)}
           sub={`${program.dll ? 'Library' : program.subsystem || 'Program'} for Windows · ${sizeOf(file.size)}`} />
@@ -325,7 +326,7 @@ export function ShortcutView({ file }: { file: File }) {
     try { const { fileAt } = await import('../lib/disk'); openInSidepage(await fileAt(target)) } catch (error) { setState(`It could not be opened. ${addonProblem(error)}`) }
   }
   return (
-    <Frame state={state}>
+    <Frame state={state} bar={found && <><span className="grow" /><FactTools file={file} /></>}>
       {found && (
         <div className="any-file small-sheet">
           <Card badge={extensionOf(file.name).toUpperCase()} title={found.title || baseName(file.name)} sub={web ? 'A shortcut to a web page' : 'A shortcut'} />
@@ -711,6 +712,8 @@ export function NumpyView({ file }: { file: File }) {
         ? <select className="small-pick" value={chosen} onChange={e => setChosen(Number(e.target.value))} aria-label="Array">{arrays!.map((x, i) => <option key={x.name} value={i}>{x.name}</option>)}</select>
         : <span className="file-facts"><b>{a.name}</b></span>}
       <span className="file-facts"><span>{a.shape.length ? a.shape.join(' × ') : 'One value'} · {DTYPES[a.descr[1]] ?? a.descr} ({a.descr.replace(/^[<>|=]/, '')})</span></span>
+      <span className="grow" />
+      <GridTools file={file} name={arrays!.length > 1 ? a.name : undefined} heads={Array.from({ length: columns }, (_, c) => String(c))} rows={rows} cell={(r, c) => a.values(at(r, c))} />
     </>}>
       {a && <ArrayTable heads={Array.from({ length: columns }, (_, c) => String(c))} rows={rows} cell={(r, c) => a.values(at(r, c))} />}
     </Frame>

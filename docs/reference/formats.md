@@ -79,6 +79,12 @@ These are turned into a format Sidepage already shows well, on your device, the 
 | 3D from other programs | `.blend`, `.usdz`, `.usda`, `.usdc`, `.x3d`, `.x3dv`, `.vrml`, `.vrm`, `.lwo`, `.ms3d`, `.x`, `.md2`, `.md3`, `.md5mesh`, `.smd`, `.b3d`, `.ac`, `.ase`, `.bvh`, `.zae` and about twenty more | A 3D model to turn round |
 | Design files | `.indd`, `.sldprt`, `.sldasm`, `.slddrw`, `.max`, `.cdr`, `.afdesign`, `.vsdx`, `.thmx`, and others that keep a preview | The preview kept in the file |
 | InDesign's open form, GeoGebra | `.idml`, `.ggb` | The text of each story; what the construction is made of |
+| Scores from MuseScore | `.mscz`, `.mscx` | Sheet music, to play |
+| AI models | `.safetensors`, `.gguf` | A tree of what is inside: how many numbers, and the name and shape of each part. The model is not run |
+| Embroidery | `.pes`, `.dst`, `.exp`, `.jef` | The stitches, drawn in their threads' colours |
+| Voxels and simulation meshes | `.vox`, `.vtk`, `.usd` | A 3D model to turn round |
+| Video and music projects | `.prproj` (Premiere Pro), `.als` (Ableton Live) | What the project says, as text with its structure. It is not played |
+| Formulas | `.odf` | The formula, laid out |
 | OpenOffice 1 and StarOffice | `.sxw`, `.stw`, `.sxc`, `.stc`, `.sxi`, `.sti`, `.sxd`, `.std`, `.fodt` | A document, a spreadsheet, slides or a drawing |
 | Notes, cards and saved pages | `.enex` (Evernote), `.apkg`, `.colpkg` (Anki), `.webarchive` (Safari), `.htmlz`, `.txtz` | A page to read |
 | Hangul documents | `.hwp`, `.hwpx` | A page to read |

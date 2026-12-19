@@ -27,9 +27,10 @@ const FAMILY_NAMES: [keyof typeof FAMILIES, string][] = [
 ]
 // Kinds shown through another kind's viewer (lib/turn.ts), by what they are.
 const TURNED_AS: [string, string][] = [
-  ['Spreadsheets', 'sav zsav por dta sas7bdat xpt rds rdata rda mat arrow feather ipc sxc stc gsheet ots'], ['Documents', 'sxw stw fodt enex htmlz txtz hwp hwpx gdoc gform'], ['Slides', 'sxi sti gslides thmx'],
-  ['Pictures', 'emf wmf fig xd afdesign afphoto afpub cdr indd indt pdn idml'], ['Diagrams', 'sxd std vsdx vssx vstx vsdm ggb gdraw dwfx'], ['Web pages', 'webarchive'], ['Flashcards', 'apkg colpkg'], ['Maps', 'fit igc osm'],
-  ['Code', 'wasm'], ['Email', 'emlx oft'], ['Fonts', 'eot'], ['Books', 'kepub ibooks'], ['Music', 'rmi smf'],
+  ['Spreadsheets', 'sav zsav por dta sas7bdat xpt rds rdata rda mat arrow feather ipc sxc stc gsheet ots'], ['Documents', 'sxw stw fodt enex htmlz txtz hwp hwpx gdoc gform odf'], ['Slides', 'sxi sti gslides thmx'],
+  ['Pictures', 'livp pes dst exp jef emf wmf fig xd afdesign afphoto afpub cdr indd indt pdn idml'], ['Diagrams', 'sxd std vsdx vssx vstx vsdm ggb gdraw dwfx'], ['Web pages', 'webarchive'], ['Flashcards', 'apkg colpkg'], ['Maps', 'fit igc osm'],
+  ['AI models', 'safetensors gguf'], ['Projects', 'prproj als'],
+  ['Code', 'wasm'], ['Email', 'emlx oft'], ['Fonts', 'eot'], ['Books', 'kepub ibooks'], ['Music', 'rmi smf mscz mscx'],
 ]
 const kindOf = (name: string) => {
   const ext = extensionOf(name)

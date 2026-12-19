@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { PINCH_INSIDE } from '../lib/pinch'
-import { Aperture, Contrast, Copy, FileDown, House, KeyRound, ListTree, Lock, Maximize, Minus, Music, Pause, Play, Plus, RotateCcw, Square, Timer } from 'lucide-react'
+import { Aperture, ArrowLeft, ArrowRight, Contrast, Copy, FileDown, House, KeyRound, ListTree, Lock, Maximize, Minus, Music, Pause, Play, Plus, RotateCcw, Square, StickyNote, Timer } from 'lucide-react'
 import { Aside, WithAside, useAsideOpen } from './Aside'
 import { Tool } from '../ui'
+import { FactTools, GridTools } from './Takeaway'
 import { Frame, sizeOf } from './MoreViews'
 import { ArrayTable, showValue } from './SmallViews'
 import { addon, addonProblem, addonScript, fromNpm } from '../lib/addons'
-import { baseName, extensionOf, saveFileAs } from '../lib/platform'
+import { baseName, extensionOf, saveFileAs, sendClip, sendQuote } from '../lib/platform'
 import type { XpsPage } from '../lib/xps'
 
 // Kinds of file read by an engine fetched the first time one is opened: Access databases, medical scans (DICOM),
@@ -96,6 +97,7 @@ export function AccessView({ file }: { file: File }) {
       <select className="small-pick" value={chosen} onChange={e => setChosen(e.target.value)} aria-label="Table">{db.names.map(n => <option key={n}>{n}</option>)}</select>
       {table && <span className="file-facts"><span>{table.rows.length} {table.rows.length === 1 ? 'row' : 'rows'} · {table.heads.length} fields</span></span>}
       <span className="grow" />
+      {table && <GridTools saved file={file} name={chosen} heads={table.heads} rows={table.rows.length} cell={(r, c) => showValue(table.rows[r][c])} />}
       <Tool quiet icon={FileDown} label="Save as CSV" hint="Save this table as a CSV file, for any spreadsheet" onClick={saveCsv} />
     </>}>
       {table && <ArrayTable heads={table.heads} rows={table.rows.length} cell={(r, c) => showValue(table.rows[r][c])} index={false} />}
@@ -329,7 +331,11 @@ export function DataTreeView({ file }: { file: File }) {
   const rows = values ? (values.shape.length ? values.shape[0] : 1) : 0
   const columns = values ? Math.max(1, Math.round(product(values.shape) / Math.max(1, rows))) : 0
   return (
-    <Frame state={state} bar={data && <span className="file-facts"><b>{baseName(file.name)}</b><span>{kind === 'hdf' ? 'HDF5' : 'NetCDF'} · {sizeOf(file.size)}</span></span>}>
+    <Frame state={state} bar={data && <>
+      <span className="file-facts"><b>{baseName(file.name)}</b><span>{kind === 'hdf' ? 'HDF5' : 'NetCDF'} · {sizeOf(file.size)}</span></span>
+      <span className="grow" />
+      {values ? <GridTools file={file} name={chosen?.path} heads={Array.from({ length: columns }, (_, c) => String(c))} rows={rows} cell={(r, c) => showValue(values.values[r * columns + c])} /> : <FactTools file={file} />}
+    </>}>
       {data && (
         <div className="data-tree">
           <nav className="data-nodes" aria-label="Groups and arrays"><TreeItem node={data.root} depth={0} chosen={chosen} onChoose={setChosen} /></nav>
@@ -508,10 +514,13 @@ export function XpsView({ file }: { file: File }) {
     }).catch(error => { if (!gone) setState(`This document could not be opened. ${addonProblem(error)}`) })
     return () => { gone = true; made?.close() }
   }, [file])
+  const words = async () => (await Promise.all((doc?.pages ?? []).map(p => p.text()))).join('\n\n').trim()
   return (
     <Frame state={state} bar={doc && <>
       <span className="file-facts"><b>{baseName(file.name)}</b><span>{doc.pages.length} {doc.pages.length === 1 ? 'page' : 'pages'}</span></span>
       <span className="grow" />
+      <Tool quiet icon={Copy} label="Copy the words" onClick={() => void words().then(text => navigator.clipboard?.writeText(text))} />
+      <Tool quiet icon={StickyNote} label="Into notes" hint="The words of the document, into your notes" onClick={() => void words().then(text => text && sendQuote({ text, source: baseName(file.name), book: file.name }))} />
       {zoom !== 1 && <Tool quiet icon={Maximize} label="Fit" onClick={() => setZoom(1)} />}
       <Tool quiet icon={Minus} label="Smaller" onClick={() => setZoom(z => Math.max(0.2, z / 1.2))} />
       <Tool quiet icon={Plus} label="Larger" onClick={() => setZoom(z => Math.min(5, z * 1.2))} />
@@ -563,11 +572,23 @@ export function BpmnView({ file }: { file: File }) {
     })().catch(error => { if (!gone) setState(`This process map could not be opened. ${addonProblem(error)}`) })
     return () => { gone = true; viewer.current?.destroy(); viewer.current = null }
   }, [file])
+  const toNotes = async () => {
+    const { svg } = await viewer.current.saveSVG()
+    const image = new Image()
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+    await image.decode()
+    const canvas = document.createElement('canvas'), scale = Math.min(3, 2400 / Math.max(image.width, image.height, 1))
+    canvas.width = image.width * scale; canvas.height = image.height * scale
+    const draw = canvas.getContext('2d')!
+    draw.fillStyle = '#fff'; draw.fillRect(0, 0, canvas.width, canvas.height); draw.drawImage(image, 0, 0, canvas.width, canvas.height)
+    sendClip({ image: canvas.toDataURL('image/png'), source: baseName(file.name), book: file.name, place: '' })
+  }
   const saveSvg = async () => { const { svg } = await viewer.current.saveSVG(); void saveFileAs(`${baseName(file.name)}.svg`, new TextEncoder().encode(svg)) }
   return (
     <Frame state={state} bar={!state && <>
       <Tool quiet icon={Maximize} label="Fit" onClick={() => viewer.current?.get('canvas').zoom('fit-viewport', 'auto')} />
       <span className="grow" />
+      <Tool quiet icon={StickyNote} label="Picture into notes" onClick={() => void toNotes()} />
       <Tool quiet icon={FileDown} label="Save as picture" hint="Save the diagram as an SVG picture" onClick={() => void saveSvg()} />
     </>}>
       <div ref={host} className="bpmn-host" />
@@ -758,6 +779,11 @@ export function ChmView({ file }: { file: File }) {
     addEventListener('message', take)
     return () => removeEventListener('message', take)
   }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Back and forward through the pages read, as a help window has them.
+  const walk = useRef({ pages: [] as string[], at: -1 })
+  const been = walk.current
+  if (page && been.pages[been.at] !== page) { been.pages = [...been.pages.slice(0, been.at + 1), page]; been.at = been.pages.length - 1 }
+  const step = (by: number) => { const to = been.pages[been.at + by]; if (to) { been.at += by; setPage(to) } }
   // Every page's words, read once the first time something is searched.
   const texts = useRef<Map<string, string> | null>(null)
   const found = (() => {
@@ -773,6 +799,8 @@ export function ChmView({ file }: { file: File }) {
     <Frame state={state} bar={help && <>
       <span className="file-facts"><b>{baseName(file.name)}</b><span>Help</span></span>
       <span className="grow" />
+      <Tool quiet icon={ArrowLeft} label="Back" disabled={walk.current.at < 1} onClick={() => step(-1)} />
+      <Tool quiet icon={ArrowRight} label="Forward" disabled={walk.current.at >= walk.current.pages.length - 1} onClick={() => step(1)} />
       <Tool quiet icon={House} label="Home" onClick={() => setPage(resolve('', help.home))} />
       <Tool quiet icon={ListTree} label="Contents" on={open} onClick={() => setOpen(!open)} />
     </>}>
@@ -949,6 +977,7 @@ export function CertificateView({ file }: { file: File }) {
     <Frame state={state} bar={certs && <>
       {certs.length > 1 ? <select className="small-pick" value={shown} onChange={e => setShown(Number(e.target.value))} aria-label="Certificate">{certs.map((x, i) => <option key={i} value={i}>{i + 1}. {x.title}</option>)}</select> : <span className="file-facts"><b>{baseName(file.name)}</b></span>}
       <span className="grow" />
+      {c && <FactTools file={file} />}
       {c?.pem && <Tool quiet icon={Copy} label="Copy as PEM" onClick={() => void navigator.clipboard?.writeText(c.pem)} />}
     </>}>
       {c && (

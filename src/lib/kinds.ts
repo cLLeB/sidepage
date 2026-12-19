@@ -23,7 +23,7 @@ export const KINDS = {
   kicad: ['kicad_sch', 'kicad_pcb'],
   map: ['gpx', 'kml', 'kmz', 'tcx', 'geojson', 'topojson', 'shp'],
   // Formats that are another underneath, or are turned into one Sidepage shows well (lib/turn.ts).
-  turned: ['ac', 'acc', 'ase', 'b3d', 'blend', 'bvh', 'cob', 'csm', 'hmp', 'iqm', 'lwo', 'lws', 'lxo', 'md2', 'md3', 'md5mesh', 'mdc', 'mdl', 'ms3d', 'ndo', 'nff', 'ogex', 'pmx', 'q3o', 'q3s', 'sib', 'smd', 'usda', 'usdc', 'usdz', 'x', 'x3d', 'x3dv', 'xgl', 'zae', 'zgl',
+  turned: ['pes', 'dst', 'exp', 'jef', 'usd', 'vox', 'vtk', 'mscz', 'mscx', 'safetensors', 'gguf', 'prproj', 'als', 'odf', 'livp', 'ipt', 'iam', 'idw', 'ipn', 'ac', 'acc', 'ase', 'b3d', 'blend', 'bvh', 'cob', 'csm', 'hmp', 'iqm', 'lwo', 'lws', 'lxo', 'md2', 'md3', 'md5mesh', 'mdc', 'mdl', 'ms3d', 'ndo', 'nff', 'ogex', 'pmx', 'q3o', 'q3s', 'sib', 'smd', 'usda', 'usdc', 'usdz', 'x', 'x3d', 'x3dv', 'xgl', 'zae', 'zgl',
     'sav', 'zsav', 'por', 'dta', 'sas7bdat', 'xpt', 'rds', 'rdata', 'rda', 'mat', 'arrow', 'feather', 'ipc', 'emf', 'wmf',
     'fig', 'xd', 'afdesign', 'afphoto', 'afpub', 'cdr', 'indd', 'indt', 'skp', 'pdn', 'sldprt', 'sldasm', 'slddrw', 'max', 'rvt', 'rfa', 'thmx', 'vsdx', 'vssx', 'vstx', 'vsdm', 'idml', 'ggb',
     'sxw', 'stw', 'sxc', 'stc', 'sxi', 'sti', 'sxd', 'std', 'fodt', 'enex', 'webarchive', 'apkg', 'colpkg', 'htmlz', 'txtz', 'hwp', 'hwpx', 'fit', 'igc', 'osm', 'wasm', 'gdoc', 'gsheet', 'gslides', 'gdraw', 'gform', 'emlx', 'oft', 'eot', 'vrm', 'vrml', 'kepub', 'ibooks', 'dwfx', 'rmi', 'smf', 'ots'],
@@ -38,6 +38,7 @@ export const KINDS = {
     // Disk images, read by 7-Zip.
     'dmg', 'vhd', 'vhdx', 'vmdk', 'vdi', 'qcow', 'qcow2', 'wim', 'swm', 'esd', 'squashfs', 'sfs', 'hfs', 'hfsx', 'apfs', 'udf', 'img',
     // Packages of games, apps, extensions, libraries and machines: zips, tars and disks under names of their own.
+    'snap', 'appimage', '001', 'pbix', 'pbit', 'twbx', 'tdsx', 'slx', 'mcdx', 'f3z', '3dxml', 'themepack', 'deskthemepack', 'mpkg',
     'zipx', 'tzst', 'tbz', 'tb2', 'aar', 'crate', 'ova', 'conda', 'oxt', 'unitypackage', 'mcpack', 'mcworld', 'mcaddon', 'sb3', 'sb2', 'love', 'jmod', 'pyz', 'apks', 'apkm', 'pk3', 'pk4', 'xap', 'fla', 'xip', 'udeb', 'ipk', 'snupkg', 'hpi', 'jpi', 'wgt', 'asice', 'bdoc', 'wacz', 'cpgz', 'rar5', 'z01'],
   chm: ['chm'],
   // OpenDocument slides (Impress) and drawings (Draw), and their templates and flat files.
@@ -62,7 +63,7 @@ export const KINDS = {
     '3fr', 'bay', 'crw', 'dcr', 'erf', 'fff', 'iiq', 'kdc', 'mef', 'mos', 'mrw', 'ptx', 'rwl', 'sr2', 'srf', 'x3f',
     'kra', 'ora', 'procreate', 'sketch', 'icns',
     'pcx', 'dcx', 'xbm', 'xpm', 'dds', 'exr', 'hdr', 'qoi', 'jp2', 'j2k', 'jpf', 'jpx', 'sgi', 'ras', 'wbmp', 'pict', 'pct', 'fits', 'fts', 'mng', 'pfm', 'pam', 'dpx', 'cin', 'miff', 'xcf',
-    'psb', 'dib', 'jfi', 'jif', 'heics', 'hif', 'mpo', 'j2c', 'jpc', 'jpt', 'jpm', 'jps', 'jng', 'rle', 'hrz', 'g3', 'fax', 'cal', 'cals', 'sun', 'farbfeld', 'ff', 'fl32', 'aai', 'art', 'avs', 'mtv', 'otb', 'palm', 'pcd', 'pcds', 'pes', 'pgx', 'phm', 'picon', 'pix', 'ptif', 'rgf', 'rla', 'sfw', 'sixel', 'six', 'tim', 'tm2', 'vda', 'vst', 'icb', 'vicar', 'viff', 'xv', 'vips', 'wpg', 'icn', 'ipl', 'aseprite', 'mvg'],
+    'psb', 'dib', 'jfi', 'jif', 'heics', 'hif', 'mpo', 'insp', 'j2c', 'jpc', 'jpt', 'jpm', 'jps', 'jng', 'rle', 'hrz', 'g3', 'fax', 'cal', 'cals', 'sun', 'farbfeld', 'ff', 'fl32', 'aai', 'art', 'avs', 'mtv', 'otb', 'palm', 'pcd', 'pcds', 'pgx', 'phm', 'picon', 'pix', 'ptif', 'rgf', 'rla', 'sfw', 'sixel', 'six', 'tim', 'tm2', 'vda', 'vst', 'icb', 'vicar', 'viff', 'xv', 'vips', 'wpg', 'icn', 'ipl', 'aseprite'],
   // Data to query with SQL.
   data: ['parquet', 'jsonl', 'ndjson'],
   // Diagrams written as text or drawn in draw.io and Excalidraw.

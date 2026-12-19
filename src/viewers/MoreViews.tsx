@@ -252,7 +252,7 @@ type Anything = Record<string, any> // eslint-disable-line @typescript-eslint/no
 
 // ── Archives: zip, 7z, rar, tar and the rest, by libarchive.js (nika-begiashvili/libarchivejs, MIT) ──
 // Disk images and other kinds only 7-Zip reads here, opened by it straight away.
-const SEVEN_FIRST = ['dmg', 'vhd', 'vhdx', 'vmdk', 'vdi', 'qcow', 'qcow2', 'qcow2c', 'wim', 'swm', 'esd', 'squashfs', 'sfs', 'hfs', 'hfsx', 'apfs', 'udf', 'img', 'chi', 'chw', 'nsis']
+const SEVEN_FIRST = ['dmg', 'vhd', 'vhdx', 'vmdk', 'vdi', 'qcow', 'qcow2', 'qcow2c', 'wim', 'swm', 'esd', 'squashfs', 'sfs', 'hfs', 'hfsx', 'apfs', 'udf', 'img', 'snap', 'chi', 'chw', 'nsis']
 type Packed = { path: string; name: string; size: number; modified?: number; extract(): Promise<File> }
 export function ArchiveView({ file }: { file: File }) {
   const [state, setState] = useState('Opening the archive…')
@@ -295,14 +295,15 @@ export function ArchiveView({ file }: { file: File }) {
         setState(all.length ? '' : 'This archive is empty.')
       }
       // 7-Zip reads what libarchive's web build does not (disk images, CHM, NSIS…), in a worker, the file left where it is.
-      const bySeven = async (): Promise<boolean> => {
+      let disk = file
+      const bySeven = async (full = false): Promise<boolean> => {
         const { openSeven } = await import('../lib/sevenzip')
-        const seven = await openSeven(file).catch(() => null)
+        const seven = await openSeven(disk).catch(() => null)
         if (!seven) return false
         if (gone) { seven.close(); return true }
         closeSeven = seven.close
         const files = seven.items.filter(i => !i.folder)
-        if (!files.length && !SEVEN_FIRST.includes(extensionOf(file.name))) { seven.close(); return false }
+        if (!files.length && (full || !SEVEN_FIRST.includes(extensionOf(file.name)))) { seven.close(); return false }
         setItems(files.map(i => ({ path: i.path, name: i.name, size: i.size, modified: i.modified, extract: async () => {
           const got = (await seven.extract([i.path + i.name])).get(i.path + i.name)
           if (!got) throw new Error(`${i.name} could not be taken out.`)
@@ -310,6 +311,15 @@ export function ArchiveView({ file }: { file: File }) {
         } })))
         setState(files.length ? '' : 'This archive is empty.')
         return true
+      }
+      // An AppImage is a small starter with a packed disk after it: the disk is what is opened.
+      if (extensionOf(file.name) === 'appimage') {
+        const starter = new TextDecoder('latin1').decode(await file.slice(0, 2 * 1048576).arrayBuffer())
+        for (let at = starter.indexOf('hsqs'); at > 0; at = starter.indexOf('hsqs', at + 4)) {
+          disk = new File([file.slice(at)], `${baseName(file.name)}.squashfs`)
+          if (await bySeven(true)) return
+        }
+        disk = file
       }
       if (SEVEN_FIRST.includes(extensionOf(file.name))) {
         if (!(await bySeven()) && !gone) setState('This disk image could not be opened. It may be encrypted, or of a kind not read here.')
@@ -681,10 +691,10 @@ const MAGICK: Record<string, string> = {
   pcx: 'PCX', dcx: 'DCX', xbm: 'XBM', xpm: 'XPM', dds: 'DDS', exr: 'EXR', hdr: 'HDR', qoi: 'QOI', jp2: 'JP2', j2k: 'J2K', jpf: 'JP2', jpx: 'JP2',
   sgi: 'SGI', ras: 'RAS', wbmp: 'WBMP', pict: 'PICT', pct: 'PICT', fits: 'FITS', fts: 'FITS', mng: 'MNG', pfm: 'PFM', pam: 'PAM', dpx: 'DPX',
   cin: 'CIN', miff: 'MIFF', xcf: 'XCF',
-  psb: 'PSB', dib: 'BMP', mpo: 'JPEG', jps: 'JPEG', jfi: 'JPEG', jif: 'JPEG', j2c: 'J2C', jpc: 'JPC', jpt: 'JPT', jpm: 'JPM', jng: 'JNG', rle: 'RLE', hrz: 'HRZ', g3: 'G3', fax: 'FAX', cal: 'CAL', cals: 'CALS',
-  sun: 'SUN', farbfeld: 'FARBFELD', ff: 'FF', fl32: 'FL32', aai: 'AAI', art: 'ART', avs: 'AVS', mtv: 'MTV', otb: 'OTB', palm: 'PALM', pcd: 'PCD', pcds: 'PCDS', pes: 'PES', pgx: 'PGX', phm: 'PHM', picon: 'PICON', pix: 'PIX', ptif: 'PTIF',
+  psb: 'PSB', dib: 'BMP', mpo: 'JPEG', insp: 'JPEG', jps: 'JPEG', jfi: 'JPEG', jif: 'JPEG', j2c: 'J2C', jpc: 'JPC', jpt: 'JPT', jpm: 'JPM', jng: 'JNG', rle: 'RLE', hrz: 'HRZ', g3: 'G3', fax: 'FAX', cal: 'CAL', cals: 'CALS',
+  sun: 'SUN', farbfeld: 'FARBFELD', ff: 'FF', fl32: 'FL32', aai: 'AAI', art: 'ART', avs: 'AVS', mtv: 'MTV', otb: 'OTB', palm: 'PALM', pcd: 'PCD', pcds: 'PCDS', pgx: 'PGX', phm: 'PHM', picon: 'PICON', pix: 'PIX', ptif: 'PTIF',
   rgf: 'RGF', rla: 'RLA', sfw: 'SFW', sixel: 'SIXEL', six: 'SIX', tim: 'TIM', tm2: 'TM2', vda: 'VDA', vst: 'VST', icb: 'ICB', vicar: 'VICAR', viff: 'VIFF', xv: 'XV', vips: 'VIPS', wpg: 'WPG',
-  icn: 'ICN', ipl: 'IPL', aseprite: 'ASEPRITE', mvg: 'MVG', heics: 'HEIC', hif: 'HEIC',
+  icn: 'ICN', ipl: 'IPL', aseprite: 'ASEPRITE', heics: 'HEIC', hif: 'HEIC',
 }
 type Magick = { initializeImageMagick(wasm: URL): Promise<void>; ImageMagick: { read(data: Uint8Array, format: string, then: (image: { width: number; height: number; write(format: string, done: (data: Uint8Array) => void): void }) => void): void }; MagickFormat: Record<string, string> }
 let magick: Promise<Magick> | null = null

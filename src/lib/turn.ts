@@ -45,11 +45,12 @@ async function model(file: File): Promise<File> {
 const THREE = (path: string) => `https://cdn.jsdelivr.net/npm/three@0.187.0${path}/+esm`
 async function scene(file: File): Promise<File> {
   const ext = extensionOf(file.name)
+  if (ext === 'vox' || ext === 'vtk') return grid(file, ext)
   const [loaders, { GLTFExporter }] = await Promise.all([
     addon<Any>(THREE(`/examples/jsm/loaders/${ext.startsWith('usd') ? 'USDLoader' : 'VRMLLoader'}.js`)), addon<Any>(THREE('/examples/jsm/exporters/GLTFExporter.js')),
   ])
   let made: Any
-  if (loaders.USDLoader) { const bytes = await file.arrayBuffer(); made = new loaders.USDLoader().parse(ext === 'usda' ? new TextDecoder().decode(bytes) : bytes) }
+  if (loaders.USDLoader) { const bytes = await file.arrayBuffer(); made = new loaders.USDLoader().parse(new TextDecoder('latin1').decode(bytes.slice(0, 5)) === '#usda' ? new TextDecoder().decode(bytes) : bytes) }
   else made = new loaders.VRMLLoader().parse(asVrml(await file.text()), '')
   // Pictures in a USDZ are still being read when the model is handed over.
   const pictures = new Set<Any>()
@@ -59,6 +60,26 @@ async function scene(file: File): Promise<File> {
   for (let i = 0; i < 40 && [...pictures].some(p => !p.image?.width); i++) await new Promise(r => setTimeout(r, 100))
   made.traverse((part: Any) => { for (const material of [part.material ?? []].flat()) for (const [name, value] of Object.entries(material) as [string, Any][]) if (value?.isTexture && !value.image?.width) material[name] = null })
   return named(file, 'glb', [await new GLTFExporter().parseAsync(made, { binary: true, onlyVisible: false })])
+}
+// Voxels (MagicaVoxel) and simulation meshes (VTK), by three.js as well.
+async function grid(file: File, ext: string): Promise<File> {
+  const [T, loaders, { GLTFExporter }] = await Promise.all([addon<Any>(THREE('')), addon<Any>(THREE(`/examples/jsm/loaders/${ext === 'vox' ? 'VOXLoader' : 'VTKLoader'}.js`)), addon<Any>(THREE('/examples/jsm/exporters/GLTFExporter.js'))])
+  const bytes = await file.arrayBuffer()
+  const made = new T.Group()
+  if (ext === 'vox') {
+    const read = new loaders.VOXLoader().parse(bytes)
+    if (read?.scene) made.add(read.scene)
+    else for (const chunk of read?.chunks ?? read ?? []) made.add(loaders.buildMesh ? loaders.buildMesh(chunk) : new loaders.VOXMesh(chunk))
+  } else {
+    let shape: Any
+    try { shape = new loaders.VTKLoader().parse(bytes) } catch { /* A grid or a cloud with no surface. */ }
+    if (!shape?.attributes.position?.count) throw new Error('This mesh has no surface to show.')
+    if (!shape.attributes.normal) shape.computeVertexNormals()
+    const coloured = !!shape.attributes.color
+    made.add(shape.index || !coloured ? new T.Mesh(shape, new T.MeshStandardMaterial({ color: coloured ? 0xffffff : 0xb8bcc6, vertexColors: coloured, side: T.DoubleSide, roughness: 0.8 })) : new T.Points(shape, new T.PointsMaterial({ vertexColors: true, size: 0.01 })))
+  }
+  if (!made.children.length) throw new Error('This model could not be read. Some keep their shape in other files beside them.')
+  return named(file, 'glb', [await new GLTFExporter().parseAsync(made, { binary: true })])
 }
 // X3D is VRML written as XML (or the same words under a new first line): put back as the VRML it stands for, shapes only.
 const ONE = new Set('translation rotation scale center scaleOrientation diffuseColor emissiveColor specularColor shininess transparency ambientIntensity size radius bottomRadius height solid ccw convex creaseAngle colorPerVertex normalPerVertex side top bottom beginCap endCap xDimension xSpacing zDimension zSpacing'.split(' '))
@@ -238,6 +259,123 @@ async function preview(file: File): Promise<File> {
   }
   if (best[1] - best[0] < 400) throw new Error('This file holds no picture of itself to show.')
   return named(file, best[2], [bytes.slice(best[0], best[1])])
+}
+
+// ── MuseScore: the score itself, by MuseScore's own reader (webmscore, GPL), as MusicXML ──
+async function museScore(file: File): Promise<File> {
+  const m = await addon<Any>(fromNpm('webmscore@1.2.1', 'webmscore.cdn.mjs'))
+  const WebMscore = m.default ?? m
+  await WebMscore.ready
+  const score = await WebMscore.load(extensionOf(file.name) === 'mscx' ? 'mscx' : 'mscz', await bytesOf(file))
+  try { return named(file, 'musicxml', [await score.saveXml()]) } finally { score.destroy() }
+}
+
+// ── Embroidery (Brother, Tajima, Melco, Janome): the stitches drawn in their threads' colours ──
+const THREADS = ['#1a1a1a', '#0f75ff', '#00934c', '#babdfe', '#ec0000', '#e4995a', '#cc48ab', '#fdc4fa', '#dd84cd', '#6bd38a', '#e4a945', '#ffbd42', '#ffe600', '#6cd900', '#c1a941', '#b5ad97']
+async function stitches(file: File): Promise<File> {
+  const b = await bytesOf(file), v = new DataView(b.buffer, b.byteOffset, b.byteLength), ext = extensionOf(file.name)
+  // An .exp can also be a script for Expect: plain words, shown as the Tcl it is.
+  if (ext === 'exp' && !b.subarray(0, 4096).some(n => n === 0 || n > 126 || (n < 32 && n !== 9 && n !== 10 && n !== 13))) return named(file, 'tcl', [b.slice()])
+  const runs: { colour: string; parts: [number, number][][] }[] = []
+  let x = 0, y = 0, part: [number, number][] = [], colour = 0
+  let colours = THREADS.slice(1)
+  const cut = () => { if (part.length > 1) runs[runs.length - 1].parts.push(part); part = [] }
+  const change = () => { if (runs.length) cut(); runs.push({ colour: colours[colour++ % colours.length], parts: [] }) }
+  const go = (dx: number, dy: number, sewn: boolean) => { if (!sewn) cut(); x += dx; y += dy; if (Math.abs(x) > 1e5 || Math.abs(y) > 1e5) throw new Error('This file looks damaged.'); part.push([x, y]) }
+  change()
+  const byte = (n: number) => n > 127 ? n - 256 : n
+  if (ext === 'pes') {
+    const pec = new TextDecoder('latin1').decode(b.subarray(0, 4)) === '#PES' ? v.getUint32(8, true) : 8
+    const count = b[pec + 48] + 1
+    if (count > 0 && count < 256) { const picked = [...b.subarray(pec + 49, pec + 49 + count)]; colours = picked.map(n => PEC[n] ?? THREADS[n % THREADS.length]); runs[0].colour = colours[0] }
+    for (let at = pec + 528; at < b.length;) {
+      const first = b[at]
+      if (first === 0xff) break
+      if (first === 0xfe && b[at + 1] === 0xb0) { change(); at += 3; continue }
+      let sewn = true
+      const step = () => {
+        const n = b[at]
+        if (n & 0x80) { if (n & 0x30) sewn = false; const whole = ((n & 0x0f) << 8) | b[at + 1]; at += 2; return whole > 2047 ? whole - 4096 : whole }
+        at++; return n > 63 ? n - 128 : n
+      }
+      const dx = step(), dy = step()
+      go(dx, dy, sewn)
+    }
+  } else if (ext === 'dst') {
+    for (let at = 512; at + 2 < b.length; at += 3) {
+      const [p, q, r] = b.subarray(at, at + 3), bit = (n: number, i: number) => (n >> i) & 1
+      if ((r & 0xf3) === 0xf3) break
+      const dx = bit(r, 2) * 81 - bit(r, 3) * 81 + bit(q, 2) * 27 - bit(q, 3) * 27 + bit(p, 2) * 9 - bit(p, 3) * 9 + bit(q, 0) * 3 - bit(q, 1) * 3 + bit(p, 0) - bit(p, 1)
+      const dy = bit(r, 5) * 81 - bit(r, 4) * 81 + bit(q, 5) * 27 - bit(q, 4) * 27 + bit(p, 5) * 9 - bit(p, 4) * 9 + bit(q, 7) * 3 - bit(q, 6) * 3 + bit(p, 7) - bit(p, 6)
+      if ((r & 0xc3) === 0xc3) { change(); x += dx; y -= dy } else go(dx, -dy, (r & 0x80) === 0)
+    }
+  } else {
+    let at = ext === 'jef' ? v.getUint32(0, true) : 0
+    while (at + 1 < b.length) {
+      if (b[at] === 0x80) {
+        const order = b[at + 1]
+        if (ext === 'jef' && order === 0x10) break
+        if (order === 0x01) { change(); if (ext === 'exp') { at += 4; continue } x += byte(b[at + 2]); y -= byte(b[at + 3]) } else if (order === 0x02 && ext === 'jef' || order === 0x04) go(byte(b[at + 2]), -byte(b[at + 3]), false)
+        at += 4; continue
+      }
+      go(byte(b[at]), -byte(b[at + 1]), true); at += 2
+    }
+  }
+  cut()
+  const points = runs.flatMap(run => run.parts.flat())
+  if (points.length < 2) throw new Error('There are no stitches in this file.')
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const [px, py] of points) { left = Math.min(left, px); right = Math.max(right, px); top = Math.min(top, py); bottom = Math.max(bottom, py) }
+  const wide = right - left + 40, high = bottom - top + 40
+  const drawn = runs.map(run => `<g stroke="${run.colour}">${run.parts.map(list => `<polyline points="${list.map(p => p.join(',')).join(' ')}"/>`).join('')}</g>`).join('')
+  return named(file, 'svg', [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left - 20} ${top - 20} ${wide} ${high}" width="${Math.max(400, wide)}" height="${Math.max(400, wide) * high / wide}"><rect x="${left - 20}" y="${top - 20}" width="${wide}" height="${high}" fill="#fbfaf7"/><g fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${drawn}</g></svg>`], 'image/svg+xml')
+}
+// Brother's own numbering of its threads.
+const PEC: Record<number, string> = { 1: '#0e1f7c', 2: '#0a55a3', 3: '#008777', 4: '#4b6baf', 5: '#ed171f', 6: '#d15c00', 7: '#913697', 8: '#e49acb', 9: '#915fac', 10: '#9ed67d', 11: '#e8a900', 12: '#feba35', 13: '#ffff00', 14: '#70bc1f', 15: '#ba9800', 16: '#a8a8a8', 17: '#7d6f00', 18: '#ffffb3', 19: '#4f5556', 20: '#000000', 21: '#0b3d91', 22: '#770176', 23: '#293133', 24: '#2a1301', 25: '#f64a8a', 26: '#b27624', 27: '#fcbbc5', 28: '#fe370f', 29: '#f0f0f0', 30: '#6a1c8a', 31: '#a8ddc4', 32: '#2584bb', 33: '#feb343', 34: '#fff36b', 35: '#d0a660', 36: '#d15400', 37: '#66ba49', 38: '#134a46', 39: '#878787', 40: '#d8ccc6', 41: '#435607', 42: '#fdd9de', 43: '#f993bc', 44: '#003822', 45: '#b2afd4', 46: '#686ab0', 47: '#efe3b9', 48: '#f73866', 49: '#b54b64', 50: '#132b1a', 51: '#c70156', 52: '#fe9e32', 53: '#a8deeb', 54: '#00673e', 55: '#4e2990', 56: '#2f7e20', 57: '#ffcccc', 58: '#ffd911', 59: '#095ba6', 60: '#f0f970', 61: '#e3f35b', 62: '#ff9900', 63: '#fff08d', 64: '#ffc8c8' }
+
+// ── AI models: what is in one, by name, shape and kind (the numbers themselves stay where they are) ──
+async function weights(file: File): Promise<File> {
+  const head = new DataView(await file.slice(0, 8).arrayBuffer())
+  if (extensionOf(file.name) === 'safetensors') {
+    const size = Number(head.getBigUint64(0, true))
+    if (!size || size > 200_000_000 || size > file.size) throw new Error('This file looks damaged.')
+    const { __metadata__: about, ...parts } = JSON.parse(await file.slice(8, 8 + size).text()) as Record<string, Any>
+    const numbers = Object.values(parts).reduce((sum: number, part: Any) => sum + part.shape.reduce((a: number, b: number) => a * b, 1), 0)
+    return named(file, 'json', [JSON.stringify({ format: 'safetensors', parameters: numbers, about: about ?? {}, parts: Object.fromEntries(Object.entries(parts).map(([name, part]) => [name, `${part.dtype} ${part.shape.join(' × ') || 'one number'}`])) }, null, 2)])
+  }
+  const { gguf } = await addon<Any>(fromNpm('@huggingface/gguf@0.4.6'))
+  const url = URL.createObjectURL(file.slice(0, Math.min(file.size, 64 * 1048576)))
+  try {
+    const { metadata, tensorInfos } = await gguf(url, { fetch: async (from: string, how?: RequestInit) => {
+      const range = (how?.headers as Headers | undefined)?.get?.('Range')?.match(/bytes=(\d+)-(\d+)/)
+      return new Response(range ? file.slice(Number(range[1]), Number(range[2]) + 1) : file.slice(0, 64 * 1048576), { status: range ? 206 : 200 }) ?? fetch(from)
+    } })
+    const about = Object.fromEntries(Object.entries(metadata as Record<string, Any>).map(([k, v]) => [k, typeof v === 'bigint' ? Number(v) : Array.isArray(v) && v.length > 20 ? `${v.length} entries` : v]))
+    const numbers = (tensorInfos as Any[]).reduce((sum, part) => sum + part.shape.reduce((a: number, b: bigint) => a * Number(b), 1), 0)
+    return named(file, 'json', [JSON.stringify({ format: 'GGUF', parameters: numbers, about, parts: Object.fromEntries((tensorInfos as Any[]).map(part => [part.name, part.shape.map(Number).join(' × ')])) }, (_, v) => typeof v === 'bigint' ? Number(v) : v, 2)])
+  } finally { URL.revokeObjectURL(url) }
+}
+
+// ── Projects kept as squeezed XML (Premiere Pro, Ableton Live), and formulas of their own (OpenDocument) ──
+async function squeezedProject(file: File): Promise<File> {
+  const bytes = await bytesOf(file)
+  const text = bytes[0] === 0x1f && bytes[1] === 0x8b ? await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(bytes)
+  if (!/^\uFEFF?\s*</.test(text)) throw new Error('This file looks damaged.')
+  return named(file, 'xml', [text])
+}
+async function formula(file: File): Promise<File> {
+  const content = await (await zipOf(file)).file('content.xml')?.async('string')
+  const math = content?.match(/<(?:\w+:)?math\b[\s\S]*<\/(?:\w+:)?math>/)?.[0]
+  if (!math) throw new Error('This file looks damaged.')
+  const plain = new XMLSerializer().serializeToString(new DOMParser().parseFromString(content!, 'text/xml').documentElement).replace(/<(\/?)(?:\w+):/g, '<$1').replace(/\sxmlns(?::\w+)?="[^"]*"/g, '')
+  return named(file, 'html', [page(baseName(file.name), `<div style="font-size:2rem;text-align:center;padding:3rem 0">${plain.replace('<math', '<math display="block"')}</div>`)])
+}
+// A live photo: the still picture in it.
+async function livePhoto(file: File): Promise<File> {
+  const zip = await zipOf(file)
+  const still = Object.values(zip.files).find(entry => /\.(heic|heif|jpe?g)$/i.test(entry.name))
+  if (!still) throw new Error('This file holds no picture of itself to show.')
+  return named(file, still.name.split('.').pop()!.toLowerCase(), [await still.async('arraybuffer')])
 }
 
 // A MIDI file wrapped the Windows way (RIFF) holds the plain one inside.
@@ -463,11 +601,12 @@ const renamed = (ending: string) => async (file: File) => named(file, ending, [f
 
 const TURNS: [string[], (file: File) => Promise<File>][] = [
   [['ac', 'acc', 'ase', 'b3d', 'blend', 'bvh', 'cob', 'csm', 'hmp', 'iqm', 'lwo', 'lws', 'lxo', 'md2', 'md3', 'md5mesh', 'mdc', 'mdl', 'ms3d', 'ndo', 'nff', 'ogex', 'pmx', 'q3o', 'q3s', 'sib', 'smd', 'x', 'xgl', 'zae', 'zgl'], model],
-  [['usda', 'usdc', 'usdz', 'x3d', 'x3dv'], scene],
+  [['usda', 'usdc', 'usdz', 'usd', 'x3d', 'x3dv', 'vox', 'vtk'], scene],
+  [['mscz', 'mscx'], museScore], [['pes', 'dst', 'exp', 'jef'], stitches], [['safetensors', 'gguf'], weights], [['prproj', 'als'], squeezedProject], [['odf'], formula], [['livp'], livePhoto],
   [['sav', 'zsav', 'por', 'dta', 'sas7bdat', 'xpt', 'rds', 'rdata', 'rda', 'mat'], statistics],
   [['arrow', 'feather', 'ipc'], columns],
   [['emf', 'wmf'], metafile],
-  [['fig', 'xd', 'afdesign', 'afphoto', 'afpub', 'cdr', 'indd', 'indt', 'skp', 'pdn', 'sldprt', 'sldasm', 'slddrw', 'max', 'rvt', 'rfa', 'thmx', 'vsdx', 'vssx', 'vstx', 'vsdm'], preview],
+  [['fig', 'xd', 'afdesign', 'afphoto', 'afpub', 'cdr', 'indd', 'indt', 'skp', 'pdn', 'sldprt', 'sldasm', 'slddrw', 'max', 'ipt', 'iam', 'idw', 'ipn', 'rvt', 'rfa', 'thmx', 'vsdx', 'vssx', 'vstx', 'vsdm'], preview],
   [['sxw', 'stw'], file => openOffice(file, 'odt')], [['sxc', 'stc'], file => openOffice(file, 'ods')], [['sxi', 'sti'], file => openOffice(file, 'odp')], [['sxd', 'std'], file => openOffice(file, 'odg')],
   [['idml'], stories], [['ggb'], construction], [['fodt'], flatText], [['enex'], evernote], [['webarchive'], webArchive], [['apkg', 'colpkg'], ankiDeck], [['htmlz', 'txtz'], zippedText], [['hwp', 'hwpx'], hangul],
   [['fit'], sport], [['igc'], glider], [['osm'], streetMap], [['wasm'], webAssembly], [['gdoc', 'gsheet', 'gslides', 'gdraw', 'gform'], googleLink],

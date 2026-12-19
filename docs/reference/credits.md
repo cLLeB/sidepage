@@ -90,6 +90,8 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | OpenStreetMap extracts | [osmtogeojson](https://github.com/tyrasd/osmtogeojson) | MIT |
 | WebAssembly as text | [wabt.js](https://github.com/AssemblyScript/wabt.js) | Apache-2.0 |
 | Previews kept in SolidWorks, 3ds Max and Revit files | [SheetJS CFB](https://github.com/SheetJS/js-cfb) | Apache-2.0 |
+| MuseScore scores | [webmscore](https://github.com/LibreScore/webmscore) on [MuseScore](https://github.com/musescore/MuseScore) | GPL |
+| AI models (GGUF) | [gguf](https://github.com/huggingface/huggingface.js) by Hugging Face | MIT |
 | Zstandard and gzip files | [fzstd](https://github.com/101arrowz/fzstd), [pako](https://github.com/nodeca/pako) | MIT |
 | Typst in notes | [Typst](https://github.com/typst/typst) through [typst.ts](https://github.com/Myriad-Dreamin/typst.ts) | Apache-2.0 |
 | R in notes | [webR](https://github.com/r-wasm/webr) | GPL-3.0 (its R binaries), MIT |

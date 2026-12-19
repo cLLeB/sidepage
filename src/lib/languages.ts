@@ -59,6 +59,11 @@ const MORE: [string, string[]][] = [
   ['perl', ['raku', 'rakumod', 'p6', 'pm6']],
   ['yaml', ['unity', 'prefab', 'meta', 'cff']],
   ['graphql', ['prisma']],
+  // Genes, checksums, materials, colour tables and other lists kept as plain lines.
+  ['plaintext', ['fasta', 'fa', 'fna', 'faa', 'ffn', 'frn', 'fastq', 'fq', 'sam', 'gff', 'gff3', 'gtf', 'bed', 'bedgraph', 'wig', 'nwk', 'newick', 'nexus', 'aln', 'sfv', 'md5', 'sha1', 'sha256', 'sha512', 'mtl', '3dl', 'pts', 'sat', 'x_t', 'bdf', 'hpgl', 'ldr', 'mpd']],
+  ['ini', ['flatpakref', 'flatpakrepo']],
+  ['xml', ['xmp', 'fcpxml', 'pzfx', 'svgfont', 'twb', 'tds', 'xmcd']],
+  ['latex', ['lyx']],
   ['sql', ['plsql', 'pks', 'pkb', 'trg']],
   ['latex', ['tikz', 'pgf', 'rnw', 'snw', 'bst', 'aux', 'bbl']],
   ['markdown', ['mdc', 'markdn', 'mdtxt', 'mdtext', 'rmarkdown']],
