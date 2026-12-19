@@ -69,6 +69,13 @@ Every kind of file Sidepage opens, and what you can do with each.
 | A book with its notes | `.sidepage` | Opens the book and puts its notes back. See [Send one book with its notes](/data/backup#send-one-book-with-its-notes) |
 | A backup | `.zip` made by **Back up all notes** | Restores your notes. See [Restore a backup](/data/backup#restore-a-backup) |
 
+## Microsoft OneNote and Project
+
+| Kind | Endings | What you get |
+|---|---|---|
+| OneNote | `.one`, `.onepkg` | The section's pages in a list, searched as you type, and the page being read: text, lists, tables, pictures, links and checkboxes. Sections saved by OneNote on a computer and ones downloaded from OneDrive both open. One locked with a password asks for it |
+| Project | `.mpp`, `.mpt` (Project 2000 to now) | The tasks in a table, with length, dates, how far done and who does them, and beside them a timeline to look at closer or from further off. Save it as a CSV, or send it to your notes |
+
 ## More formats, opened as their nearest kind
 
 These are turned into a format Sidepage already shows well, on your device, the first time you open one. They then have that kind's tools.
@@ -79,6 +86,8 @@ These are turned into a format Sidepage already shows well, on your device, the 
 | 3D from other programs | `.blend`, `.usdz`, `.usda`, `.usdc`, `.x3d`, `.x3dv`, `.vrml`, `.vrm`, `.lwo`, `.ms3d`, `.x`, `.md2`, `.md3`, `.md5mesh`, `.smd`, `.b3d`, `.ac`, `.ase`, `.bvh`, `.zae` and about twenty more | A 3D model to turn round |
 | Design files | `.indd`, `.sldprt`, `.sldasm`, `.slddrw`, `.max`, `.cdr`, `.afdesign`, `.vsdx`, `.thmx`, and others that keep a preview | The preview kept in the file |
 | InDesign's open form, GeoGebra | `.idml`, `.ggb` | The text of each story; what the construction is made of |
+| WordPerfect, Works, Publisher | `.wpd`, `.wp`, `.wps`, `.pub` | A Word document: the words with their looks, tables, notes and pictures, and all the Word tools. A Publisher page's own arrangement is not kept |
+| Older Visio | `.vsd`, `.vss` (Visio 2003 to 2010) | The drawing, its pages one under another |
 | Scores from MuseScore | `.mscz`, `.mscx` | Sheet music, to play |
 | AI models | `.safetensors`, `.gguf` | A tree of what is inside: how many numbers, and the name and shape of each part. The model is not run |
 | Embroidery | `.pes`, `.dst`, `.exp`, `.jef` | The stitches, drawn in their threads' colours |

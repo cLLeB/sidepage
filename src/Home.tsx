@@ -23,12 +23,12 @@ const FAMILY_NAMES: [keyof typeof FAMILIES, string][] = [
   ['subtitles', 'Subtitles'], ['references', 'References'], ['kicad', 'Circuit boards'], ['gerber', 'Circuit boards'], ['locked', 'Locked files'],
   ['program', 'Programs'], ['shortcut', 'Shortcuts'], ['savedPage', 'Web pages'], ['torrent', 'Torrents'], ['plist', 'Data'], ['numpy', 'Data'], ['iwork', 'Documents'],
   ['access', 'Spreadsheets'], ['dicom', 'Pictures'], ['hdf', 'Data'], ['guitar', 'Music'], ['abc', 'Music'], ['xps', 'Documents'], ['dwg', 'Diagrams'],
-  ['bpmn', 'Diagrams'], ['pgp', 'Locked files'], ['chm', 'Documents'], ['odp', 'Slides'], ['cert', 'Locked files'], ['mindmap', 'Diagrams'], ['playlist', 'Music'], ['illustrator', 'Pictures'], ['flash', 'Videos'], ['tracker', 'Music'], ['postscript', 'Documents'], ['pst', 'Email'], ['odg', 'Diagrams'], ['code', 'Code'],
+  ['bpmn', 'Diagrams'], ['pgp', 'Locked files'], ['chm', 'Documents'], ['onenote', 'Notebooks'], ['project', 'Plans'], ['odp', 'Slides'], ['cert', 'Locked files'], ['mindmap', 'Diagrams'], ['playlist', 'Music'], ['illustrator', 'Pictures'], ['flash', 'Videos'], ['tracker', 'Music'], ['postscript', 'Documents'], ['pst', 'Email'], ['odg', 'Diagrams'], ['code', 'Code'],
 ]
 // Kinds shown through another kind's viewer (lib/turn.ts), by what they are.
 const TURNED_AS: [string, string][] = [
-  ['Spreadsheets', 'sav zsav por dta sas7bdat xpt rds rdata rda mat arrow feather ipc sxc stc gsheet ots'], ['Documents', 'sxw stw fodt enex htmlz txtz hwp hwpx gdoc gform odf'], ['Slides', 'sxi sti gslides thmx'],
-  ['Pictures', 'livp pes dst exp jef emf wmf fig xd afdesign afphoto afpub cdr indd indt pdn idml'], ['Diagrams', 'sxd std vsdx vssx vstx vsdm ggb gdraw dwfx'], ['Web pages', 'webarchive'], ['Flashcards', 'apkg colpkg'], ['Maps', 'fit igc osm'],
+  ['Spreadsheets', 'sav zsav por dta sas7bdat xpt rds rdata rda mat arrow feather ipc sxc stc gsheet ots'], ['Documents', 'wpd wp wp5 wp6 wps pub sxw stw fodt enex htmlz txtz hwp hwpx gdoc gform odf'], ['Slides', 'sxi sti gslides thmx'],
+  ['Pictures', 'livp pes dst exp jef emf wmf fig xd afdesign afphoto afpub cdr indd indt pdn idml'], ['Diagrams', 'vsd vss sxd std vsdx vssx vstx vsdm ggb gdraw dwfx'], ['Web pages', 'webarchive'], ['Flashcards', 'apkg colpkg'], ['Maps', 'fit igc osm'],
   ['AI models', 'safetensors gguf'], ['Projects', 'prproj als'],
   ['Code', 'wasm'], ['Email', 'emlx oft'], ['Fonts', 'eot'], ['Books', 'kepub ibooks'], ['Music', 'rmi smf mscz mscx'],
 ]

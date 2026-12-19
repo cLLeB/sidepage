@@ -700,3 +700,38 @@ label.page-jump:focus-within { box-shadow: inset 0 0 0 1px var(--focus), 0 0 0 3
 .topbar .jump { overflow: hidden; }
 .topbar .jump span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar .jump :is(svg, kbd) { flex: none; }
+
+/* A plan (Microsoft Project): its tasks, and beside them their bars on the calendar, scrolled as one. The names stay. */
+.gantt { container: gantt / inline-size; position: absolute; inset: 0; overflow: auto; display: flex; align-items: flex-start; background: var(--surface); font-size: 13px; }
+.gantt-table { flex: none; min-width: 100%; }
+.gantt.with-chart .gantt-table { min-width: 0; }
+.gantt-head, .gantt-row { display: grid; height: 32px; align-items: center; }
+.gantt-table :is(.gantt-head, .gantt-row) { grid-template-columns: minmax(220px, 1.6fr) 84px 92px 92px 56px minmax(110px, 1fr); }
+.gantt-head { position: sticky; top: 0; z-index: 3; height: 44px; background: var(--surface); box-shadow: inset 0 -1px 0 var(--line); color: var(--text-2); font-weight: 500; }
+.gantt-row { box-shadow: inset 0 -1px 0 var(--line); }
+.gantt-table span { padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gantt-name { position: sticky; left: 0; z-index: 2; height: 100%; display: flex; align-items: center; gap: 4px; background: var(--surface); box-shadow: inset 0 -1px 0 var(--line); }
+.gantt-head > span:first-child { position: sticky; left: 0; background: var(--surface); }
+.gantt-name b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+.gantt-row.summary .gantt-name b { font-weight: 600; }
+.gantt-name :is(button, i) { flex: none; width: 18px; height: 18px; padding: 0; border: 0; background: none; color: var(--text-2); font-style: normal; line-height: 18px; }
+.gantt-chart { position: relative; flex: none; border-left: 1px solid var(--line); }
+.gantt-chart .gantt-row { position: relative; display: block; }
+.gantt-chart .gantt-head { display: block; }
+.gantt-head :is(em, small) { position: absolute; padding-left: 6px; font-style: normal; white-space: nowrap; }
+.gantt-head em { top: 4px; border-left: 1px solid var(--line); line-height: 18px; }
+.gantt-head small { bottom: 3px; font-size: 11px; color: var(--text-3, var(--text-2)); font-weight: 400; }
+.gantt-head small[style*="width"] { padding: 0; text-align: center; }
+.gantt-weekends { position: absolute; inset: 44px 0 0; pointer-events: none; background-image: linear-gradient(to right, var(--sunken) 0 calc(2 * var(--day)), transparent 0); background-repeat: repeat-x; }
+.gantt-today { position: absolute; top: 44px; bottom: 0; width: 2px; background: var(--accent); opacity: .7; z-index: 1; }
+.gantt-bar { position: absolute; top: 9px; height: 14px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--accent) 34%, var(--surface)); }
+.gantt-bar s { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.gantt-bar.summary { top: 12px; height: 7px; border-radius: 2px; background: var(--text-2); }
+.gantt-bar.summary s { display: none; }
+.gantt-stone { position: absolute; top: 10px; width: 12px; height: 12px; margin-left: -6px; background: var(--text); transform: rotate(45deg); border-radius: 2px; }
+.gantt-chart .gantt-row span { position: absolute; top: 7px; font-size: 11.5px; line-height: 18px; color: var(--text-2); white-space: nowrap; }
+.app.phone .gantt:not(.with-chart) .gantt-table :is(.gantt-head, .gantt-row) { grid-template-columns: 180px 76px 84px 84px 52px 110px; }
+/* Beside its timeline the table keeps the dates where there is room, and only the names where there is little. */
+@container gantt (max-width: 1250px) { .with-chart .gantt-table :is(.gantt-head, .gantt-row) { grid-template-columns: minmax(200px, 260px) 84px 92px 92px; } .with-chart .gantt-table :is(.gantt-head, .gantt-row) > :nth-child(n+5) { display: none; } }
+@container gantt (max-width: 820px) { .with-chart .gantt-table :is(.gantt-head, .gantt-row) { grid-template-columns: 210px; } .with-chart .gantt-table :is(.gantt-head, .gantt-row) > :nth-child(n+2) { display: none; } }
+@container gantt (max-width: 460px) { .with-chart .gantt-table :is(.gantt-head, .gantt-row) { grid-template-columns: 150px; } }

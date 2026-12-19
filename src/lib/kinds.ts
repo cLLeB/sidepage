@@ -23,7 +23,7 @@ export const KINDS = {
   kicad: ['kicad_sch', 'kicad_pcb'],
   map: ['gpx', 'kml', 'kmz', 'tcx', 'geojson', 'topojson', 'shp'],
   // Formats that are another underneath, or are turned into one Sidepage shows well (lib/turn.ts).
-  turned: ['pes', 'dst', 'exp', 'jef', 'usd', 'vox', 'vtk', 'mscz', 'mscx', 'safetensors', 'gguf', 'prproj', 'als', 'odf', 'livp', 'ipt', 'iam', 'idw', 'ipn', 'ac', 'acc', 'ase', 'b3d', 'blend', 'bvh', 'cob', 'csm', 'hmp', 'iqm', 'lwo', 'lws', 'lxo', 'md2', 'md3', 'md5mesh', 'mdc', 'mdl', 'ms3d', 'ndo', 'nff', 'ogex', 'pmx', 'q3o', 'q3s', 'sib', 'smd', 'usda', 'usdc', 'usdz', 'x', 'x3d', 'x3dv', 'xgl', 'zae', 'zgl',
+  turned: ['wpd', 'wp', 'wp5', 'wp6', 'wps', 'pub', 'vsd', 'vss', 'pes', 'dst', 'exp', 'jef', 'usd', 'vox', 'vtk', 'mscz', 'mscx', 'safetensors', 'gguf', 'prproj', 'als', 'odf', 'livp', 'ipt', 'iam', 'idw', 'ipn', 'ac', 'acc', 'ase', 'b3d', 'blend', 'bvh', 'cob', 'csm', 'hmp', 'iqm', 'lwo', 'lws', 'lxo', 'md2', 'md3', 'md5mesh', 'mdc', 'mdl', 'ms3d', 'ndo', 'nff', 'ogex', 'pmx', 'q3o', 'q3s', 'sib', 'smd', 'usda', 'usdc', 'usdz', 'x', 'x3d', 'x3dv', 'xgl', 'zae', 'zgl',
     'sav', 'zsav', 'por', 'dta', 'sas7bdat', 'xpt', 'rds', 'rdata', 'rda', 'mat', 'arrow', 'feather', 'ipc', 'emf', 'wmf',
     'fig', 'xd', 'afdesign', 'afphoto', 'afpub', 'cdr', 'indd', 'indt', 'skp', 'pdn', 'sldprt', 'sldasm', 'slddrw', 'max', 'rvt', 'rfa', 'thmx', 'vsdx', 'vssx', 'vstx', 'vsdm', 'idml', 'ggb',
     'sxw', 'stw', 'sxc', 'stc', 'sxi', 'sti', 'sxd', 'std', 'fodt', 'enex', 'webarchive', 'apkg', 'colpkg', 'htmlz', 'txtz', 'hwp', 'hwpx', 'fit', 'igc', 'osm', 'wasm', 'gdoc', 'gsheet', 'gslides', 'gdraw', 'gform', 'emlx', 'oft', 'eot', 'vrm', 'vrml', 'kepub', 'ibooks', 'dwfx', 'rmi', 'smf', 'ots'],
@@ -41,6 +41,8 @@ export const KINDS = {
     'snap', 'appimage', '001', 'pbix', 'pbit', 'twbx', 'tdsx', 'slx', 'mcdx', 'f3z', '3dxml', 'themepack', 'deskthemepack', 'mpkg',
     'zipx', 'tzst', 'tbz', 'tb2', 'aar', 'crate', 'ova', 'conda', 'oxt', 'unitypackage', 'mcpack', 'mcworld', 'mcaddon', 'sb3', 'sb2', 'love', 'jmod', 'pyz', 'apks', 'apkm', 'pk3', 'pk4', 'xap', 'fla', 'xip', 'udeb', 'ipk', 'snupkg', 'hpi', 'jpi', 'wgt', 'asice', 'bdoc', 'wacz', 'cpgz', 'rar5', 'z01'],
   chm: ['chm'],
+  // OneNote sections and packed notebooks; Microsoft Project plans.
+  onenote: ['one', 'onepkg'], project: ['mpp', 'mpt'],
   // OpenDocument slides (Impress) and drawings (Draw), and their templates and flat files.
   // Certificates and keys.
   cert: ['pem', 'crt', 'cer', 'der', 'p7b', 'p7c', 'csr', 'p7s', 'p7', 'cert', 'crl'],

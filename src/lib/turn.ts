@@ -333,6 +333,27 @@ async function stitches(file: File): Promise<File> {
 // Brother's own numbering of its threads.
 const PEC: Record<number, string> = { 1: '#0e1f7c', 2: '#0a55a3', 3: '#008777', 4: '#4b6baf', 5: '#ed171f', 6: '#d15c00', 7: '#913697', 8: '#e49acb', 9: '#915fac', 10: '#9ed67d', 11: '#e8a900', 12: '#feba35', 13: '#ffff00', 14: '#70bc1f', 15: '#ba9800', 16: '#a8a8a8', 17: '#7d6f00', 18: '#ffffb3', 19: '#4f5556', 20: '#000000', 21: '#0b3d91', 22: '#770176', 23: '#293133', 24: '#2a1301', 25: '#f64a8a', 26: '#b27624', 27: '#fcbbc5', 28: '#fe370f', 29: '#f0f0f0', 30: '#6a1c8a', 31: '#a8ddc4', 32: '#2584bb', 33: '#feb343', 34: '#fff36b', 35: '#d0a660', 36: '#d15400', 37: '#66ba49', 38: '#134a46', 39: '#878787', 40: '#d8ccc6', 41: '#435607', 42: '#fdd9de', 43: '#f993bc', 44: '#003822', 45: '#b2afd4', 46: '#686ab0', 47: '#efe3b9', 48: '#f73866', 49: '#b54b64', 50: '#132b1a', 51: '#c70156', 52: '#fe9e32', 53: '#a8deeb', 54: '#00673e', 55: '#4e2990', 56: '#2f7e20', 57: '#ffcccc', 58: '#ffd911', 59: '#095ba6', 60: '#f0f970', 61: '#e3f35b', 62: '#ff9900', 63: '#fff08d', 64: '#ffc8c8' }
 
+// ── Microsoft's older office programs, and WordPerfect: read by lib/office.ts, shown as Word files or drawings ──
+async function olderOffice(file: File): Promise<File> {
+  const office = await import('./office'), bytes = await bytesOf(file), ext = extensionOf(file.name)
+  let blocks
+  if (bytes[0] === 0xff && bytes[1] === 0x57 && bytes[2] === 0x50 && bytes[3] === 0x43) blocks = await office.wordPerfectBlocks(bytes)
+  else {
+    const streams = await office.openStreams(bytes)
+    // WPS Office gives the same ending to what is a Word file.
+    if (streams.get('WordDocument')) return named(file, 'doc', [bytes])
+    blocks = ext === 'pub' ? office.publisherBlocks(streams) : office.worksBlocks(streams)
+  }
+  if (!blocks.some(block => block.kind !== 'text' || block.runs.length)) throw new Error('There are no words in this document.')
+  return named(file, 'docx', [await office.asWord(blocks)])
+}
+async function olderVisio(file: File): Promise<File> {
+  const [{ readVsdDrawing }, { visioDrawing }] = await Promise.all([addon<Any>(fromNpm('@christophervr/ole2@0.17.0', 'dist/vsd-reader.js')), import('./office')])
+  let read: Any
+  try { read = readVsdDrawing(await bytesOf(file)) } catch (error) { throw new Error(/version/.test(String(error)) ? 'This is from Visio 2002 or earlier, which is not read here.' : 'This file looks damaged, or isn’t the kind its name says.') }
+  return named(file, 'svg', [visioDrawing(read.pages)], 'image/svg+xml')
+}
+
 // ── AI models: what is in one, by name, shape and kind (the numbers themselves stay where they are) ──
 async function weights(file: File): Promise<File> {
   const head = new DataView(await file.slice(0, 8).arrayBuffer())
@@ -602,6 +623,7 @@ const renamed = (ending: string) => async (file: File) => named(file, ending, [f
 const TURNS: [string[], (file: File) => Promise<File>][] = [
   [['ac', 'acc', 'ase', 'b3d', 'blend', 'bvh', 'cob', 'csm', 'hmp', 'iqm', 'lwo', 'lws', 'lxo', 'md2', 'md3', 'md5mesh', 'mdc', 'mdl', 'ms3d', 'ndo', 'nff', 'ogex', 'pmx', 'q3o', 'q3s', 'sib', 'smd', 'x', 'xgl', 'zae', 'zgl'], model],
   [['usda', 'usdc', 'usdz', 'usd', 'x3d', 'x3dv', 'vox', 'vtk'], scene],
+  [['wpd', 'wp', 'wp5', 'wp6', 'wps', 'pub'], olderOffice], [['vsd', 'vss'], olderVisio],
   [['mscz', 'mscx'], museScore], [['pes', 'dst', 'exp', 'jef'], stitches], [['safetensors', 'gguf'], weights], [['prproj', 'als'], squeezedProject], [['odf'], formula], [['livp'], livePhoto],
   [['sav', 'zsav', 'por', 'dta', 'sas7bdat', 'xpt', 'rds', 'rdata', 'rda', 'mat'], statistics],
   [['arrow', 'feather', 'ipc'], columns],

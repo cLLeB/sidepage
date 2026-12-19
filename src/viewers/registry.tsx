@@ -25,6 +25,7 @@ const moreView = <K extends string>(name: K) => lazy(() => import('./MoreViews')
 export const ZimView = moreView('ZimView'), FileView = moreView('FileView'), ArchiveView = moreView('ArchiveView'), EmailView = moreView('EmailView'),
   FontView = moreView('FontView'), PictureView = moreView('PictureView'), DataView = moreView('DataView'), LockedView = moreView('LockedView')
 
+const NotebookSectionView = lazy(() => import('./OfficeViews').then(m => ({ default: m.NotebookView }))), ProjectView = lazy(() => import('./OfficeViews').then(m => ({ default: m.ProjectView })))
 export function viewerFor(name: string) {
   const ext = extensionOf(name)
   if (ext === 'pdf') return PdfView
@@ -78,6 +79,8 @@ export function viewerFor(name: string) {
   if (KINDS.bpmn.includes(ext)) return BpmnView
   if (KINDS.pgp.includes(ext)) return PgpView
   if (KINDS.chm.includes(ext)) return ChmView
+  if (KINDS.onenote.includes(ext)) return NotebookSectionView
+  if (KINDS.project.includes(ext)) return ProjectView
   if (KINDS.cert.includes(ext)) return CertificateView
   if (KINDS.mindmap.includes(ext)) return MindMapView
   if (KINDS.playlist.includes(ext)) return PlaylistView

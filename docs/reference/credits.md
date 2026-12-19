@@ -90,6 +90,10 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | OpenStreetMap extracts | [osmtogeojson](https://github.com/tyrasd/osmtogeojson) | MIT |
 | WebAssembly as text | [wabt.js](https://github.com/AssemblyScript/wabt.js) | Apache-2.0 |
 | Previews kept in SolidWorks, 3ds Max and Revit files | [SheetJS CFB](https://github.com/SheetJS/js-cfb) | Apache-2.0 |
+| WordPerfect documents | [libwpd](https://libwpd.sourceforge.net) through [File Viewer](https://github.com/flyfish-dev/file-viewer) | MPL-2.0, Apache-2.0 |
+| OneNote sections | [Notesnook Importer](https://github.com/streetwriters/notesnook-importer), with what [onenote.rs](https://github.com/msiemens/onenote.rs) found out about the format | GPL-3.0, MPL-2.0 |
+| Older Visio drawings | [ole2](https://github.com/ChristopherVR/ole2) | Apache-2.0 |
+| Project plans | Read by Sidepage, with what [MPXJ](https://github.com/joniles/mpxj) found out about the format | LGPL-2.1 |
 | MuseScore scores | [webmscore](https://github.com/LibreScore/webmscore) on [MuseScore](https://github.com/musescore/MuseScore) | GPL |
 | AI models (GGUF) | [gguf](https://github.com/huggingface/huggingface.js) by Hugging Face | MIT |
 | Zstandard and gzip files | [fzstd](https://github.com/101arrowz/fzstd), [pako](https://github.com/nodeca/pako) | MIT |
