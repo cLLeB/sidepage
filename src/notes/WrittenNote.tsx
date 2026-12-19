@@ -386,7 +386,7 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
         defaultValue: withoutMadeTitle(saved ?? '', notebook),
         features: { [Crepe.Feature.Toolbar]: !touch },
         featureConfigs: {
-          [Crepe.Feature.Placeholder]: { text: 'Write here…' },
+          [Crepe.Feature.Placeholder]: { text: uiLanguage() === 'fr' ? 'Écrivez ici…' : 'Write here…' },
           [Crepe.Feature.ImageBlock]: {
             // A picture put into the note is kept in the notebook, and the note refers to it by its file name.
             onUpload: async picture => {

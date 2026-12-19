@@ -27,7 +27,7 @@ let table: Record<string, string> = {}
 let patterns: [RegExp, string | ((...parts: string[]) => string)][] = []
 const originals = new Map<Node, string>()
 const originalAttributes = new Map<Element, Record<string, string>>()
-const ATTRIBUTES = ['title', 'aria-label', 'placeholder', 'data-placeholder']
+const ATTRIBUTES = ['title', 'aria-label', 'placeholder']
 let watcher: MutationObserver | null = null
 let busy = false
 
@@ -63,7 +63,9 @@ function translateText(node: Text) {
   node.data = after
 }
 function translateAttributes(element: Element) {
-  if (element.closest('.ProseMirror') && !element.matches('[data-placeholder]')) return
+  // Nothing inside the notes' editor is touched, its hint included: the editor undoes any change it did not make itself,
+  // and the two would go on for ever. It is given its hint in the right language instead (see notes/WrittenNote.tsx).
+  if (element.closest('.ProseMirror')) return
   for (const name of ATTRIBUTES) {
     const value = element.getAttribute(name)
     if (!value) continue
