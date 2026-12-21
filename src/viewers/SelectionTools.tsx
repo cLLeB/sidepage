@@ -1,3 +1,4 @@
+import { uiLocale } from '../lib/language'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { baseName, sendQuote } from '../lib/platform'
@@ -135,7 +136,7 @@ function UnitsSheet({ text, onClose }: { text: string; onClose(): void }) {
         setRows(family[1].flatMap(unit => {
           let value: number
           try { value = amount.toNumber(unit) } catch { return [] }
-          return [{ unit: SAID[unit] ?? unit, value: Math.abs(value) >= 1e6 || (Math.abs(value) < 1e-3 && value !== 0) ? value.toExponential(3) : value.toLocaleString(undefined, { maximumSignificantDigits: 5 }) }]
+          return [{ unit: SAID[unit] ?? unit, value: Math.abs(value) >= 1e6 || (Math.abs(value) < 1e-3 && value !== 0) ? value.toExponential(3) : value.toLocaleString(uiLocale(), { maximumSignificantDigits: 5 }) }]
         }))
       } catch { setTrouble('Select a number with its unit, such as “25 psi”, “3.5 kg” or “120 km/h”.') }
     })

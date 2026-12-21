@@ -1,3 +1,4 @@
+import { many } from '../lib/counts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Eye, Save, Search } from 'lucide-react'
 import { useSurface } from './Aside'
@@ -48,7 +49,7 @@ export function Editor({ name, text, onDone, mono = true, preview }: { name: str
   return (
     <div className="editor">
       <div className="editor-bar">
-        <span className="editor-count">{words.toLocaleString()} words · {value.split('\n').length.toLocaleString()} lines · {value.length.toLocaleString()} characters{saved ? '' : ' · not saved'}</span>
+        <span className="editor-count">{`${many(words, 'word')} · ${many(value.split('\n').length, 'line')} · ${many(value.length, 'character')}${saved ? '' : ' · not saved'}`}</span>
         <span className="grow" />
         {preview && phone && <button className={showing ? 'on' : ''} onClick={() => setShowing(!showing)} title="See it as it will look"><Eye size={15} /> Preview</button>}
         <button onClick={() => setFinding(!finding)} title="Find and replace (Ctrl+F)"><Search size={15} /> Find</button>

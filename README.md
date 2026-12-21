@@ -250,19 +250,20 @@ Any file opens, shown the way its own app shows it:
 - **Books and documents:** PDF, EPUB, MOBI, AZW/AZW3, FB2, DjVu, comics (CBZ, CBR, CB7, CBT), Word (DOCX, DOC and
   their templates and macro files), RTF, ODT, PowerPoint (PPTX, PPT, shows and templates), XPS, text, Markdown, web
   pages and saved web pages (MHTML), OpenDocument slides and drawings (ODP, ODG), PostScript and EPS, Illustrator
-  files, Windows help files (CHM), and the preview inside Pages and Keynote files. A file with no ending in its name, as phones hand them
+  files, Windows help files (CHM), and the preview inside Pages and Keynote files; OneNote sections and notebooks,
+  Microsoft Project plans with their timeline, WordPerfect, Works, Publisher and older Visio. A file with no ending in its name, as phones hand them
   over, is recognised by its contents.
 - **Offline libraries:** ZIM files (all of Wikipedia, Wiktionary, Gutenberg and the rest of the Kiwix library), read
   straight from the file, searched by title, with bookmarks and their own look.
 - **Archives:** zip, 7z, RAR, tar, ISO and more, opened like a folder, password and all, any file inside opening in
   Sidepage (libarchive.js); app packages (iPhone, Android, Windows), Java, Python and Ruby packages; and a single file
-  squeezed with gzip, bzip2, XZ, LZMA, lzip or Unix compress opened as the file it holds; disk images (DMG, VHD,
+  squeezed with gzip, bzip2, XZ, LZMA, lzip, Zstandard, LZ4 or Unix compress opened as the file it holds; disk images (DMG, VHD,
   VMDK, WIM, SquashFS and more) through 7-Zip.
 - **Email:** .eml, Outlook .msg, .mbox and whole Outlook mailboxes (.pst, .ost) as a mail app shows them, inline pictures and attachments, pictures from the
   web held back until asked (postal-mime, msgreader).
 - **Pictures:** the usual kinds, and iPhone HEIC, camera RAW from every maker (developed on the device), Photoshop (with its layers), TIFF,
   JPEG XL and Targa (libheif-js, ag-psd, UTIF.js, jSquash, tga-js); PCX, DDS, OpenEXR, HDR, QOI, JPEG 2000, SGI, PICT,
-  FITS, DPX, GIMP XCF and more through ImageMagick; Krita, OpenRaster, Procreate and Sketch files; Mac icons;
+  FITS, DPX, GIMP XCF and more through ImageMagick; Krita, OpenRaster, Procreate, Sketch and Aseprite files; Mac icons;
   medical scans (DICOM) with window and level.
 - **Recordings and music:** audio and video with chapters (music-metadata), and older kinds (AVI, WMV, FLV, 3GP,
   MPEG, AVCHD, VOB, RealMedia, WMA, AIFF, AC3 and more) made playable on the device by FFmpeg; Guitar Pro scores
@@ -271,7 +272,7 @@ Any file opens, shown the way its own app shows it:
   score or falling notes (html-midi-player); sheet music engraved and played with a cursor following
   (OpenSheetMusicDisplay).
 - **Data:** spreadsheets (SheetJS, also Lotus, dBASE, SYLK, DIF and PRN), Parquet and JSON lines, SQLite (sql.js) and
-  Access databases (mdb-reader), HDF5 and NetCDF as a tree of arrays, NumPy arrays, property lists, and JSON, YAML
+  Access databases (mdb-reader), SPSS, Stata, SAS, R, MATLAB and Arrow tables, HDF5 and NetCDF as a tree of arrays, NumPy arrays, property lists, and JSON, YAML
   and XML as a tree.
 - **Drawings and models:** draw.io, Excalidraw, Mermaid and Graphviz diagrams; mind maps (XMind, FreeMind, OPML); CAD drawings (DXF) with their layers
   (dxf-viewer), AutoCAD drawings (DWG, through LibreDWG); BPMN process maps (bpmn-js); 3D and CAD models (Online 3D Viewer); KiCad (KiCanvas) and Gerber (tracespace); molecules (3Dmol.js);

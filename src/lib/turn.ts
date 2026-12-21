@@ -367,9 +367,9 @@ async function weights(file: File): Promise<File> {
   const { gguf } = await addon<Any>(fromNpm('@huggingface/gguf@0.4.6'))
   const url = URL.createObjectURL(file.slice(0, Math.min(file.size, 64 * 1048576)))
   try {
-    const { metadata, tensorInfos } = await gguf(url, { fetch: async (from: string, how?: RequestInit) => {
+    const { metadata, tensorInfos } = await gguf(url, { fetch: async (_: string, how?: RequestInit) => {
       const range = (how?.headers as Headers | undefined)?.get?.('Range')?.match(/bytes=(\d+)-(\d+)/)
-      return new Response(range ? file.slice(Number(range[1]), Number(range[2]) + 1) : file.slice(0, 64 * 1048576), { status: range ? 206 : 200 }) ?? fetch(from)
+      return new Response(range ? file.slice(Number(range[1]), Number(range[2]) + 1) : file.slice(0, 64 * 1048576), { status: range ? 206 : 200 })
     } })
     const about = Object.fromEntries(Object.entries(metadata as Record<string, Any>).map(([k, v]) => [k, typeof v === 'bigint' ? Number(v) : Array.isArray(v) && v.length > 20 ? `${v.length} entries` : v]))
     const numbers = (tensorInfos as Any[]).reduce((sum, part) => sum + part.shape.reduce((a: number, b: bigint) => a * Number(b), 1), 0)
@@ -547,7 +547,9 @@ async function hangul(file: File): Promise<File> {
     }
   } else {
     const hwp = await addon<Any>(fromNpm('hwp.js@0.0.3'))
-    const doc = (hwp.parse ?? hwp.default?.parse)(await bytesOf(file), { type: 'array' })
+    const parse = hwp.parse ?? hwp.default?.parse
+    if (!parse) throw new Error('The Hangul reader could not be loaded.')
+    const doc = parse(await bytesOf(file), { type: 'array' })
     const words = (paragraph: Any): string => (paragraph.content ?? []).filter((c: Any) => typeof c.value === 'string').map((c: Any) => c.value).join('')
     for (const section of doc.sections) for (const paragraph of section.content) {
       const text = words(paragraph)
@@ -635,8 +637,25 @@ const TURNS: [string[], (file: File) => Promise<File>][] = [
   [['emlx'], appleMail], [['oft'], renamed('msg')], [['eot'], oldWebFont], [['vrm'], renamed('glb')], [['vrml'], renamed('wrl')], [['kepub', 'ibooks'], renamed('epub')],
   [['dwfx'], renamed('xps')], [['rmi', 'smf'], plainMidi], [['ots'], renamed('ods')],
 ]
+// Endings that two kinds share: what such a file begins with says which it is. One that is not what its turner reads goes
+// on as the other: a COBOL program, a page of Markdown, a build script, an Aseprite drawing, a picture of the sky.
+const SHARED: Record<string, [begins: RegExp, otherwise: string]> = {
+  // XFig drawings and Inventor parts' namesakes are plain text: shown as text.
+  fig: [/^fig-kiwi/, 'text'], ipt: [/^\xd0\xcf\x11\xe0/, 'text'],
+  cob: [/^Caligari/, 'cbl'], mdc: [/^IDPC/, 'md'], ac: [/^AC3D/, 'text'], x: [/^xof /, 'text'], mdl: [/^(ID|MDL)/, 'text'], smd: [/^\s*(\/\/|version)/, 'text'], bvh: [/^\s*HIERARCHY/, 'text'], als: [/^(\x1f\x8b|\s*(\xef\xbb\xbf)?<)/, 'text'],
+}
+async function shared(file: File): Promise<File | null> {
+  const ext = extensionOf(file.name), head = new Uint8Array(await file.slice(0, 512).arrayBuffer()), begins = new TextDecoder('latin1').decode(head)
+  if (ext === 'ase' && head[4] === 0xe0 && head[5] === 0xa5) return named(file, 'aseprite', [file])
+  if (ext === 'fit' && begins.startsWith('SIMPLE')) return named(file, 'fits', [file])
+  // Digitrakker's music modules share .mdl with Quake's models: they go to the music player, which knows them by their bytes.
+  if (ext === 'mdl' && begins.startsWith('DMDL')) return named(file, 'it', [file])
+  const [own, otherwise] = SHARED[ext] ?? []
+  const plain = !head.some(n => n === 0 || (n < 32 && ![9, 10, 12, 13, 27].includes(n)))
+  return own && otherwise && plain && !own.test(begins) ? named(file, otherwise, [file]) : null
+}
 export async function turn(file: File): Promise<File> {
   const found = TURNS.find(([endings]) => endings.includes(extensionOf(file.name)))
   if (!found) throw new Error('This kind of file is not known.')
-  return found[1](file)
+  return await shared(file) ?? found[1](file)
 }

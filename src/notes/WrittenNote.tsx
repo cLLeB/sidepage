@@ -416,7 +416,9 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
         else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); setLinking({ ...open, at: Math.max(0, Math.min(choices.length - 1, open.at + (e.key === 'ArrowDown' ? 1 : -1))) }) }
         else if ((e.key === 'Enter' || e.key === 'Tab') && choices.length) { e.preventDefault(); e.stopPropagation(); placeLinkNow.current(choices[open.at] ?? choices[0]) }
       }, true)
+      // A count still waiting when the note closes is let go: the editor it would read is gone.
       const count = debounce(() => {
+        if (cancelled) return
         setWords(host.current?.querySelector<HTMLElement>('.ProseMirror')?.innerText.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)?.length ?? 0)
         setBoxes(checklist(editor))
       }, 400)

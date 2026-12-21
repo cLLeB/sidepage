@@ -1,3 +1,5 @@
+import { many } from '../lib/counts'
+import { uiLocale } from '../lib/language'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { PINCH_INSIDE } from '../lib/pinch'
 import { Aperture, ArrowLeft, ArrowRight, Contrast, Copy, FileDown, House, KeyRound, ListTree, Lock, Maximize, Minus, Music, Pause, Play, Plus, RotateCcw, Square, StickyNote, Timer } from 'lucide-react'
@@ -95,7 +97,7 @@ export function AccessView({ file }: { file: File }) {
   return (
     <Frame state={state} bar={db && <>
       <select className="small-pick" value={chosen} onChange={e => setChosen(e.target.value)} aria-label="Table">{db.names.map(n => <option key={n}>{n}</option>)}</select>
-      {table && <span className="file-facts"><span>{table.rows.length} {table.rows.length === 1 ? 'row' : 'rows'} · {table.heads.length} fields</span></span>}
+      {table && <span className="file-facts"><span>{`${many(table.rows.length, 'row')} · ${many(table.heads.length, 'field')}`}</span></span>}
       <span className="grow" />
       {table && <GridTools saved file={file} name={chosen} heads={table.heads} rows={table.rows.length} cell={(r, c) => showValue(table.rows[r][c])} />}
       <Tool quiet icon={FileDown} label="Save as CSV" hint="Save this table as a CSV file, for any spreadsheet" onClick={saveCsv} />
@@ -150,7 +152,7 @@ async function readScan(file: File): Promise<Scan> {
   const centers = (ds.string('x00281050') ?? '').split('\\').map(Number), widths = (ds.string('x00281051') ?? '').split('\\').map(Number)
   const center = Number.isFinite(centers[0]) && ds.string('x00281050') ? centers[0] : (low + high) / 2
   const width = Number.isFinite(widths[0]) && widths[0] > 0 ? widths[0] : Math.max(1, high - low)
-  const date = (s?: string) => s && /^\d{8}$/.test(s.trim()) ? new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)).toLocaleDateString() : (s ?? '')
+  const date = (s?: string) => s && /^\d{8}$/.test(s.trim()) ? new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)).toLocaleDateString(uiLocale()) : (s ?? '')
   return {
     rows, columns, frames, rgb: samples === 3, inverted: photometric === 'MONOCHROME1', low, high, center, width,
     pixels,
@@ -317,6 +319,8 @@ export function DataTreeView({ file }: { file: File }) {
       if (gone) return
       setKind(found)
       if (found === 'text') return
+      // HDF4, the older kind (NASA's satellite files keep it), is not HDF5: no reader here knows it yet.
+      if (head[0] === 0x0e && head[1] === 0x03 && head[2] === 0x13 && head[3] === 0x01) throw new Error('This is an HDF4 file, the older kind. Only HDF5 and NetCDF are read here.')
       const opened = await (found === 'hdf' ? readHdf(file) : readNetcdf(file))
       if (gone) { opened.close(); return }
       made = opened
@@ -345,7 +349,7 @@ export function DataTreeView({ file }: { file: File }) {
                 <div><dt>Path</dt><dd><code>{chosen.path}</code></dd></div>
                 {chosen.shape && <div><dt>Shape</dt><dd>{chosen.shape.length ? chosen.shape.join(' × ') : 'One value'}</dd></div>}
                 {chosen.type && <div><dt>Type</dt><dd>{chosen.type}</dd></div>}
-                {chosen.children && <div><dt>Holds</dt><dd>{chosen.children.length} {chosen.children.length === 1 ? 'item' : 'items'}</dd></div>}
+                {chosen.children && <div><dt>Holds</dt><dd>{many(chosen.children.length, 'item')}</dd></div>}
                 {chosen.attrs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
               </dl>
             )}
@@ -517,7 +521,7 @@ export function XpsView({ file }: { file: File }) {
   const words = async () => (await Promise.all((doc?.pages ?? []).map(p => p.text()))).join('\n\n').trim()
   return (
     <Frame state={state} bar={doc && <>
-      <span className="file-facts"><b>{baseName(file.name)}</b><span>{doc.pages.length} {doc.pages.length === 1 ? 'page' : 'pages'}</span></span>
+      <span className="file-facts"><b>{baseName(file.name)}</b><span>{many(doc.pages.length, 'page')}</span></span>
       <span className="grow" />
       <Tool quiet icon={Copy} label="Copy the words" onClick={() => void words().then(text => navigator.clipboard?.writeText(text))} />
       <Tool quiet icon={StickyNote} label="Into notes" hint="The words of the document, into your notes" onClick={() => void words().then(text => text && sendQuote({ text, source: baseName(file.name), book: file.name }))} />
@@ -611,7 +615,7 @@ async function readPgp(file: File): Promise<PgpFound> {
           const expiry = await k.getExpirationTime().catch(() => null)
           const info = k.getAlgorithmInfo()
           return { users: k.getUserIDs(), fingerprint: k.getFingerprint().toUpperCase(), created: k.getCreationTime(), secret: k.isPrivate(),
-            algorithm: `${info.algorithm}${info.bits ? ` ${info.bits}` : info.curve ? ` (${info.curve})` : ''}`, expires: expiry instanceof Date ? expiry.toLocaleDateString() : 'Never' }
+            algorithm: `${info.algorithm}${info.bits ? ` ${info.bits}` : info.curve ? ` (${info.curve})` : ''}`, expires: expiry instanceof Date ? expiry.toLocaleDateString(uiLocale()) : 'Never' }
         })),
       }
     } catch { /* not keys: a message */ }
@@ -653,7 +657,7 @@ export function PgpView({ file }: { file: File }) {
             <dl className="small-facts">
               {k.users.slice(1).map(u => <div key={u}><dt>Also</dt><dd>{u}</dd></div>)}
               <div><dt>Fingerprint</dt><dd><code>{k.fingerprint.replace(/(.{4})/g, '$1 ').trim()}</code> <button className="pgp-copy" onClick={() => void navigator.clipboard?.writeText(k.fingerprint)} title="Copy"><Copy size={14} /></button></dd></div>
-              <div><dt>Made</dt><dd>{k.created.toLocaleDateString()}</dd></div>
+              <div><dt>Made</dt><dd>{k.created.toLocaleDateString(uiLocale())}</dd></div>
               <div><dt>Ends</dt><dd>{k.expires}</dd></div>
             </dl>
           </div>
@@ -936,7 +940,7 @@ async function readCerts(file: File): Promise<CertFacts[]> {
     const self = cert.subject === cert.issuer
     return {
       title: nameOf(cert.subject), kind: self ? 'Certificate (vouches for itself)' : 'Certificate', ends, pem: cert.toString('pem'),
-      rows: [['For', cert.subject], ['Vouched for by', self ? 'Itself' : cert.issuer], ['From', cert.notBefore.toLocaleString()], ['Until', ends.toLocaleString()], ['Now', state],
+      rows: [['For', cert.subject], ['Vouched for by', self ? 'Itself' : cert.issuer], ['From', cert.notBefore.toLocaleString(uiLocale())], ['Until', ends.toLocaleString(uiLocale())], ['Now', state],
         ...extensionRows(cert.extensions), ['Key', `${cert.publicKey.algorithm.name}${cert.publicKey.algorithm.modulusLength ? ` ${cert.publicKey.algorithm.modulusLength}` : cert.publicKey.algorithm.namedCurve ? ` ${cert.publicKey.algorithm.namedCurve}` : ''}`],
         ['Signed with', cert.signatureAlgorithm?.name ? `${cert.signatureAlgorithm.name}${cert.signatureAlgorithm.hash?.name ? ` (${cert.signatureAlgorithm.hash.name})` : ''}` : ''], ['Serial number', cert.serialNumber],
         ['SHA-256 fingerprint', await hex(cert.rawData, 'SHA-256')], ['SHA-1 fingerprint', await hex(cert.rawData, 'SHA-1')]],
@@ -957,8 +961,8 @@ async function readCerts(file: File): Promise<CertFacts[]> {
         // An authority's list of the certificates it has taken back.
         const list = new x509.X509Crl(data)
         const gone = (list.entries ?? []) as Any[]
-        out.push({ title: `${gone.length.toLocaleString()} taken back`, kind: 'List of certificates no longer trusted', pem: list.toString('pem'), rows: [['By', list.issuer], ['From', list.thisUpdate?.toLocaleString() ?? ''], ['Next list', list.nextUpdate?.toLocaleString() ?? ''],
-          ...gone.slice(0, 500).map((entry: Any) => [`Serial ${entry.serialNumber}`, entry.revocationDate?.toLocaleDateString() ?? ''] as [string, string])] })
+        out.push({ title: `${gone.length.toLocaleString()} taken back`, kind: 'List of certificates no longer trusted', pem: list.toString('pem'), rows: [['By', list.issuer], ['From', list.thisUpdate?.toLocaleString(uiLocale()) ?? ''], ['Next list', list.nextUpdate?.toLocaleString(uiLocale()) ?? ''],
+          ...gone.slice(0, 500).map((entry: Any) => [`Serial ${entry.serialNumber}`, entry.revocationDate?.toLocaleDateString(uiLocale()) ?? ''] as [string, string])] })
       } else if (/PRIVATE KEY/.test(part.label)) {
         out.push({ title: 'A private key', kind: /ENCRYPTED/.test(part.label) ? 'Private key, locked with a password' : 'Private key', pem: '', rows: [['Keep it secret', 'Anyone with this key can act as its owner. Sidepage shows only what it is.']] })
       } else if (/PUBLIC KEY/.test(part.label)) {

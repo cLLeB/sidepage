@@ -20,6 +20,17 @@ const CONTENT = [
   '.crossword-clues li', '.speed-word', '.link-code', '.sums', '.ai-answer', '.ai-said',
   'input', 'textarea',
 ].join(', ')
+// What is inside an opened file, whichever viewer shows it: its cells, its code, its names. Never translated, neither the
+// words nor what is said of them on hover: a cell shown in French would be saved in French.
+const INSIDE = [
+  '.sheet-host', '.sheet-formula', '.code-scroll', '.any-text', '.sql-table', '.np-table', '.diagram-svg', '.diagram-stage svg', '.bpmn-host', '.map-canvas',
+  '.plist-row:not(.plist-head) .plist-key', '.plist-row:not(.plist-head) .plist-value', '.value-tree', '.tree-path', '.data-node-name',
+  '.notebook-cell .markdown-body', '.notebook-cell pre', '.notebook-out', '.markdown-body', '.tex-plain',
+  '.mail-head h2', '.mail-names', '.mail-body', '.mail-list', '.pst-list', '.pst-subject', '.pst-head b',
+  '.contact-card h2', '.contact-card dd', '.aside-list .row-main', '.map-chosen h4', '.map-chosen dd', '.map-list', '.leaflet-popup', '.leaflet-tooltip',
+  '.small-path', '.small-target code', '.cue', '.agenda-event b', '.agenda-event small', '.month-event', '.gantt-name b', '.gantt-chart .gantt-row span', '.section-name',
+  '.nodeLabel', '.edgeLabel', '.cluster-label', '.media-title', '.tracker-names', '.tracker-title', '.file-facts b', '.odp-slide', '.xps-pages', '.layer-list', '.any-card h3', '.dxf-host svg', '.music-host svg',
+].join(', ')
 // …but a tab's title starts with the app's word for the panel ("Notes · …"), which is translated by pattern.
 const TAB = '.dv-default-tab-content'
 
@@ -53,7 +64,7 @@ function translateText(node: Text) {
   const parent = node.parentElement
   if (!parent) return
   const inTab = parent.closest(TAB)
-  if (!inTab && parent.closest(CONTENT)) return
+  if (!inTab && (parent.closest(CONTENT) || parent.closest(INSIDE))) return
   const before = node.data
   if (inTab && !/^(Notes|Canvas|Mind map) · /.test(before)) return
   const after = french(before)
@@ -65,7 +76,7 @@ function translateText(node: Text) {
 function translateAttributes(element: Element) {
   // Nothing inside the notes' editor is touched, its hint included: the editor undoes any change it did not make itself,
   // and the two would go on for ever. It is given its hint in the right language instead (see notes/WrittenNote.tsx).
-  if (element.closest('.ProseMirror')) return
+  if (element.closest('.ProseMirror') || element.closest(INSIDE)) return
   for (const name of ATTRIBUTES) {
     const value = element.getAttribute(name)
     if (!value) continue

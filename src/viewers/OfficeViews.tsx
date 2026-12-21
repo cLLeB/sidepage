@@ -1,5 +1,7 @@
+import { uiLocale } from '../lib/language'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChartGantt, FileText, ListTree, Lock, Minus, Plus, StickyNote } from 'lucide-react'
+import { many } from '../lib/counts'
 import { Aside, WithAside, useAsideOpen } from './Aside'
 import { Tool } from '../ui'
 import { Frame } from './MoreViews'
@@ -55,8 +57,8 @@ export function NotebookView({ file }: { file: File }) {
         <Aside id="onenote" start title="Pages" open={open} onClose={() => setOpen(false)}>
           <input className="chm-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search the pages" aria-label="Search the pages" />
           <nav className="chm-topics">{sections!.map((section, s) => <div key={s}>
-            {sections!.length > 1 && <p className="menu-head">{section.name}</p>}
-            {section.locked && <button className="data-node" onClick={() => { setPassword(''); setLocked('This section is locked with a password.') }}><Lock size={14} /><span className="data-node-name">Locked: open with its password</span></button>}
+            {sections!.length > 1 && <p className="menu-head section-name">{section.name}</p>}
+            {section.locked && <button className="data-node" onClick={() => { setPassword(''); setLocked('This section is locked with a password.') }}><Lock size={14} /><span>Locked: open with its password</span></button>}
             {section.pages.map((p, i) => (!wanted || p.title.toLowerCase().includes(wanted) || p.html.replace(/src="[^"]*"|<[^>]+>/g, ' ').toLowerCase().includes(wanted)) &&
               <button key={i} className={`data-node${s === shown[0] && i === shown[1] ? ' on' : ''}`} style={{ paddingLeft: 10 + (Math.min(3, p.level) - 1) * 16 }} onClick={() => setShown([s, i])}><FileText size={14} /><span className="data-node-name">{p.title}</span></button>)}
           </div>)}</nav>
@@ -69,7 +71,7 @@ export function NotebookView({ file }: { file: File }) {
 // ── Microsoft Project (.mpp): the tasks in a table, and beside each its bar on the calendar ──
 const DAY = 86400000
 const SCALES = [4, 8, 16, 28, 44]
-const short = (d: Date | null) => d ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' }) : ''
+const short = (d: Date | null) => d ? d.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', year: '2-digit' }) : ''
 const lasting = (minutes: number) => minutes ? `${+(minutes / 480).toFixed(2)} ${minutes / 480 === 1 ? 'day' : 'days'}` : '0 days'
 export function ProjectView({ file }: { file: File }) {
   const [plan, setPlan] = useState<Plan | null>(null)
@@ -105,15 +107,15 @@ export function ProjectView({ file }: { file: File }) {
   const months: { at: number; name: string }[] = [], marks: { at: number; name: string }[] = []
   for (let n = 0; n < days; n++) {
     const d = day(n)
-    if (!n || d.getDate() === 1) months.push({ at: n, name: d.toLocaleDateString(undefined, { month: wide < 8 ? 'short' : 'long', year: 'numeric' }) })
+    if (!n || d.getDate() === 1) months.push({ at: n, name: d.toLocaleDateString(uiLocale(), { month: wide < 8 ? 'short' : 'long', year: 'numeric' }) })
     if (wide >= 28 || (wide >= 8 && d.getDay() === 1)) marks.push({ at: n, name: String(d.getDate()) })
   }
-  const today = x(new Date()), HEADS = ['Task', 'Length', 'Start', 'Finish', 'Done', 'Who', 'Notes']
-  const cell = (r: number, c: number) => { const t = plan.tasks[r]; return [`${'  '.repeat(t.level - 1)}${t.name}`, lasting(t.minutes), t.start?.toLocaleString() ?? '', t.finish?.toLocaleString() ?? '', `${t.done}%`, t.who.join(', '), t.notes][c] }
+  const today = x(new Date()), HEADS = ['Task', 'Length', 'Starts', 'Ends', 'Done', 'Who', 'Notes']
+  const cell = (r: number, c: number) => { const t = plan.tasks[r]; return [`${'  '.repeat(t.level - 1)}${t.name}`, lasting(t.minutes), t.start?.toLocaleString(uiLocale()) ?? '', t.finish?.toLocaleString(uiLocale()) ?? '', `${t.done}%`, t.who.join(', '), t.notes][c] }
   const fold = (id: number) => setFolded(f => { const next = new Set(f); if (!next.delete(id)) next.add(id); return next })
   return (
     <Frame state={state} bar={<>
-      <span className="file-facts"><b>{baseName(file.name)}</b><span>{plan.tasks.length.toLocaleString()} {plan.tasks.length === 1 ? 'task' : 'tasks'} · {short(plan.from)} to {short(plan.to)}</span></span>
+      <span className="file-facts"><b>{baseName(file.name)}</b><span>{`${many(plan.tasks.length, 'task')} · ${short(plan.from)} to ${short(plan.to)}`}</span></span>
       <span className="grow" />
       <GridTools file={file} heads={HEADS} rows={plan.tasks.length} cell={cell} />
       <Tool quiet icon={ChartGantt} label="Timeline" on={chart} onClick={() => setChart(!chart)} />

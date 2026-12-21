@@ -1,3 +1,4 @@
+import { uiLocale } from '../lib/language'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
@@ -30,7 +31,7 @@ export default function WebExtras({ kind, address, title, onGo, onClose }: { kin
       void fetch(`https://archive.org/wayback/available?url=${encodeURIComponent(address)}`).then(r => r.json()).then((found: { archived_snapshots?: { closest?: { url: string; timestamp: string; available: boolean } } }) => {
         const closest = found.archived_snapshots?.closest
         const t = closest?.timestamp ?? ''
-        setSaved(closest?.available ? { url: closest.url.replace(/^http:/, 'https:'), when: t ? new Date(`${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}`).toLocaleDateString() : '' } : null)
+        setSaved(closest?.available ? { url: closest.url.replace(/^http:/, 'https:'), when: t ? new Date(`${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}`).toLocaleDateString(uiLocale()) : '' } : null)
         setBusy('')
       }).catch(error => setBusy(addonProblem(error)))
     }
@@ -50,7 +51,7 @@ export default function WebExtras({ kind, address, title, onGo, onClose }: { kin
           <ul className="sources-list">{notes.map(note => <li key={note.id}><div>
             {note.quote && <blockquote className="web-note-quote">{note.quote}</blockquote>}
             {note.text && <div className="web-note-text" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(note.text.replace(/\n/g, '<br>')) }} />}
-            <span>{note.user}, {new Date(note.updated).toLocaleDateString()}</span>
+            <span>{note.user}, {new Date(note.updated).toLocaleDateString(uiLocale())}</span>
             <button className="soft" onClick={() => sendQuote({ text: [note.quote && `> ${note.quote}`, note.text].filter(Boolean).join('\n\n'), source: title, table: true })}>Into my notes</button>
           </div></li>)}</ul>
         </> : <p className="guide-wait">Nobody has written public notes on this page with Hypothesis yet.</p>)}

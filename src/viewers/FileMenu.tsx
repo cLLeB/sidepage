@@ -1,3 +1,4 @@
+import { uiLocale } from '../lib/language'
 import { useState } from 'react'
 import { ArrowRightLeft, Download, Expand, FolderOpen, Hash, Info, Lock, MoreHorizontal, Printer, Share2 } from 'lucide-react'
 import { onDisk, pathOf, sizeOnDisk } from '../lib/disk'
@@ -77,7 +78,7 @@ export function FileMenu({ file }: { file: File }) {
   return (
     <Menu icon={MoreHorizontal} label="This file" hint="Print, save a copy, share, full screen, and what this file is" quiet>
       {close => <div className="file-menu">
-        <div className="file-menu-head"><span className="any-icon small">{kind.slice(0, 5) || '?'}</span><div><b>{file.name}</b><small>{sizeOf(sizeOnDisk(file))}{file.lastModified ? ` · ${new Date(file.lastModified).toLocaleDateString()}` : ''}</small></div></div>
+        <div className="file-menu-head"><span className="any-icon small">{kind.slice(0, 5) || '?'}</span><div><b>{file.name}</b><small>{sizeOf(sizeOnDisk(file))}{file.lastModified ? ` · ${new Date(file.lastModified).toLocaleDateString(uiLocale())}` : ''}</small></div></div>
         {!kept && <button onClick={() => { close(); void printFile(file) }}><Printer size={16} />Print<kbd>Ctrl P</kbd></button>}
         {!kept && <button onClick={() => { close(); void file.arrayBuffer().then(bytes => saveFileAs(file.name, new Uint8Array(bytes))) }}><Download size={16} />Save a copy</button>}
         {!kept && <button onClick={() => { close(); void shareFile(file).catch(() => {}) }}><Share2 size={16} />Share</button>}

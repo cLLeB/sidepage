@@ -1,3 +1,4 @@
+import { many } from '../lib/counts'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Copy, ListTree, PenLine, StickyNote, WrapText } from 'lucide-react'
 import { Tool } from '../ui'
@@ -123,7 +124,7 @@ export default function CodeView({ file }: { file: File }) {
   return (
     <div className="viewer code-viewer">
       <div className="viewer-bar">
-        <span className="viewer-pos">{`${count.toLocaleString()} lines · ${language === 'plaintext' ? 'text' : language}${text.length > COLOUR_UP_TO && language !== 'plaintext' ? ' (too long to colour)' : ''}`}</span>
+        <span className="viewer-pos">{`${many(count, 'line')} · ${language === 'plaintext' ? 'text' : language}${text.length > COLOUR_UP_TO && language !== 'plaintext' ? ' (too long to colour)' : ''}`}</span>
         <span className="spacer" />
         <Tool quiet icon={WrapText} label={wrap ? 'One line each' : 'Wrap lines'} on={wrap} onClick={() => { localStorage.setItem('sidepage:code-wrap', wrap ? '0' : '1'); setWrap(!wrap) }} />
         <Tool quiet icon={Copy} label="Copy" hint="Copy the picked lines, or all of it" onClick={() => void navigator.clipboard?.writeText(pick() || text)} />

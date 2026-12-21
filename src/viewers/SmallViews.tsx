@@ -1,3 +1,5 @@
+import { many } from '../lib/counts'
+import { uiLocale } from '../lib/language'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronRight, Copy, ExternalLink, PenLine, Save as SaveIcon, FolderOpen, Link as LinkIcon, ListTree as ListTreeIcon, LocateFixed, Magnet, Package, SquareArrowOutUpRight } from 'lucide-react'
 type Anything = any // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -61,7 +63,7 @@ export function ArrayTable({ heads, rows, cell, index = true }: { heads: string[
   )
 }
 export const showValue = (v: unknown): string => v === null || v === undefined ? '' : typeof v === 'number' ? num(v) : typeof v === 'bigint' ? String(v)
-  : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v instanceof Date ? v.toLocaleString() : v instanceof Uint8Array ? `${v.length} bytes`
+  : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v instanceof Date ? v.toLocaleString(uiLocale()) : v instanceof Uint8Array ? `${v.length} bytes`
   : ArrayBuffer.isView(v) ? `[${Array.from(v as unknown as ArrayLike<number>).slice(0, 8).map(x => typeof x === 'number' ? num(x) : String(x)).join(', ')}${(v as unknown as ArrayLike<number>).length > 8 ? ', …' : ''}]`
   : Array.isArray(v) ? (v.length <= 8 ? `[${v.map(showValue).join(', ')}]` : `[${v.slice(0, 8).map(showValue).join(', ')}, …]`) : typeof v === 'object' ? JSON.stringify(v) : String(v)
 
@@ -213,7 +215,7 @@ async function installerSummary(bytes: Uint8Array) {
     else if (type === 3) out[id] = String(v.getInt32(at + 4, true))
     else if (type === 64) {
       const ticks = v.getUint32(at + 8, true) * 2 ** 32 + v.getUint32(at + 4, true)
-      if (ticks) out[id] = new Date(ticks / 10000 - 11644473600000).toLocaleString()
+      if (ticks) out[id] = new Date(ticks / 10000 - 11644473600000).toLocaleString(uiLocale())
     }
   }
   return out
@@ -254,7 +256,7 @@ export function ProgramView({ file }: { file: File }) {
           ['Description', s.FileDescription], ['Product', s.ProductName], ['Made by', s.CompanyName], ['Version', s.FileVersion || program.version.fixed],
           ['Product version', s.ProductVersion !== s.FileVersion ? s.ProductVersion : ''], ['Copyright', s.LegalCopyright], ['Original name', s.OriginalFilename],
           ['Runs on', `${program.machine}${program.dotnet ? ', .NET' : ''}`], ['Kind', program.dll ? 'Library (DLL)' : program.subsystem],
-          ['Built', program.built?.toLocaleString() ?? ''], ['Signature', program.signed ? 'Signed by its maker (not checked here)' : ''],
+          ['Built', program.built?.toLocaleString(uiLocale()) ?? ''], ['Signature', program.signed ? 'Signed by its maker (not checked here)' : ''],
           ['Sections', program.sections.join(', ')],
         ]} />
         <p className="small-note">Sidepage shows what a program is; it never runs it.</p>
@@ -434,7 +436,7 @@ export function SavedPageView({ file }: { file: File }) {
   }, [file])
   return (
     <Frame state={state} bar={page && <>
-      <span className="file-facts"><b>{page.subject || baseName(file.name)}</b>{page.date && <span>Saved {new Date(page.date).toLocaleDateString()}</span>}</span>
+      <span className="file-facts"><b>{page.subject || baseName(file.name)}</b>{page.date && <span>Saved {new Date(page.date).toLocaleDateString(uiLocale())}</span>}</span>
       <span className="grow" />
       {isWebLink(page.from) && <Tool quiet icon={SquareArrowOutUpRight} label="Open the page as it is now" onClick={() => openLink(page.from)} />}
     </>}>
@@ -513,7 +515,7 @@ export function TorrentView({ file }: { file: File }) {
   }, [file])
   return (
     <Frame state={state} bar={t && <>
-      <span className="file-facts"><Package size={15} /><b>{t.name || baseName(file.name)}</b><span>{t.files.length} {t.files.length === 1 ? 'file' : 'files'} · {sizeOf(t.total)}</span></span>
+      <span className="file-facts"><Package size={15} /><b>{t.name || baseName(file.name)}</b><span>{`${many(t.files.length, 'file')} · ${sizeOf(t.total)}`}</span></span>
       <span className="grow" />
       {t.magnet && <Tool quiet icon={Magnet} label="Copy the magnet link" onClick={() => copy(t.magnet)} />}
       {t.magnet && <Tool quiet icon={ExternalLink} label="Open in the torrent app" onClick={() => void openOutside(t.magnet)} />}
@@ -521,7 +523,7 @@ export function TorrentView({ file }: { file: File }) {
       {t && (
         <div className="small-split">
           <Facts rows={[['Size', sizeOf(t.total)], ['Files', String(t.files.length)], ['Pieces', t.pieces ? `${t.pieces} of ${sizeOf(t.piece)}` : ''],
-            ['Info hash', t.hash && <code>{t.hash}</code>], ['Made', t.date?.toLocaleString() ?? ''], ['Made with', t.by], ['Comment', t.comment],
+            ['Info hash', t.hash && <code key="hash">{t.hash}</code>], ['Made', t.date?.toLocaleString(uiLocale()) ?? ''], ['Made with', t.by], ['Comment', t.comment],
             ['Private', t.private ? 'Yes: shared only through its own trackers' : ''], ['Trackers', t.trackers.length ? <>{t.trackers.slice(0, 6).map(tr => <div key={tr}>{tr}</div>)}{t.trackers.length > 6 && <div>and {t.trackers.length - 6} more</div>}</> : '']]} />
           <Rows className="small-files" items={t.files} row={f => <><span className="small-path">{f.path}</span><span className="small-size">{sizeOf(f.size)}</span></>} />
         </div>
@@ -597,7 +599,7 @@ function readXmlPlist(text: string): PlistValue {
 export const readPlist = (bytes: Uint8Array) => latin(bytes.subarray(0, 8)) === 'bplist00' ? readBinaryPlist(bytes) : readXmlPlist(new TextDecoder().decode(bytes))
 const kindOfValue = (v: PlistValue) => v === null ? 'Nothing' : Array.isArray(v) ? 'Array' : v instanceof Uint8Array ? 'Data' : v instanceof Date ? 'Date'
   : typeof v === 'object' ? ('uid' in v && Object.keys(v).length === 1 ? 'UID' : 'Dictionary') : typeof v === 'string' ? 'String' : typeof v === 'number' ? 'Number' : 'Boolean'
-const shownValue = (v: PlistValue) => v === null ? '' : v instanceof Uint8Array ? `${v.length} bytes` : v instanceof Date ? v.toLocaleString()
+const shownValue = (v: PlistValue) => v === null ? '' : v instanceof Uint8Array ? `${v.length} bytes` : v instanceof Date ? v.toLocaleString(uiLocale())
   : Array.isArray(v) ? `${v.length} ${v.length === 1 ? 'item' : 'items'}` : typeof v === 'object' ? ('uid' in v && Object.keys(v).length === 1 ? String(v.uid) : `${Object.keys(v).length} ${Object.keys(v).length === 1 ? 'pair' : 'pairs'}`)
   : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)
 function Branch({ name, value, depth, first }: { name: string; value: PlistValue; depth: number; first?: boolean }) {
@@ -720,7 +722,7 @@ export function NumpyView({ file }: { file: File }) {
   )
 }
 
-// ── Pages and Keynote files: the preview they keep inside, and the pictures in them ──
+// ── Pages, Keynote and older Numbers files: the preview they keep inside, and the pictures in them ──
 const PdfView = lazy(() => import('./PdfView'))
 const KeyFile = lazy(() => import('./ReaderViews').then(m => ({ default: m.CertificateView })))
 export function IworkView({ file }: { file: File }) {
@@ -748,17 +750,17 @@ export function IworkView({ file }: { file: File }) {
   }, [file])
   if (notZip) return <Suspense fallback={null}><KeyFile file={file} /></Suspense>
   if (found?.pdf) return <Suspense fallback={null}><PdfView file={found.pdf} /></Suspense>
-  const app = extensionOf(file.name) === 'key' ? 'Keynote' : 'Pages'
+  const app = ({ key: 'Keynote', numbers: 'Numbers' } as Record<string, string>)[extensionOf(file.name)] ?? 'Pages'
   return (
-    <Frame state={state} bar={found && <span className="file-facts"><b>{baseName(file.name)}</b><span>{app} · the preview kept inside it</span></span>}>
+    <Frame state={state} bar={found && <span className="file-facts"><b>{baseName(file.name)}</b><span>{`${app} · the preview kept inside it`}</span></span>}>
       {found && (
         <div className="any-file iwork">
-          {found.preview && <img className="iwork-preview" src={found.preview} alt={`The first ${app === 'Keynote' ? 'slide' : 'page'}`} />}
+          {found.preview && <img className="iwork-preview" src={found.preview} alt={`The first ${app === 'Keynote' ? 'slide' : app === 'Numbers' ? 'sheet' : 'page'}`} />}
           {found.pictures.length > 0 && <>
             <h4>Pictures in it</h4>
             <div className="iwork-pictures">{found.pictures.map(p => <img key={p.url} src={p.url} alt={p.name} title={p.name} loading="lazy" />)}</div>
           </>}
-          <p className="small-note">{app} keeps its {app === 'Keynote' ? 'slides' : 'pages'} in a form only {app} reads; this is the preview it saves alongside.</p>
+          <p className="small-note">{`${app} keeps its ${app === 'Keynote' ? 'slides' : app === 'Numbers' ? 'sheets' : 'pages'} in a form only ${app} reads; this is the preview it saves alongside.`}</p>
         </div>
       )}
     </Frame>
@@ -1064,7 +1066,7 @@ export function PlaylistView({ file }: { file: File }) {
     </Frame>
   )
   return (
-    <Frame state={state} bar={list && list.tracks.length > 0 && <span className="file-facts"><b>{baseName(file.name)}</b><span>{list.tracks.length} {list.tracks.length === 1 ? 'track' : 'tracks'}{list.tracks.some(t => t.seconds) ? ` · ${clock(list.tracks.reduce((n, t) => n + t.seconds, 0))}` : ''}</span></span>}>
+    <Frame state={state} bar={list && list.tracks.length > 0 && <span className="file-facts"><b>{baseName(file.name)}</b><span>{`${many(list.tracks.length, 'track')}${list.tracks.some(t => t.seconds) ? ` · ${clock(list.tracks.reduce((n, t) => n + t.seconds, 0))}` : ''}`}</span></span>}>
       {list && list.tracks.length > 0 && (
         <div className="playlist">
           {current && (() => {

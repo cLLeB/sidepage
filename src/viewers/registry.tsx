@@ -5,6 +5,8 @@ import { languageOf } from '../lib/languages'
 
 // Which viewer shows which kind of file, each loaded only when such a file is opened.
 const PdfView = lazy(() => import('./PdfView'))
+const GbrView = lazy(() => import('./Turned').then(m => ({ default: m.GbrView })))
+const AmfView = lazy(() => import('./Turned').then(m => ({ default: m.AmfView })))
 const BookView = lazy(() => import('./BookView'))
 const OfficeView = lazy(() => import('./OfficeView'))
 const DjvuView = lazy(() => import('./DjvuView'))
@@ -37,6 +39,7 @@ export function viewerFor(name: string) {
   if (ext === 'djvu' || ext === 'djv') return DjvuView
   if (['txt', 'md', 'markdown', 'html', 'htm'].includes(ext)) return TextView
   if (ext === 'web') return WebView
+  if (ext === 'amf') return AmfView
   if (KINDS.model.includes(ext)) return ModelView
   if (KINDS.sheet.includes(ext)) return SheetView
   if (KINDS.tex.includes(ext)) return TexView
@@ -46,6 +49,7 @@ export function viewerFor(name: string) {
   if (KINDS.notebook.includes(ext)) return NotebookView
   if (KINDS.kicad.includes(ext)) return KicadView
   if (KINDS.map.includes(ext)) return MapView
+  if (ext === 'gbr') return GbrView
   if (KINDS.gerber.includes(ext)) return GerberView
   if (KINDS.zim.includes(ext)) return ZimView
   if (KINDS.archive.includes(ext)) return ArchiveView

@@ -1,4 +1,5 @@
 import { addon, fromNpm } from './addons'
+import { uiLanguage } from './language'
 
 // OneNote sections (.one) and whole notebooks packed in one file (.onepkg). A section comes in two containers: the one
 // OneNote keeps on a computer, read by Notesnook's parser (GPL-3.0), and the one OneDrive hands out when a notebook is
@@ -252,7 +253,7 @@ function drawPage(space: Space, blobs: Map<string, Uint8Array>): string {
         return `<img alt="${escape(alt)}" src="${asUrl(file)}"${wide && wide > 0.1 && wide < 60 ? ` style="width:${Math.round(wide * 48)}px"` : ''}>`
       }
       case 0x60035: return `<p class="file">${escape(words(has, P.file) || 'A file')}</p>`
-      case 0x60014: return '<p class="quiet">Handwriting, shown in OneNote.</p>'
+      case 0x60014: return `<p class="quiet">${uiLanguage() === 'fr' ? 'Écriture à la main, visible dans OneNote.' : 'Handwriting, shown in OneNote.'}</p>`
       default: return names(has, P.content).map(draw).join('') + below()
     }
   }

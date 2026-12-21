@@ -160,6 +160,8 @@ export function SheetView({ file }: { file: File }) {
   const [names, setNames] = useState<string[]>([])
   const [shown, setShown] = useState(0)
   const [html, setHtml] = useState('')
+  // Numbers '09 kept its sheets in a form no reader here knows: the preview it saved inside is shown instead.
+  const [olderNumbers, setOlderNumbers] = useState(false)
   const book = useRef<O3D | null>(null)
   const lib = useRef<O3D | null>(null)
   useEffect(() => {
@@ -185,7 +187,7 @@ export function SheetView({ file }: { file: File }) {
       setShown(0)
       setState('')
       remember(file.name, read.SheetNames.map((name: string) => `${name}\n${XLSX.utils.sheet_to_csv(read.Sheets[name])}`))
-    }).catch(error => setState(addonProblem(error)))
+    }).catch(error => { if (/NUMBERS 09/.test(String(error))) setOlderNumbers(true); else setState(addonProblem(error)) })
     return () => { gone = true }
   }, [file])
   // How many times the sheet has been worked out again: each draws it anew.
@@ -293,6 +295,7 @@ export function SheetView({ file }: { file: File }) {
   const sheetCsv = asking && lib.current && book.current && names[shown] && !['csv', 'tsv'].includes(extensionOf(file.name))
     ? lib.current.utils.sheet_to_csv(book.current.Sheets[names[shown]]) as string : undefined
   const source = ['csv', 'tsv'].includes(extensionOf(file.name)) ? { name: file.name, file } : { name: `${baseName(file.name)} ${names[shown] ?? ''}.csv`, text: sheetCsv }
+  if (olderNumbers) return <Suspense fallback={null}><IworkPreview file={file} /></Suspense>
   return (
     <Frame state={state} bar={<>
       <Tool quiet icon={ClipboardList} label="Into notes" hint="Put this sheet into your notes as a table" onClick={intoNotes} />
@@ -523,6 +526,7 @@ const toVtt = (srt: string) => `WEBVTT\n\n${srt.replace(/\r/g, '').replace(/(\d\
 type Chapter = { title: string; from: number }
 // An .mts can be a video from a camera (AVCHD) or a TypeScript module: the camera's is a transport stream, its
 // packets starting with the sync byte 0x47.
+const IworkPreview = lazy(() => import('./SmallViews').then(m => ({ default: m.IworkView })))
 const GuitarScore = lazy(() => import('./ReaderViews').then(m => ({ default: m.GuitarProView })))
 const TypeScriptModule = lazy(() => import('./CodeView'))
 export function MediaView({ file }: { file: File }) {

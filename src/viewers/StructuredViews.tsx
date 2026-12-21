@@ -1,3 +1,5 @@
+import { many } from '../lib/counts'
+import { uiLocale } from '../lib/language'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDays, Copy, Download, Eye, EyeOff, Layers, ListTree, Mail, Maximize, Minus, Music, PenLine, Phone, Play, Plus, Quote, Square, StickyNote, Table2, TimerReset, Users } from 'lucide-react'
 import { Tool } from '../ui'
@@ -217,7 +219,7 @@ export function DxfView({ file }: { file: File }) {
   const snap = () => { const canvas = viewer.current?.GetCanvas?.() as HTMLCanvasElement | undefined; viewer.current?.Render?.(); if (canvas) sendClip({ image: canvas.toDataURL('image/png'), source: baseName(file.name), book: file.name, place: '' }) }
   return (
     <Frame state={state} bar={<>
-      <span className="file-facts"><Square size={15} /><b>{baseName(file.name)}</b>{layers.length > 0 && <span>{layers.length} layers</span>}</span>
+      <span className="file-facts"><Square size={15} /><b>{baseName(file.name)}</b>{layers.length > 0 && <span>{many(layers.length, 'layer')}</span>}</span>
       <span className="grow" />
       <Tool quiet icon={Maximize} label="Fit" hint="The whole drawing in view" onClick={fit} />
       <Tool quiet icon={StickyNote} label="Picture into notes" onClick={snap} />
@@ -308,7 +310,7 @@ export function SqliteView({ file }: { file: File }) {
   const saveDb = () => { if (db.current) void saveFileAs(`${baseName(file.name)} (changed).${extensionOf(file.name)}`, db.current.export()) }
   return (
     <Frame state={tables.length ? '' : state} bar={<>
-      <span className="file-facts"><Table2 size={15} /><b>{baseName(file.name)}</b><span>{tables.length} tables · {sizeOf(file.size)}</span></span>
+      <span className="file-facts"><Table2 size={15} /><b>{baseName(file.name)}</b><span>{`${many(tables.length, 'table')} · ${sizeOf(file.size)}`}</span></span>
       <span className="grow" />
       {changed && <Tool icon={Download} label="Save changes" hint="Save the database with your changes, as a copy" onClick={saveDb} />}
       <Tool quiet icon={ListTree} label="Tables" on={open} onClick={() => setOpen(!open)} />
@@ -403,7 +405,7 @@ export function ContactsView({ file }: { file: File }) {
   )
   return (
     <Frame state={contacts.length ? '' : 'Reading the contacts…'} bar={<>
-      <span className="file-facts"><Users size={15} /><b>{baseName(file.name)}</b><span>{contacts.length} {contacts.length === 1 ? 'contact' : 'contacts'}</span></span>
+      <span className="file-facts"><Users size={15} /><b>{baseName(file.name)}</b><span>{many(contacts.length, 'contact')}</span></span>
       <span className="grow" />
       <Tool quiet icon={Copy} label="Copy all" hint="Copy every contact as text" onClick={() => copy(contacts.map(asText).join('\n\n'))} />
     </>}>
@@ -450,8 +452,8 @@ export function CalendarView({ file }: { file: File }) {
   const [chosen, setChosen] = useState<Happening | null>(null)
   const [query, setQuery] = useState('')
   useEffect(() => { void file.text().then(text => { const found = parseIcs(text); setEvents(found); const next = found.find(e => +e.start >= Date.now()) ?? found[found.length - 1]; if (next) setMonth(new Date(next.start)) }) }, [file])
-  const day = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-  const time = (e: Happening) => e.allDay ? 'All day' : `${e.start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${e.end ? `–${e.end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}`
+  const day = (d: Date) => d.toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const time = (e: Happening) => e.allDay ? 'All day' : `${e.start.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' })}${e.end ? `–${e.end.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' })}` : ''}`
   const shown = query.trim() ? events.filter(e => `${e.title} ${e.where} ${e.about}`.toLowerCase().includes(query.toLowerCase())) : events
   const days = new Map<string, Happening[]>()
   for (const e of shown) { const key = e.start.toDateString(); days.set(key, [...(days.get(key) ?? []), e]) }
@@ -464,7 +466,7 @@ export function CalendarView({ file }: { file: File }) {
   const today = new Date().toDateString()
   return (
     <Frame state={events.length ? '' : 'Reading the calendar…'} bar={<>
-      <span className="file-facts"><CalendarDays size={15} /><b>{baseName(file.name)}</b><span>{events.length} events</span></span>
+      <span className="file-facts"><CalendarDays size={15} /><b>{baseName(file.name)}</b><span>{many(events.length, 'event')}</span></span>
       <span className="grow" />
       <span className="map-bases">{(['agenda', 'month'] as const).map(m => <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{m === 'agenda' ? 'Agenda' : 'Month'}</button>)}</span>
     </>}>
@@ -478,7 +480,7 @@ export function CalendarView({ file }: { file: File }) {
             </section>)}
           </> : <div className="month">
             <div className="month-head"><button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button>
-              <h3>{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h3>
+              <h3>{month.toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric' })}</h3>
               <button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button></div>
             <div className="month-grid">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(n => <b key={n}>{n}</b>)}
               {grid.map(d => <div key={d.toDateString()} className={[d.getMonth() !== month.getMonth() && 'other', d.toDateString() === today && 'today'].filter(Boolean).join(' ')}>
@@ -556,7 +558,7 @@ export function SubtitleView({ file }: { file: File }) {
   }
   return (
     <Frame state={cues.length ? '' : 'Reading the subtitles…'} bar={<>
-      <span className="file-facts"><Quote size={15} /><b>{baseName(file.name)}</b><span>{cues.length} lines{cues.length ? ` · ${short(cues[cues.length - 1].end)}` : ''}</span></span>
+      <span className="file-facts"><Quote size={15} /><b>{baseName(file.name)}</b><span>{`${many(cues.length, 'line')}${cues.length ? ` · ${short(cues[cues.length - 1].end)}` : ''}`}</span></span>
       <span className="grow" />
       <Spill>
       <label className="sub-shift" title="Move every line earlier or later, for a video they run ahead of or behind"><TimerReset size={15} /><input type="number" step={0.1} value={shift} onChange={e => setShift(+e.target.value)} aria-label="Shift in seconds" /> s</label>
@@ -626,7 +628,7 @@ export function ReferencesView({ file }: { file: File }) {
   const shown = query.trim() ? items.filter(i => i.text.toLowerCase().includes(query.toLowerCase())) : items
   return (
     <Frame state={items.length ? '' : state} bar={<>
-      <span className="file-facts"><Quote size={15} /><b>{baseName(file.name)}</b><span>{items.length} references</span></span>
+      <span className="file-facts"><Quote size={15} /><b>{baseName(file.name)}</b><span>{many(items.length, 'reference')}</span></span>
       <span className="grow" />
       <select value={style} onChange={e => setStyle(e.target.value)} aria-label="Citation style">{Object.entries(STYLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
       <Tool quiet icon={Copy} label="Copy all" onClick={() => copy(shown.map(i => i.text).join('\n\n'))} />

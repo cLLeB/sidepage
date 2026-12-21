@@ -138,7 +138,7 @@ function MoodArc({ book, onGo }: { book: string; onGo(place: string): void }) {
         {arc.map((mood, i) => <rect key={mood.place} x={x(i) - w / arc.length / 2} y={0} width={w / arc.length} height={h} className="mood-hit" onClick={() => onGo(mood.place)}><title>{placeName(mood.place)}</title></rect>)}
       </svg>
       <div className="study-sheet-row">
-        <span>Start</span><span className="spacer" /><span>End</span>
+        <span>Beginning</span><span className="spacer" /><span>End</span>
       </div>
       <div className="study-sheet-row">
         <button className="soft" onClick={() => onGo(brightest.place)}>{`Brightest: ${placeName(brightest.place)}`}</button>

@@ -127,7 +127,7 @@ export const onNotesFolderChange = (listener: () => void) => {
   return () => { folderListeners.delete(listener) }
 }
 
-async function useFolder(handle: Folder) {
+async function takeFolder(handle: Folder) {
   folder = handle
   folderLocked = null
   // Carry over anything written before a folder was chosen, without overwriting files already there.
@@ -148,21 +148,21 @@ export async function restoreNotesFolder() {
   const { get } = await import('idb-keyval')
   const saved = await get<Folder>('notes-folder')
   if (!saved) return
-  if ((await saved.queryPermission({ mode: 'readwrite' })) === 'granted') return useFolder(saved)
+  if ((await saved.queryPermission({ mode: 'readwrite' })) === 'granted') return takeFolder(saved)
   folderLocked = saved
   folderListeners.forEach(listener => listener())
 }
 
 // Needs a click: either re-allow the remembered folder or pick a new one.
 export async function chooseNotesFolder() {
-  if (folderLocked && (await folderLocked.requestPermission({ mode: 'readwrite' })) === 'granted') return useFolder(folderLocked)
+  if (folderLocked && (await folderLocked.requestPermission({ mode: 'readwrite' })) === 'granted') return takeFolder(folderLocked)
   const picked = await (window as unknown as { showDirectoryPicker(options: object): Promise<Folder> })
     .showDirectoryPicker({ id: 'sidepage-notes', mode: 'readwrite' })
     .catch(() => null)
   if (!picked) return
   const { set } = await import('idb-keyval')
   await set('notes-folder', picked)
-  await useFolder(picked)
+  await takeFolder(picked)
 }
 
 export async function loadNote(notebook: string, file: string): Promise<string | null> {

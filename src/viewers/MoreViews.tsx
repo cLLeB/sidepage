@@ -1,3 +1,5 @@
+import { many } from '../lib/counts'
+import { uiLocale } from '../lib/language'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AArrowDown, AArrowUp, ArrowLeft, FilePlus, Pencil, Save, Trash2, Bookmark, ArrowRight, Code2, Dices, Download, Forward, Reply, ReplyAll, RotateCw, Copy, Eye, File as FileIcon, FileArchive, FileText, Folder, FolderOpen, Hash, House, Image as ImageIcon, Layers, ListTree, Lock, Mail, Paperclip, Search, SquareArrowOutUpRight, StickyNote, Type } from 'lucide-react'
 import { Tool } from '../ui'
@@ -254,6 +256,7 @@ type Anything = Record<string, any> // eslint-disable-line @typescript-eslint/no
 // Disk images and other kinds only 7-Zip reads here, opened by it straight away.
 const SEVEN_FIRST = ['dmg', 'vhd', 'vhdx', 'vmdk', 'vdi', 'qcow', 'qcow2', 'qcow2c', 'wim', 'swm', 'esd', 'squashfs', 'sfs', 'hfs', 'hfsx', 'apfs', 'udf', 'img', 'snap', 'chi', 'chw', 'nsis']
 type Packed = { path: string; name: string; size: number; modified?: number; extract(): Promise<File> }
+const PlainText = lazy(() => import('./CodeView'))
 export function ArchiveView({ file }: { file: File }) {
   const [state, setState] = useState('Opening the archive…')
   const [items, setItems] = useState<Packed[]>([])
@@ -263,9 +266,16 @@ export function ArchiveView({ file }: { file: File }) {
   const [locked, setLocked] = useState<{ give(password: string): void } | null>(null)
   const [password, setPassword] = useState('')
   const [open, setOpen] = useAsideOpen('archive', true)
+  // A file named like an archive that is only text (a Simulink .slx saved as text, a source listing) is shown as text.
+  const [plain, setPlain] = useState(false)
   useEffect(() => {
     let gone = false, closeSeven: (() => void) | null = null
     void (async () => {
+      const head = new Uint8Array(await file.slice(0, 4096).arrayBuffer())
+      // Some archives are text themselves (ar, cpio's own text kind, BinHex): those still open as archives.
+      const begins = new TextDecoder('latin1').decode(head.subarray(0, 48))
+      const textArchive = /^(!<arch>|07070[127]|\(This file must be converted with BinHex)/.test(begins)
+      if (head.length && !textArchive && head.every(c => c >= 32 || [9, 10, 12, 13].includes(c))) { if (!gone) setPlain(true); return }
       // An archive opens in libarchive. One file squeezed on its own (note.txt.gz) is unpacked instead and shown as the
       // one file it holds; a tar inside one (.tar.Z, .tar.lz) then opens as the archive it is.
       const single = async (): Promise<boolean> => {
@@ -292,7 +302,7 @@ export function ArchiveView({ file }: { file: File }) {
         if (gone) return
         if (!all.length && (await single() || await bySeven())) return
         setItems(all.map(({ file: inner, path }) => ({ path: path.replace(/^\/+/, ''), name: inner.name, size: inner.size, modified: inner.lastModified, extract: () => inner.extract() })))
-        setState(all.length ? '' : 'This archive is empty.')
+        setState(all.length ? '' : 'This archive is empty or damaged.')
       }
       // 7-Zip reads what libarchive's web build does not (disk images, CHM, NSIS…), in a worker, the file left where it is.
       let disk = file
@@ -309,7 +319,7 @@ export function ArchiveView({ file }: { file: File }) {
           if (!got) throw new Error(`${i.name} could not be taken out.`)
           return new File([got as BlobPart], i.name)
         } })))
-        setState(files.length ? '' : 'This archive is empty.')
+        setState(files.length ? '' : 'This archive is empty or damaged.')
         return true
       }
       // An AppImage is a small starter with a packed disk after it: the disk is what is opened.
@@ -330,7 +340,7 @@ export function ArchiveView({ file }: { file: File }) {
       if (isXar(new Uint8Array(await file.slice(0, 4).arrayBuffer()))) {
         const found = await readXar(file).catch(error => { if (!gone) setState(`This archive could not be opened. ${addonProblem(error)}`); return null })
         if (gone || !found) return
-        setItems(found); setState(found.length ? '' : 'This archive is empty.')
+        setItems(found); setState(found.length ? '' : 'This archive is empty or damaged.')
         return
       }
       try { await openArchive(file) }
@@ -419,9 +429,10 @@ export function ArchiveView({ file }: { file: File }) {
       </button>
     </li>
   )
+  if (plain) return <Suspense fallback={null}><PlainText file={file} /></Suspense>
   return (
     <Frame state={locked || items.length ? '' : state} bar={<>
-      <span className="file-facts"><FileArchive size={15} /><b>{baseName(file.name)}</b>{items.length > 0 && <span>{items.length.toLocaleString()} {items.length === 1 ? 'file' : 'files'} · {sizeOf(total)} unpacked</span>}</span>
+      <span className="file-facts"><FileArchive size={15} /><b>{baseName(file.name)}</b>{items.length > 0 && <span>{`${many(items.length, 'file')} · ${sizeOf(total)} unpacked`}</span>}</span>
       <span className="grow" />
       {changed && <Tool icon={Save} label="Save" hint={extensionOf(file.name) === 'zip' ? 'Save the changes into this zip' : 'Save it, with the changes, as a new .zip'} onClick={() => void saveZip()} />}
       {(items.length > 0 || changed) && <Tool quiet icon={FilePlus} label="Add files" hint="Add files to the folder open here" onClick={() => adder.current?.click()} />}
@@ -448,7 +459,7 @@ export function ArchiveView({ file }: { file: File }) {
             {found ? found.map(row) : <>
               {folder && <li><button onClick={() => setFolder(folder.replace(/[^/]+\/$/, ''))}><FolderOpen size={16} /><span className="row-main">..</span></button></li>}
               {folders.map(name => <li key={name}><button onClick={() => setFolder(folder + name + '/')}><Folder size={16} /><span className="row-main">{name}</span>
-                <small>{(count => `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`)(items.filter(item => item.path.startsWith(folder + name + '/')).length)}</small></button></li>)}
+                <small>{many(items.filter(item => item.path.startsWith(folder + name + '/')).length, 'file')}</small></button></li>)}
               {files.map(row)}
             </>}
           </ul>
@@ -461,7 +472,7 @@ export function ArchiveView({ file }: { file: File }) {
             <dl className="facts-list">
               <div><dt>Where</dt><dd>{chosen.path || '/'}</dd></div>
               <div><dt>Size</dt><dd>{sizeOf(chosen.size)}</dd></div>
-              {chosen.modified ? <div><dt>Changed</dt><dd>{new Date(chosen.modified).toLocaleString()}</dd></div> : null}
+              {chosen.modified ? <div><dt>Changed</dt><dd>{new Date(chosen.modified).toLocaleString(uiLocale())}</dd></div> : null}
             </dl>
             <div className="facts-actions">
               <button className="primary" onClick={() => void take(chosen, openInSidepage)}><SquareArrowOutUpRight size={15} /> Open in Sidepage</button>
@@ -497,7 +508,7 @@ async function readEml(raw: ArrayBuffer | string): Promise<Letter> {
   }
   const html = String(mail.html ?? '').replace(/cid:([^"'\s)]+)/g, (whole: string, id: string) => cids.get(id) ?? whole)
   const original = typeof raw === 'string' ? raw : new TextDecoder().decode(raw)
-  return { subject: mail.subject ?? '', from: people(mail.from), to: people(mail.to), cc: people(mail.cc), date: mail.date ? new Date(mail.date).toLocaleString() : '', html, text: mail.text ?? '', attachments, raw: original, urls: [...cids.values()] }
+  return { subject: mail.subject ?? '', from: people(mail.from), to: people(mail.to), cc: people(mail.cc), date: mail.date ? new Date(mail.date).toLocaleString(uiLocale()) : '', html, text: mail.text ?? '', attachments, raw: original, urls: [...cids.values()] }
 }
 async function readMsg(raw: ArrayBuffer): Promise<Letter> {
   const m = await addon<Anything>(fromNpm('@kenjiuno/msgreader@1.29.0'))
@@ -694,7 +705,7 @@ const MAGICK: Record<string, string> = {
   psb: 'PSB', dib: 'BMP', mpo: 'JPEG', insp: 'JPEG', jps: 'JPEG', jfi: 'JPEG', jif: 'JPEG', j2c: 'J2C', jpc: 'JPC', jpm: 'JPM', jng: 'JNG', rle: 'RLE', hrz: 'HRZ', g3: 'G3', fax: 'FAX', cal: 'CAL', cals: 'CALS',
   sun: 'SUN', farbfeld: 'FARBFELD', ff: 'FF', fl32: 'FL32', aai: 'AAI', art: 'ART', avs: 'AVS', mtv: 'MTV', otb: 'OTB', palm: 'PALM', pcd: 'PCD', pcds: 'PCDS', pgx: 'PGX', phm: 'PHM', picon: 'PICON', pix: 'PIX', ptif: 'PTIF',
   rgf: 'RGF', rla: 'RLA', sixel: 'SIXEL', six: 'SIX', tim: 'TIM', tm2: 'TM2', vda: 'VDA', vst: 'VST', icb: 'ICB', vicar: 'VICAR', viff: 'VIFF', xv: 'XV', vips: 'VIPS', wpg: 'WPG',
-  icn: 'ICN', ipl: 'IPL', aseprite: 'ASEPRITE', heics: 'HEIC', hif: 'HEIC',
+  icn: 'ICN', ipl: 'IPL', heics: 'HEIC', hif: 'HEIC',
 }
 type Magick = { initializeImageMagick(wasm: URL): Promise<void>; ImageMagick: { read(data: Uint8Array, format: string, then: (image: { width: number; height: number; write(format: string, done: (data: Uint8Array) => void): void }) => void): void }; MagickFormat: Record<string, string> }
 let magick: Promise<Magick> | null = null
@@ -905,6 +916,11 @@ export async function decodePicture(file: File): Promise<Decoded> {
     draw.translate(0, canvas.height); draw.scale(1, -1); draw.drawImage(upsideDown, 0, 0)
     return { canvas, facts: [['Made with', 'Seattle FilmWorks'], ['Size', `${canvas.width} × ${canvas.height}`]] }
   }
+  if (ext === 'aseprite') {
+    const { readAseprite } = await import('../lib/aseprite')
+    const art = await readAseprite(bytes)
+    return { canvas: canvasOf(art.width, art.height, art.rgba), facts: [['Made with', 'Aseprite'], ['Size', `${art.width} × ${art.height}`], ['Frames', `${art.frames}`], ['Layers', `${art.layers}`], ['Colours', art.mode]] }
+  }
   if (MAGICK[ext]) {
     const found = await viaMagick(bytes, MAGICK[ext])
     return { blob: found.blob, facts: [['Size', `${found.width} × ${found.height}`]] }
@@ -1073,7 +1089,7 @@ export function FileView({ file }: { file: File }) {
           <div className="any-icon">{ext ? ext.slice(0, 5).toUpperCase() : '?'}</div>
           <div>
             <h3>{baseName(file.name)}</h3>
-            <p>{kind}{ext ? ` (.${ext})` : ''} · {sizeOf(file.size)}{file.lastModified ? ` · changed ${new Date(file.lastModified).toLocaleDateString()}` : ''}</p>
+            <p>{kind}{ext ? ` (.${ext})` : ''} · {sizeOf(file.size)}{file.lastModified ? ` · changed ${new Date(file.lastModified).toLocaleDateString(uiLocale())}` : ''}</p>
             {hash && <p className="any-hash">SHA-256 <code>{hash}</code></p>}
           </div>
         </div>

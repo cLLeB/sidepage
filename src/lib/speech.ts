@@ -6,7 +6,7 @@ import { getPref } from './prefs'
 const deviceSpeech = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'
 export const canSpeak = deviceSpeech || typeof WebAssembly !== 'undefined'
 // Natural voices when chosen, and always where the device has no voice of its own.
-const useNatural = () => !deviceSpeech || getPref<string>('voice-engine', 'device') === 'natural' || !speechSynthesis.getVoices().length
+const wantsNatural = () => !deviceSpeech || getPref<string>('voice-engine', 'device') === 'natural' || !speechSynthesis.getVoices().length
 // A short message for the app to show (a voice being fetched, say).
 const tell = (message: string) => window.dispatchEvent(new CustomEvent('sidepage:notice', { detail: message }))
 
@@ -129,7 +129,7 @@ export function useReadAloud() {
   const start = useCallback(async (next: () => Promise<string | null>, onSentence?: (sentence: string | null) => void) => {
     if (!canSpeak) return
     silence()
-    let natural = useNatural()
+    let natural = wantsNatural()
     const mine = ++run.current
     holding.current = false
     setPaused(false)
