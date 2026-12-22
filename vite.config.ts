@@ -60,6 +60,11 @@ export default defineConfig({
         description: 'Read books, documents and slides with your notes alongside',
         display: 'standalone',
         start_url: '.',
+        // Held or right-clicked, the app's icon offers these.
+        shortcuts: [
+          { name: 'Quick note', url: './#new-note', icons: [{ src: 'icon-256.png', sizes: '256x256' }] },
+          { name: 'Today’s journal', url: './#journal', icons: [{ src: 'icon-256.png', sizes: '256x256' }] },
+        ],
         background_color: '#f2f3f5',
         theme_color: '#2e3035',
         icons: [

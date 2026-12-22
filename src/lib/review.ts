@@ -1,7 +1,8 @@
 import { studyCards } from './methods'
 import { savedWords } from './practice'
 import { createEmptyCard, fsrs, Rating, type Card, type Grade } from 'ts-fsrs'
-import { baseName, loadNote, saveNote, shelf } from './platform'
+import { loadNote, saveNote } from './platform'
+import { sources } from './notebooks'
 import { pictureCardsOf, type Box } from '../notes/PictureCards'
 import { termsOf } from './insight'
 import { ankiCards } from './ankiImport'
@@ -28,8 +29,8 @@ const idOf = (text: string) => {
 
 export async function allCards(): Promise<Flashcard[]> {
   const cards: Flashcard[] = []
-  for (const book of await shelf()) {
-    const notebook = baseName(book.name)
+  for (const book of await sources()) {
+    const { notebook } = book
     const highlights: Highlight[] = JSON.parse((await loadNote(notebook, 'highlights.json')) ?? '[]')
     // A highlight with a comment: the passage, then the comment. Without one, the book's weightiest term in the
     // passage is taken out of it, to be recalled.

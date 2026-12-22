@@ -17,6 +17,9 @@ Documents
     │   ├── bookmarks-pdf.json     your bookmarks
     │   ├── clip-….jpg             pictures clipped into your notes
     │   └── sound-….webm           your recordings
+    ├── Note 2027-01-15 14h30      a note of its own (its title is in _notes)
+    ├── Journal 2027-01-15         a day of the journal
+    ├── _notes                     titles, colours, groups and moods of your notes
     └── _review                    when each flashcard is due
 ```
 

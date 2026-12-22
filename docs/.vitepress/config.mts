@@ -58,7 +58,9 @@ export default defineConfig({
         { text: 'Every other kind of file', link: '/reading/more-kinds' },
       ] },
       { text: 'Notes', collapsed: false, items: [
+        { text: 'All your notes and quick notes', link: '/notes/all-notes' },
         { text: 'Write notes', link: '/notes/written-notes' },
+        { text: 'Journal and to-do list', link: '/notes/journal-and-tasks' },
         { text: 'Insert pictures, tables and diagrams', link: '/notes/insert' },
         { text: 'Quotes and clips from the book', link: '/notes/quotes-and-clips' },
         { text: 'Canvas and mind map', link: '/notes/canvas-and-mind-map' },

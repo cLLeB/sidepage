@@ -117,6 +117,13 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Part | Project | Licence |
 | --- | --- | --- |
 | Written notes | [Milkdown](https://github.com/Milkdown/milkdown) | MIT |
+| Search through notes | [MiniSearch](https://github.com/lucaong/minisearch) | MIT |
+| Cards dragged on the board | [SortableJS](https://github.com/SortableJS/Sortable) | MIT |
+| Days understood as you type them | [chrono](https://github.com/wanasit/chrono) | MIT |
+| Emoji | [emoji-picker-element](https://github.com/nolanlawson/emoji-picker-element) | Apache-2.0 |
+| Sketches | [perfect-freehand](https://github.com/steveruizok/perfect-freehand) | MIT |
+| Story questions | [Freedom to Write Open Prompts](https://codeberg.org/Freedom-to-Write/prompts) | CC0-1.0 |
+| How tasks and coloured boxes are written | [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) and [Obsidian callouts](https://obsidian.md/help/callouts) (their format) | |
 | Canvas | [Excalidraw](https://github.com/excalidraw/excalidraw) | MIT |
 | Mind maps | [Mind Elixir](https://github.com/SSShooter/mind-elixir-core) | MIT |
 | Diagrams from text | [Mermaid](https://github.com/mermaid-js/mermaid) | MIT |

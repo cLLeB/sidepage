@@ -144,6 +144,13 @@ The three kinds of notes, and everything that can go inside a written note.
 | Part | Project | Licence |
 | --- | --- | --- |
 | Written notes | [Milkdown](https://github.com/Milkdown/milkdown) | MIT |
+| Search through notes | [MiniSearch](https://github.com/lucaong/minisearch) | MIT |
+| Cards dragged on the board | [SortableJS](https://github.com/SortableJS/Sortable) | MIT |
+| Days understood as you type them | [chrono](https://github.com/wanasit/chrono) | MIT |
+| Emoji | [emoji-picker-element](https://github.com/nolanlawson/emoji-picker-element) | Apache-2.0 |
+| Sketches | [perfect-freehand](https://github.com/steveruizok/perfect-freehand) | MIT |
+| Story questions | [Freedom to Write Open Prompts](https://codeberg.org/Freedom-to-Write/prompts) | CC0-1.0 |
+| How tasks and coloured boxes are written | [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) and [Obsidian callouts](https://obsidian.md/help/callouts) (their format) | |
 | Canvas | [Excalidraw](https://github.com/excalidraw/excalidraw) | MIT |
 | Mind maps | [Mind Elixir](https://github.com/SSShooter/mind-elixir-core) | MIT |
 | Diagrams from text | [Mermaid](https://github.com/mermaid-js/mermaid) | MIT |
@@ -337,6 +344,11 @@ JPEG or PNG at once; any file locked with a password as an .age file; notes brou
 - Library catalogues: browse and search Project Gutenberg, Open Library, Wolne Lektury, Standard Ebooks or your own
   Calibre, Kavita or Komga server (OPDS, read with foliate-js), and open a book straight into Sidepage. Free e-books
   through Gutendex, papers from arXiv and OpenAlex, and your Zotero library are a tap away too.
+- Notes of their own: catch a thought from anywhere (Ctrl+Shift+N), with or without a file open, and find every note in
+  one place as cards, a list or a board (SortableJS), with tags, groups, colours and search that forgives a typo
+  (MiniSearch). A journal with moods and questions to write from, and one to-do list gathered from every note, with
+  dates understood as you type them (chrono). Over 50 ready-made layouts, coloured boxes and tasks written as Obsidian
+  writes them, sketches (perfect-freehand), and lights to write in, from dawn to a rainy window.
 - Notes that do things: Python (Pyodide), R (webR) and JavaScript you can run; Typst (typst.ts), LaTeX formulas (KaTeX,
   MathLive), TikZ (TikZJax), Graphviz (Viz.js), Mermaid, Vega-Lite charts, WaveDrom timing diagrams, circuits you can
   simulate (CircuitJS), molecules (SmilesDrawer), algebra (nerdamer), sums and units (math.js), graphs of formulas
@@ -487,8 +499,8 @@ JPEG or PNG at once; any file locked with a password as an .age file; notes brou
 - "All pages" shows every page of a PDF as a small picture, to jump by eye.
 - A clip lands on the Canvas, as a picture to draw around, when the Canvas is the note in front. A quote or a clip
   opens the Notes tab if it was closed.
-- Note templates: Cornell notes, question and answer, chapter summary, key terms.
-- Keyboard shortcuts: Ctrl+O open, Ctrl+1/2/3 Notes/Canvas/Mind map, Ctrl+. focus, Ctrl+Shift+L layout,
+- Keyboard shortcuts: Ctrl+O open, Ctrl+0 all notes, Ctrl+Shift+N quick note,
+  Ctrl+Shift+J today's journal, Ctrl+1/2/3 Notes/Canvas/Mind map, Ctrl+. focus, Ctrl+Shift+L layout,
   Ctrl+Shift+D theme.
 - One search for everything: the notes of every book and the words of every book you have opened. A result
   opens the book at that page or part.

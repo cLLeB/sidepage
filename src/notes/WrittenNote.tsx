@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { uiLocale } from '../lib/language'
 import {
-  ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, Baseline, Bold, CalendarDays, Heading1, Heading2, Heading3, Highlighter, ImagePlus, Italic, List, ListChecks, ListOrdered, Minus, Pilcrow, Plus, Printer, Quote, Redo2, RemoveFormatting, Strikethrough, Table, Underline, Undo2, AlignVerticalJustifyCenter, SpellCheck, Footprints, Presentation, History as HistoryIcon, Mic, ArrowDown, ArrowUp, ClipboardCopy, CopyPlus, Ellipsis, Trash2, FileType, BookDown, Globe, Link2, Omega, Replace, Square, Subscript, Superscript, Volume2, X, Pause, Play, Sigma, MonitorPlay, FileDown,
+  ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, CalendarDays, Heading1, Heading2, Heading3, Highlighter, ImagePlus, Italic, List, ListChecks, ListOrdered, Minus, Pilcrow, Plus, Printer, Quote, Redo2, RemoveFormatting, Strikethrough, Table, Underline, Undo2, SpellCheck, Footprints, Presentation, History as HistoryIcon, Mic, ArrowDown, ArrowUp, ClipboardCopy, CopyPlus, Ellipsis, Trash2, FileType, BookDown, Globe, Link2, Omega, Replace, Square, Subscript, Superscript, Volume2, X, Pause, Play, Sigma, MonitorPlay, FileDown,
+  Brush, CalendarCheck, Clock, Code, FileText, LayoutTemplate, Palette, ScanText, Shapes, Smile, Sparkles, Star, Workflow,
 } from 'lucide-react'
 import { Menu, Tool } from '../ui'
 import { Crepe } from '@milkdown/crepe'
 import { editorViewCtx } from '@milkdown/kit/core'
-import { Selection } from '@milkdown/kit/prose/state'
+import { Selection, TextSelection } from '@milkdown/kit/prose/state'
 import type { Node as ProseNode } from '@milkdown/kit/prose/model'
 import { imageBlockSchema } from '@milkdown/kit/component/image-block'
 import { insert, replaceAll } from '@milkdown/kit/utils'
@@ -16,11 +17,18 @@ import { Proofread } from './Proofread'
 import { SPOKEN } from '../lib/transcribe'
 import { uiLanguage } from '../lib/language'
 import { addAnchor, anchorsOf, squash as letters } from './anchors'
+import { dayKey, knowNote, metaNow, newNote, noteLinks, setMeta, sources, titleOf, useNotesVersion, allNotes } from '../lib/notebooks'
+import { dateFrom, sayDay } from '../lib/tasks'
+import { TEXT_TOOLS } from '../lib/noteTools'
+import { AIRS, fillIn, NOTE_COLOURS, inWords, keepTemplate, promptFor, templates } from '../lib/noteTemplates'
+import { addLive, BOXES, foldAll, readable, tidy } from './live'
+import { bestOf, EmojiPicker, findEmoji, NoteFoot, NoteHead, Outline, Sketch, TemplateGallery, TypingMenu, typedSign, type Choice, type Heading, type Typed } from './NoteParts'
 import '@milkdown/crepe/theme/common/style.css'
 import '@milkdown/crepe/theme/frame.css'
+import '../notes.css'
 import {
-  baseName, debounce, onPlace, onSaveNow, goToPlace, isMobile, isShown, loadNote, loadNoteFile, noteLink, noteLinks, onClip, saveNoteFile, onFindInNotes, onQuote, openBookByName, parseNoteLink,
-  parsePlaceLink, placeLink, saveFileAs, saveNote, shelf,
+  baseName, debounce, onPlace, onSaveNow, goToPlace, isMobile, isShown, loadNote, loadNoteFile, noteLink, onClip, saveNoteFile, onFindInNotes, onQuote, openBookByName, parseNoteLink,
+  parsePlaceLink, placeLink, saveFileAs, saveNote as keepNote, shelf,
   keepLectureMarks, lectureMarks, onPlaySound, placeNow, type LectureMark,
 } from '../lib/platform'
 import {
@@ -29,10 +37,13 @@ import {
   type Writing,
 } from './writing'
 import { canSpeak, useReadAloud } from '../lib/speech'
-import { usePref } from '../lib/prefs'
+import { getPref, usePref } from '../lib/prefs'
 import { compare as compareCfi } from 'foliate-js/epubcfi.js'
 import { BLOCK_STARTS } from './blocks2'
 import { takeInsert } from '../lib/noteInsert'
+// What is saved is what other Markdown apps read: a box stays a box, a tag a tag (see live.ts).
+const saveNote = (notebook: string, file: string, text: string) => keepNote(notebook, file, file === 'notes.md' ? tidy(text) : text)
+
 // The equation editor (MathLive) and the note as slides (Marp), fetched on first use (see NoteExtras.tsx).
 const EquationDialog = lazy(() => import('./NoteExtras').then(m => ({ default: m.EquationDialog })))
 const SlidesShow = lazy(() => import('./NoteExtras').then(m => ({ default: m.SlidesShow })))
@@ -76,14 +87,6 @@ const DRAWINGS: Record<string, [string, string]> = {
   ...BLOCK_STARTS,
 }
 
-// Ready-made layouts for a note. "Question and answer" lines become flashcards (see lib/review.ts).
-const TEMPLATES = {
-  'Cornell notes': '\n## Cornell notes\n\n**Cues and questions**\n\n- \n\n**Notes**\n\n- \n\n**Summary**\n\n\n',
-  'Question and answer': '\nQ: \n\nA: \n\n',
-  'Chapter summary': '\n## Summary\n\n**Main idea**\n\n\n**Key points**\n\n- \n- \n- \n\n**What I still do not understand**\n\n- \n\n',
-  'Key terms': '\n| Term | Meaning |\n| --- | --- |\n|  |  |\n|  |  |\n\n',
-} as const
-
 // Typed notes in Markdown (Milkdown Crepe), saved as notes.md.
 export default function WrittenNote({ notebook }: { notebook: string }) {
   const host = useRef<HTMLDivElement>(null)
@@ -105,6 +108,8 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
   const [swap, setSwap] = useState('')
   const [found, setFound] = useState('')
   const [boxes, setBoxes] = useState({ done: 0, all: 0 })
+  const [outline, setOutline] = useState<Heading[]>([])
+  const [headingNow, setHeadingNow] = useState(0)
   // Lecture notes: a heading for each page or slide. Turn to a slide and the note goes to its heading, making it
   // at the end if it is not there yet; a heading left empty when you move on is taken away again.
   const [byPage, setByPage] = usePref('by-page', false)
@@ -318,49 +323,63 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
   stampNow.current = stamp
   // Other books to link to, and the books whose notes link here.
   const [others, setOthers] = useState<string[]>([])
-  // Typing [[ starts a link to another book's notes: a list of books opens at the cursor and narrows as you type.
-  const [linking, setLinking] = useState<{ query: string; from: number; to: number; x: number; y: number; at: number } | null>(null)
-  const linkingNow = useRef(linking)
-  linkingNow.current = linking
-  const othersNow = useRef(others)
-  othersNow.current = others
-  const linkChoices = (query: string) => othersNow.current.filter(name => baseName(name).toLowerCase().includes(query.toLowerCase())).slice(0, 8)
-  const watchForLink = (editor: Crepe) => editor.editor.action(ctx => {
+  // What opens as you type (see NoteParts.tsx): / for anything, [[ for another note, # for a tag, @ for a day, : for an emoji.
+  const [typed, setTyped] = useState<Typed | null>(null)
+  const [choices, setChoices] = useState<Choice[]>([])
+  const [choiceAt, setChoiceAt] = useState(0)
+  // Closed with Escape, it stays closed until something else is typed.
+  const refused = useRef('')
+  const typing = useRef({ typed, choices, choiceAt })
+  typing.current = { typed, choices, choiceAt }
+  const watchTyping = (editor: Crepe) => editor.editor.action(ctx => {
     const view = ctx.get(editorViewCtx)
     // The editor tells of a selection once while it is still being made, before it has a view.
     if (!view.state) return
     const { $from, empty } = view.state.selection
-    const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼')
-    const typed = empty ? before.match(/\[\[([^\]\n]{0,40})$/) : null
-    if (!typed) return setLinking(null)
+    const found = empty && !$from.parent.type.spec.code ? typedSign($from.parent.textBetween(0, $from.parentOffset, undefined, '￼')) : null
+    if (!found) { refused.current = ''; return setTyped(null) }
+    if (refused.current === found.sign) return
     const spot = view.coordsAtPos($from.pos)
-    setLinking(old => ({ query: typed[1], from: $from.pos - typed[0].length, to: $from.pos, x: spot.left, y: spot.bottom, at: old?.query === typed[1] ? old.at : 0 }))
+    setTyped(old => (old?.sign === found.sign && old.query === found.query ? old : { sign: found.sign, query: found.query, x: spot.left, top: spot.top, bottom: spot.bottom }))
   })
-  const placeLinkTo = (name: string) => {
-    const open = linkingNow.current
-    if (!open) return
+  // The sign and what follows it, as they stand now, are taken out before the choice is carried out.
+  const takeTyped = () => editorRef.current?.editor.action(ctx => {
+    const view = ctx.get(editorViewCtx)
+    const { $from } = view.state.selection
+    const found = typedSign($from.parent.textBetween(0, $from.parentOffset, undefined, '￼'))
+    if (found) view.dispatch(view.state.tr.delete($from.pos - found.length, $from.pos))
+    view.focus()
+  })
+  const pickChoice = (choice: Choice) => { takeTyped(); setTyped(null); choice.run() }
+  const pickNow = useRef(pickChoice)
+  const anythingNow = useRef<() => Choice[]>(() => [])
+  pickNow.current = pickChoice
+  const placeLinkTo = (name: string, label: string) => {
     editorRef.current?.editor.action(ctx => {
       const view = ctx.get(editorViewCtx)
       const mark = view.state.schema.marks.link?.create({ href: noteLink(name) })
       if (!mark) return
-      // The [[ and what follows it, as they stand now (the list may lag a keystroke behind).
-      const { $from } = view.state.selection
-      const typed = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼').match(/\[\[([^\]\n]{0,40})$/)
-      const [from, to] = typed ? [$from.pos - typed[0].length, $from.pos] : [open.from, open.to]
-      view.dispatch(view.state.tr.replaceWith(from, to, [view.state.schema.text(baseName(name), [mark]), view.state.schema.text(' ')]).scrollIntoView())
+      const tr = view.state.tr.replaceSelectionWith(view.state.schema.text(label, [mark]), false)
+      // The words after it are not part of the link.
+      tr.insert(tr.selection.from, view.state.schema.text(' '))
+      view.dispatch(tr.setSelection(TextSelection.create(tr.doc, tr.selection.from)).setStoredMarks([]).scrollIntoView())
       view.focus()
     })
-    setLinking(null)
   }
-  const placeLinkNow = useRef(placeLinkTo)
-  placeLinkNow.current = placeLinkTo
   const [backlinks, setBacklinks] = useState<string[]>([])
 
+  const titles = useRef(new Map<string, string>())
+  const [knownTags, setKnownTags] = useState<string[]>([])
   const refreshLinks = async () => {
-    const [books, links] = await Promise.all([shelf(), noteLinks()])
-    setOthers(books.map(book => book.name).filter(name => baseName(name) !== notebook))
-    setBacklinks([...new Set(links.filter(link => baseName(link.to) === notebook && baseName(link.from) !== notebook).map(link => link.from))])
+    const [all, links, notes] = await Promise.all([sources(), noteLinks(), allNotes()])
+    titles.current = new Map(all.map(source => [source.name, titleOf(source.notebook)]))
+    setOthers(all.filter(source => source.notebook !== notebook).map(source => source.name))
+    setBacklinks([...new Set(links.filter(link => (link.to === notebook || baseName(link.to) === notebook) && link.from !== notebook && baseName(link.from) !== notebook).map(link => link.from))])
+    const count = new Map<string, number>()
+    for (const note of notes) for (const tag of note.tags) count.set(tag, (count.get(tag) ?? 0) + 1)
+    setKnownTags([...count].sort((a, b) => b[1] - a[1]).map(([tag]) => tag))
   }
+  const calledOnScreen = (name: string) => titles.current.get(name) ?? baseName(name)
   useEffect(() => { void refreshLinks() }, [notebook]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -368,6 +387,7 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
     let cancelled = false
     let stopQuotes = () => {}
     let stopSaveNow = () => {}
+    let stopOutside = () => {}
     const shown = new Map<string, string>()
     let lastSaved: string | null = null
     const save = debounce((markdown: string) => {
@@ -378,15 +398,18 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
       void keepVersion(notebook, markdown)
     }, 500)
     loadNote(notebook, 'notes.md').then(async saved => {
+      knowNote(notebook, saved ?? '')
       // …and the note as it was found, before anything is changed in this sitting.
       if (saved) void keepVersion(notebook, saved, true)
       if (cancelled || !host.current) return
       const editor = new Crepe({
         root: host.current,
-        defaultValue: withoutMadeTitle(saved ?? '', notebook),
+        defaultValue: readable(withoutMadeTitle(saved ?? '', notebook)),
         features: { [Crepe.Feature.Toolbar]: !touch },
         featureConfigs: {
-          [Crepe.Feature.Placeholder]: { text: uiLanguage() === 'fr' ? 'Écrivez ici…' : 'Write here…' },
+          [Crepe.Feature.Placeholder]: { text: metaNow(notebook).day ? promptFor(metaNow(notebook).mood) : uiLanguage() === 'fr' ? 'Écrivez ici, ou tapez / pour tout le reste' : 'Write here, or type / for anything', mode: metaNow(notebook).day ? 'doc' : 'block' },
+          // Sidepage's own list opens at "/" (NoteParts.tsx): the editor's would be a second one.
+          [Crepe.Feature.BlockEdit]: { textGroup: null, listGroup: null, advancedGroup: null },
           [Crepe.Feature.ImageBlock]: {
             // A picture put into the note is kept in the notebook, and the note refers to it by its file name.
             onUpload: async picture => {
@@ -399,7 +422,8 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
               if (!/^(clip|picture)-[\w.-]+$/.test(url)) return url
               if (!shown.has(url)) {
                 const picture = await loadNoteFile(notebook, url)
-                if (picture) shown.set(url, URL.createObjectURL(picture))
+                // A sketch read back from a file has to say that it is one, or it is not drawn.
+                if (picture) shown.set(url, URL.createObjectURL(url.endsWith('.svg') ? new Blob([picture], { type: 'image/svg+xml' }) : picture))
               }
               return shown.get(url) ?? url
             },
@@ -407,23 +431,46 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
         },
       })
       addLooks(editor)
-      // While the list of books is open, the arrow keys and Enter belong to it.
+      addLive(editor)
+      // While a list is open at the cursor, the arrow keys and Enter belong to it.
       host.current?.addEventListener('keydown', e => {
-        const open = linkingNow.current
-        if (!open) return
-        const choices = linkChoices(open.query)
-        if (e.key === 'Escape') { e.preventDefault(); setLinking(null) }
-        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); setLinking({ ...open, at: Math.max(0, Math.min(choices.length - 1, open.at + (e.key === 'ArrowDown' ? 1 : -1))) }) }
-        else if ((e.key === 'Enter' || e.key === 'Tab') && choices.length) { e.preventDefault(); e.stopPropagation(); placeLinkNow.current(choices[open.at] ?? choices[0]) }
+        const { typed: open, choices: list, choiceAt: at } = typing.current
+        // Typed faster than the list is drawn, Enter still means what was typed.
+        if (e.key === 'Enter' && !e.shiftKey && (!open || open.sign === '/')) {
+          const now = editor.editor.action(ctx => {
+            const { $from, empty } = ctx.get(editorViewCtx).state.selection
+            return empty && !$from.parent.type.spec.code ? typedSign($from.parent.textBetween(0, $from.parentOffset, undefined, '\ufffc')) : null
+          })
+          const first = now?.sign === '/' && now.query && now.query !== open?.query && refused.current !== '/' ? bestOf(anythingNow.current(), now.query, 1)[0] : undefined
+          if (first) { e.preventDefault(); e.stopPropagation(); return pickNow.current(first) }
+        }
+        if (!open || !list.length) return
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); refused.current = open.sign; setTyped(null) }
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); setChoiceAt((at + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length) }
+        else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); pickNow.current(list[at] ?? list[0]) }
       }, true)
+      // The + beside a line opens the same list as typing "/" there.
+      host.current?.addEventListener('pointerup', e => {
+        const handle = (e.target as HTMLElement).closest('.milkdown-block-handle')
+        if (!handle || (e.target as HTMLElement).closest('.operation-item') !== handle.querySelector('.operation-item')) return
+        setTimeout(() => editor.editor.action(ctx => { const view = ctx.get(editorViewCtx); view.focus(); view.dispatch(view.state.tr.insertText('/')) }), 30)
+      })
       // A count still waiting when the note closes is let go: the editor it would read is gone.
+      let touched = false
       const count = debounce(() => {
         if (cancelled) return
-        setWords(host.current?.querySelector<HTMLElement>('.ProseMirror')?.innerText.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)?.length ?? 0)
+        // From the note itself, not from the screen: a page still fading in has no words on it.
+        const said = editor.editor.action(ctx => { const { doc } = ctx.get(editorViewCtx).state; return doc.textBetween(0, doc.content.size, '\n', ' ') })
+        setWords(said.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)?.length ?? 0)
         setBoxes(checklist(editor))
+        const page = host.current, all = [...(page?.querySelectorAll<HTMLElement>('.ProseMirror :is(h1, h2, h3, h4)') ?? [])]
+        setOutline(all.map((heading, at) => ({ text: heading.textContent?.trim() ?? '', level: Number(heading.tagName[1]), at })).filter(heading => heading.text))
       }, 400)
       editor.on(listener => listener
         .markdownUpdated((_, markdown) => {
+          // Opening a note is not writing in it: until something is changed there is nothing to save.
+          if (!touched && (lastSaved === null || tidy(markdown).trim() === tidy(lastSaved).trim())) return count()
+          touched = true
           setSaved('saving')
           save(markdown)
           count()
@@ -434,13 +481,24 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
         })
         .selectionUpdated(() => {
           look(n => n + 1)
-          watchForLink(editor)
-          if (typewriterNow.current && host.current) keepLineInPlace(editor, host.current)
+          // Told of before the letter is on the page: looked at just after.
+          setTimeout(() => { if (!cancelled) watchTyping(editor) }, 0)
+          if (typewriterNow.current && host.current) keepLineInPlace(editor, host.current.parentElement!)
         }))
       await editor.create()
       if (cancelled) return void editor.destroy()
       crepe = editor
       lastSaved = editor.getMarkdown()
+      // A note just begun is ready to be written in; a day of the journal goes on where it ends.
+      const { free, day } = metaNow(notebook)
+      if (free && (!saved?.trim() || day) && !document.querySelector('.palette-shade')) editor.editor.action(ctx => {
+        const view = ctx.get(editorViewCtx)
+        const last = view.state.doc.lastChild
+        const tr = view.state.tr
+        if (day && last?.textContent && /\*\*$/.test(saved?.trim() ?? '')) tr.insert(tr.doc.content.size, view.state.schema.nodes.paragraph.create())
+        view.dispatch(tr.setSelection(Selection.atEnd(tr.doc)))
+        view.focus()
+      })
       // Closing the app saves the page as it stands, even mid-word.
       stopSaveNow = onSaveNow(() => {
         const markdown = editor.getMarkdown()
@@ -450,6 +508,23 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
       editorRef.current = editor
       setReady(true)
       count()
+      // Words put into this note from elsewhere (quick capture), and changes made to it there (a task ticked).
+      const append = (e: Event) => {
+        const { notebook: to, markdown } = (e as CustomEvent<{ notebook: string; markdown: string }>).detail
+        if (to !== notebook || cancelled) return
+        e.preventDefault()
+        editor.editor.action(ctx => { const view = ctx.get(editorViewCtx); view.dispatch(view.state.tr.setSelection(Selection.atEnd(view.state.doc))) })
+        editor.editor.action(insert(`\n${readable(markdown)}\n\n`))
+      }
+      const changed = (e: Event) => {
+        const { notebook: to, text } = (e as CustomEvent<{ notebook: string; text: string }>).detail
+        if (to !== notebook || cancelled) return
+        editor.editor.action(replaceAll(readable(text), false))
+        lastSaved = editor.getMarkdown()
+      }
+      window.addEventListener('sidepage:note-append', append)
+      window.addEventListener('sidepage:note-changed', changed)
+      stopOutside = () => { window.removeEventListener('sidepage:note-append', append); window.removeEventListener('sidepage:note-changed', changed) }
       stopQuotes = onQuote(({ text, book, place, table }) => {
         // Each book's quotes go to its own notebook.
         if (book && baseName(book) !== notebook) return
@@ -518,6 +593,7 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
       cancelled = true
       stopQuotes()
       stopSaveNow()
+      stopOutside()
       stopFinding()
       stopClips()
       root?.removeEventListener('click', follow, true)
@@ -531,7 +607,7 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
   // and on devices that scale text themselves.
   const [ready, setReady] = useState(false)
   useEffect(() => {
-    const page = host.current, sample = probe.current
+    const page = host.current?.parentElement, sample = probe.current
     if (!page || !sample) return
     const lay = () => {
       const sheet = page.querySelector<HTMLElement>('.ProseMirror')
@@ -575,7 +651,7 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
       if (!name) return
       if (name in DIAGRAMS) putRef.current(`\n\`\`\`mermaid\n${DIAGRAMS[name as keyof typeof DIAGRAMS]}\n\`\`\`\n`)
       else if (name in DRAWINGS) { const [kind, text] = DRAWINGS[name]; putRef.current('\n```' + kind + '\n' + text + '\n```\n') }
-      else if (name in TEMPLATES) putRef.current(TEMPLATES[name as keyof typeof TEMPLATES])
+      else if (name === 'Cornell notes') putRef.current(`\n${fillIn(templates().find(template => template.id === 'cornell')!.body)}\n`)
     }
     take()
     window.addEventListener('sidepage:note-insert', take)
@@ -637,6 +713,135 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
     })
   }
 
+  // ── What the lists offer ──
+  const [gallery, setGallery] = useState(false)
+  const [emoji, setEmoji] = useState(false)
+  const [sketch, setSketch] = useState<{ start?: string; file?: string } | null>(null)
+  // The cursor goes into the box, ready to write; on an empty line the box takes its place.
+  const box = (kind: string) => editorRef.current?.editor.action(ctx => {
+    const view = ctx.get(editorViewCtx)
+    const { schema, selection: { $from } } = view.state
+    const { blockquote, paragraph } = schema.nodes
+    const made = blockquote.create(null, [paragraph.create(null, schema.text(`[!${kind}] `)), paragraph.create()])
+    const empty = $from.depth === 1 && $from.parent.type === paragraph && !$from.parent.content.size
+    const from = $from.depth ? (empty ? $from.before(1) : $from.after(1)) : view.state.doc.content.size
+    const tr = view.state.tr.replaceWith(from, empty ? $from.after(1) : from, made)
+    if (from + made.nodeSize >= tr.doc.content.size) tr.insert(tr.doc.content.size, paragraph.create())
+    view.dispatch(tr.setSelection(TextSelection.create(tr.doc, from + made.nodeSize - 2)).scrollIntoView())
+    view.focus()
+  })
+  const anything = (): Choice[] => {
+    const lines: Choice[] = ([
+      ['text', Pilcrow, 'Plain text', 'Back to ordinary writing'], ['h1', Heading1, 'Large heading', '# at the start of a line'], ['h2', Heading2, 'Heading', '## at the start of a line'], ['h3', Heading3, 'Small heading', '### at the start of a line'],
+      ['bullets', List, 'Bullet list', '- at the start of a line'], ['numbers', ListOrdered, 'Numbered list', '1. at the start of a line'], ['checklist', ListChecks, 'Checklist', 'Boxes to tick; they show in To do'], ['quote', Quote, 'Quote', '> at the start of a line'],
+    ] as const).map(([style, Icon, name, about]) => ({ id: style, group: 'Lines', icon: <Icon size={17} />, name, about, run: () => setBlock(crepe(), style) }))
+    const tool = (group: string, id: string, Icon: typeof Plus, name: string, about: string, run: () => void, extra = ''): Choice => ({ id, group, icon: <Icon size={17} />, name, about, run, words: extra })
+    return [
+      ...lines,
+      tool('Put in', 'picture', ImagePlus, 'Picture', 'From this device', () => picker.current?.click(), 'image photo'),
+      tool('Put in', 'sketch', Brush, 'Sketch', 'Draw with a finger, a pen or the mouse', () => setSketch({}), 'draw handwriting dessin'),
+      tool('Put in', 'table', Table, 'Table', 'Rows and columns', () => insertTable(crepe())),
+      tool('Put in', 'line', Minus, 'Dividing line', 'Between two parts', () => insertLine(crepe()), 'divider hr'),
+      tool('Put in', 'equation', Sigma, 'Equation', 'Maths with a visual editor', () => setEquation(true), 'math latex formula'),
+      tool('Put in', 'code', Code, 'Code', 'A block of code in its colours', () => put('\n```\n\n```\n')),
+      tool('Put in', 'today', CalendarDays, "Today's date", 'Written out in full', () => type(new Date().toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))),
+      tool('Put in', 'now', Clock, 'The time now', 'Hours and minutes', () => type(new Date().toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' }))),
+      tool('Put in', 'due', CalendarCheck, 'Due today', 'Marks this line with a day; change it with @', () => type(`📅 ${dayKey()} `), 'deadline task'),
+      tool('Put in', 'emoji', Smile, 'Emoji', 'Or type : and its name', () => setEmoji(true), 'smiley'),
+      tool('Put in', 'page', Link2, 'Link to this page of the book', 'A link back to where the book is open now', () => void linkToPage()),
+      tool('Put in', 'photo', ScanText, 'Text from a photo of a page', 'Read on this device', () => setPhoto(true), 'ocr scan'),
+      tool('Put in', 'record', Mic, 'Record sound', 'Each line you write is stamped with its moment', () => void record(), 'audio voice'),
+      tool('Put in', 'prompt', Sparkles, 'Something to write about', 'A question for this hour', () => put(`\n*${promptFor(undefined, Math.floor(Math.random() * 20))}*\n\n`), 'prompt idea journal'),
+      ...Object.entries(BOXES).map(([kind, { icon, name, also }]) => ({ id: `box-${kind}`, group: 'Coloured boxes', icon, name: inWords(name), about: uiLanguage() === 'fr' ? 'Un encadré de couleur' : 'A coloured box', words: `box callout encadré ${kind} ${also?.join(' ') ?? ''}`, run: () => box(kind) })),
+      ...Object.entries(DIAGRAMS).map(([name, text]) => tool('Diagrams', `diagram-${name}`, Workflow, name, 'Drawn from a few lines of text', () => put(`\n\`\`\`mermaid\n${text}\n\`\`\`\n`), 'diagram')),
+      ...Object.entries(DRAWINGS).map(([name, [kind, text]]) => tool('Graphs, sums, code and music', `drawn-${name}`, Shapes, name, 'Worked out or drawn from what you type', () => put('\n```' + kind + '\n' + text + '\n```\n'), kind)),
+      ...templates().map(template => ({ id: `layout-${template.id}`, group: 'Layouts', icon: template.icon, name: template.name, about: template.about, words: `template layout ${template.group}`, run: () => put(`\n${readable(fillIn(template.body))}\n`) })),
+    ]
+  }
+  anythingNow.current = anything
+  useEffect(() => {
+    if (!typed) return setChoices([])
+    setChoiceAt(0)
+    const { sign, query } = typed
+    let gone = false
+    if (sign === '/') setChoices(bestOf(anything(), query, query ? 30 : 200))
+    else if (sign === '[[') {
+      const found = bestOf(others.map(name => ({ id: name, icon: <FileText size={17} />, name: calledOnScreen(name), run: () => placeLinkTo(name, calledOnScreen(name)) })), query, 12)
+      const title = query.trim()
+      setChoices(title && !found.some(choice => choice.name.toLowerCase() === title.toLowerCase())
+        ? [...found, { id: 'new', icon: <Plus size={17} />, name: uiLanguage() === 'fr' ? `Nouvelle note « ${title} »` : `New note “${title}”`, run: () => void newNote('', { title }).then(name => { placeLinkTo(name, title); void refreshLinks() }) }] : found)
+    } else if (sign === '#') {
+      const mine = knownTags.filter(tag => tag.toLowerCase() !== query.toLowerCase())
+      setChoices(bestOf(mine.map(tag => ({ id: tag, icon: '#', name: tag, run: () => type(`#${tag} `) })), query, 8))
+    } else if (sign === '@') {
+      const day = (key: string): Choice => ({ id: key, icon: <CalendarDays size={17} />, name: sayDay(key), about: key, run: () => type(`📅 ${key} `) })
+      const ahead = (n: number) => { const date = new Date(); date.setDate(date.getDate() + n); return dayKey(date) }
+      if (!query) setChoices([0, 1, 2, 3, 7, 14].map(n => day(ahead(n))))
+      else void dateFrom(query).then(key => { if (!gone) setChoices(key ? [day(key)] : []) })
+    } else void findEmoji(query).then(found => { if (!gone) setChoices(found.map(one => ({ id: one.unicode, icon: one.unicode, name: one.annotation, run: () => type(`${one.unicode} `) }))) })
+    return () => { gone = true }
+  }, [typed, others, knownTags]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The chosen words (or the paragraph the cursor is in), changed line by line (see noteTools.ts).
+  const changeWords = (run: (lines: string[]) => string[]) => editorRef.current?.editor.action(ctx => {
+    const view = ctx.get(editorViewCtx)
+    const { selection, schema, doc } = view.state
+    const { $from, $to } = selection
+    if (!selection.empty && $from.sameParent($to)) {
+      // Words inside one paragraph stay inside it.
+      const lines = run(doc.textBetween(selection.from, selection.to, '\n', '\n').split('\n'))
+      view.dispatch(view.state.tr.insertText(lines.join(lines.length > 1 ? ' ' : '\n'), selection.from, selection.to))
+      return view.focus()
+    }
+    // Several paragraphs or list items: each is a line, and the block keeps its kind.
+    const spots: { from: number; to: number; text: string }[] = []
+    doc.nodesBetween($from.start(), $to.end(), (node, at) => { if (node.isTextblock) spots.push({ from: at, to: at + node.nodeSize, text: node.textBetween(0, node.content.size, '\n', '\n') }) })
+    if (!spots.length) return
+    const lines = run(spots.flatMap(spot => spot.text.split('\n')))
+    let tr = view.state.tr
+    if (lines.length === spots.length) for (const [i, spot] of [...spots.entries()].reverse()) tr = tr.replaceWith(spot.from + 1, spot.to - 1, lines[i] ? schema.text(lines[i]) : [])
+    else {
+      const range = $from.blockRange($to)
+      const items = lines.map(line => schema.nodes.paragraph.create(null, line ? schema.text(line) : null))
+      const list = range?.parent.type.name === 'list_item' ? null : range
+      if (list) tr = tr.replaceWith(list.start, list.end, items)
+      else tr = tr.replaceWith($from.before(1), $to.after(1), items)
+    }
+    view.dispatch(tr.scrollIntoView())
+    view.focus()
+  })
+  const [air, setAir] = usePref('note-air', 'none')
+  const [spotlight, setSpotlight] = usePref('note-spotlight', false)
+  const [, setSound] = usePref('sound', 'off')
+  const keepSketch = async (svg: Blob) => {
+    const file = `picture-sketch-${Date.now().toString(36)}.svg`
+    await saveNoteFile(notebook, file, svg)
+    const old = sketch?.file
+    setSketch(null)
+    editorRef.current?.editor.action(ctx => {
+      const view = ctx.get(editorViewCtx)
+      let at = -1
+      if (old) view.state.doc.forEach((node, spot) => { if (node.type.name === 'image-block' && node.attrs.src === old) at = spot })
+      view.dispatch(at >= 0 ? view.state.tr.setNodeMarkup(at, undefined, { ...view.state.doc.nodeAt(at)!.attrs, src: file }) : view.state.tr.replaceSelectionWith(imageBlockSchema.type(ctx).create({ src: file })).scrollIntoView())
+    })
+  }
+  // A double tap on a sketch opens it to draw on again.
+  const reopenSketch = async (e: React.MouseEvent) => {
+    if (!(e.target as HTMLElement).closest('.milkdown-image-block')) return
+    let file = ''
+    editorRef.current?.editor.action(ctx => {
+      const view = ctx.get(editorViewCtx)
+      view.state.doc.forEach((node, at) => { if (node.type.name === 'image-block' && (view.nodeDOM(at) as HTMLElement | null)?.contains(e.target as Node)) file = node.attrs.src as string })
+    })
+    if (!file.startsWith('picture-sketch-')) return
+    const svg = await loadNoteFile(notebook, file)
+    if (svg) setSketch({ start: await svg.text(), file })
+  }
+  const goToHeading = (at: number) => host.current?.querySelectorAll<HTMLElement>('.ProseMirror :is(h1, h2, h3, h4)')[at]?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  const intoWriting = () => editorRef.current?.editor.action(ctx => ctx.get(editorViewCtx).focus())
+  useNotesVersion()
+  const meta = metaNow(notebook)
+
   // The note's headings, to jump by.
   const headings = () => [...(host.current?.querySelectorAll<HTMLElement>('.ProseMirror :is(h1, h2, h3, h4)') ?? [])]
     .filter(heading => heading.textContent?.trim())
@@ -668,11 +873,16 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
       className="note written-wrap"
       data-ink={writing.ink}
       data-tint={writing.tint}
+      data-air={air}
+      data-colour={meta.colour}
+      data-spotlight={spotlight || undefined}
+      data-free={meta.free || undefined}
       style={{ '--rule': `${rule}px`, '--note-size': `${writing.size}px`, '--note-face': FACES[writing.face].css } as React.CSSProperties}
     >
       {/* A button pressed in the bar must not take the cursor out of the note. */}
       <div className="note-bar" onMouseDown={e => { if (!(e.target as HTMLElement).closest('select, input')) e.preventDefault() }}>
         <Tool quiet icon={Undo2} label="Undo" onClick={() => undo(crepe())} />
+        <Tool quiet icon={Redo2} label="Redo" onClick={() => redo(crepe())} />
         <span className="divider" />
         <Menu quiet icon={Pilcrow} label="Kind of line" hint="Make this line a heading, a list or a quote">
           <Tool icon={Pilcrow} label="Plain text" onClick={() => setBlock(crepe(), 'text')} />
@@ -683,6 +893,8 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
           <Tool icon={ListOrdered} label="Numbered list" onClick={() => setBlock(crepe(), 'numbers')} />
           <Tool icon={ListChecks} label="Checklist" onClick={() => setBlock(crepe(), 'checklist')} />
           <Tool icon={Quote} label="Quote" onClick={() => setBlock(crepe(), 'quote')} />
+          <p className="menu-head">Coloured boxes</p>
+          <div className="box-picks">{Object.entries(BOXES).map(([name, { icon, name: called, colour }]) => <button key={name} style={{ '--box': colour } as React.CSSProperties} title={inWords(called)} aria-label={inWords(called)} onClick={() => box(name)}>{icon}</button>)}</div>
           <p className="menu-head">This line</p>
           <div className="menu-line">
             <button className="tool stay" title="Move up" aria-label="Move the line up" onClick={() => changeLine(crepe(), 'up')}><ArrowUp size={18} aria-hidden /></button>
@@ -693,15 +905,6 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
         </Menu>
         <Tool quiet icon={Bold} label="Bold" on={has.strong} onClick={() => toggleLook(crepe(), 'strong')} />
         <Tool quiet icon={Italic} label="Italic" on={has.emphasis} onClick={() => toggleLook(crepe(), 'emphasis')} />
-        <Tool quiet icon={Underline} label="Underline" on={has.underline} onClick={() => toggleLook(crepe(), 'underline')} />
-        <Menu quiet icon={Baseline} label="Text colour" hint="Colour the selected words">
-          <span className="swatches">
-            {Object.entries(TEXT_COLOURS).map(([name, colour]) => (
-              <button key={name} className="swatch" style={{ background: colour }} title={name} aria-label={`${name} text`} onClick={() => setLook(crepe(), 'ink', colour)} />
-            ))}
-          </span>
-          <button className="menu-item" onClick={() => setLook(crepe(), 'ink', null)}>The page's own ink</button>
-        </Menu>
         <Menu quiet icon={Highlighter} label="Marker" hint="Run a marker over the selected words">
           <span className="swatches">
             {Object.entries(MARKER_COLOURS).map(([name, colour]) => (
@@ -712,12 +915,20 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
         </Menu>
         <Menu quiet icon={ALargeSmall} label="Format" hint="Strike through, raised and lowered, size, typeface and alignment">
           <div className="menu-line">
+            <Tool icon={Underline} label="Underline" on={has.underline} onClick={() => toggleLook(crepe(), 'underline')} />
             <Tool icon={Strikethrough} label="Strike through" on={has.strike_through} onClick={() => toggleLook(crepe(), 'strike_through')} />
           </div>
           <div className="menu-line">
             <Tool icon={Superscript} label="Raised" on={has.sup} onClick={() => toggleLook(crepe(), 'sup')} />
             <Tool icon={Subscript} label="Lowered" on={has.sub} onClick={() => toggleLook(crepe(), 'sub')} />
           </div>
+          <p className="menu-head">Text colour</p>
+          <span className="swatches">
+            <button className="swatch own-ink" title="The page's own ink" aria-label="The page's own ink" onClick={() => setLook(crepe(), 'ink', null)} />
+            {Object.entries(TEXT_COLOURS).map(([name, colour]) => (
+              <button key={name} className="swatch" style={{ background: colour }} title={name} aria-label={`${name} text`} onClick={() => setLook(crepe(), 'ink', colour)} />
+            ))}
+          </span>
           <p className="menu-head">Size</p>
           <button className="menu-item" onClick={() => setLook(crepe(), 'size', null)}>Normal</button>
           {Object.entries(TEXT_SIZES).map(([name, size]) => (
@@ -737,14 +948,21 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
           </div>
           <Tool icon={RemoveFormatting} label="Plain writing" hint="Take the colour, size and other looks off the selected words" onClick={() => clearLooks(crepe())} />
         </Menu>
+        <Tool quiet icon={ListChecks} label="Checklist" hint="A box to tick on this line" onClick={() => setBlock(crepe(), 'checklist')} />
         <span className="divider" />
-        <Menu quiet icon={Plus} label="Insert" hint="Put a picture, a table, a layout or a link into the note">
-          <Tool icon={ImagePlus} label="Picture" onClick={() => picker.current?.click()} />
-          <Tool icon={Table} label="Table" onClick={() => insertTable(crepe())} />
-          <Tool icon={Minus} label="Dividing line" onClick={() => insertLine(crepe())} />
-          <Tool icon={Sigma} label="Equation" hint="Write maths with a visual editor (MathLive)" onClick={() => setEquation(true)} />
-          <Tool icon={CalendarDays} label="Today's date" onClick={() => type(new Date().toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} />
-          <Tool icon={Link2} label="Link to this page of the book" hint="A link back to where the book is open now" onClick={() => void linkToPage()} />
+        <Menu quiet icon={Plus} label="Insert" hint="Pictures, sketches, layouts and more. Typing / in the note opens the same things.">
+          <div className="menu-tiles">
+            <Tool icon={ImagePlus} label="Picture" onClick={() => picker.current?.click()} />
+            <Tool icon={Brush} label="Sketch" hint="Draw with a finger, a pen or the mouse" onClick={() => setSketch({})} />
+            <Tool icon={Table} label="Table" onClick={() => insertTable(crepe())} />
+            <Tool icon={LayoutTemplate} label="Layouts" hint="Ready-made pages: a plan, a recipe, a lecture, a hard day…" onClick={() => setGallery(true)} />
+            <Tool icon={Sigma} label="Equation" hint="Write maths with a visual editor (MathLive)" onClick={() => setEquation(true)} />
+            <Tool icon={Smile} label="Emoji" onClick={() => setEmoji(true)} />
+            <Tool icon={ScanText} label="Photo to text" hint="Text from a photo of a page" onClick={() => setPhoto(true)} />
+            <Tool icon={Minus} label="Dividing line" onClick={() => insertLine(crepe())} />
+            <Tool icon={CalendarDays} label="Today's date" onClick={() => type(new Date().toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} />
+            <Tool icon={Link2} label="Link to page" hint="A link back to where the book is open now" onClick={() => void linkToPage()} />
+          </div>
           <p className="menu-head"><Omega size={12} aria-hidden /> Symbols</p>
           <div className="symbols">{SYMBOLS.map(symbol => <button key={symbol} onClick={() => type(symbol)}>{symbol}</button>)}</div>
           <p className="menu-head">Diagrams (drawn from a few lines of text)</p>
@@ -755,62 +973,19 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
           {Object.entries(DRAWINGS).map(([name, [kind, text]]) => (
             <button key={name} className="menu-item" onClick={() => put('\n```' + kind + '\n' + text + '\n```\n')}>{name}</button>
           ))}
-          <p className="menu-head">From paper</p>
-          <button className="menu-item" onClick={() => setPhoto(true)}>Text from a photo of a page</button>
-          <p className="menu-head">Layouts</p>
-          {Object.keys(TEMPLATES).map(name => (
-            <button key={name} className="menu-item" onClick={() => put(TEMPLATES[name as keyof typeof TEMPLATES])}>{name}</button>
-          ))}
-          {others.length > 0 && <p className="menu-head">Link to another book's notes</p>}
-          <div className="menu-scroll">
-            {others.map(name => (
-              <button key={name} className="menu-item" onClick={() => put(`[${baseName(name)}](${noteLink(name)})`, true)}>{baseName(name)}</button>
-            ))}
-          </div>
         </Menu>
-        <input
-          ref={picker} type="file" accept="image/*" hidden
-          onChange={e => { const picture = e.target.files?.[0]; e.target.value = ''; if (picture) void addPicture(picture) }}
-        />
-        <Menu quiet icon={Ellipsis} label="More for this note" wide>
-          <p className="menu-head">Writing</p>
-          <div className="menu-tiles">
-            <Tool icon={Redo2} label="Redo" onClick={() => redo(crepe())} />
-            <Tool icon={Replace} label="Find" hint="Find and replace" on={finding} onClick={() => setFinding(!finding)} />
-            <Tool icon={SpellCheck} label="Spelling" hint="Mistakes and suggestions from LanguageTool, in the note's own language" onClick={() => setProofing(true)} />
-            <Tool icon={HistoryIcon} label="Versions" hint="See how the note looked before, and bring a version back" onClick={openHistory} />
-            <Tool icon={MonitorPlay} label="Present as slides" hint="Show the note full screen as slides, one heading each (Marp)" onClick={() => setSlides(editorRef.current?.getMarkdown() ?? '')} />
-            <Tool icon={FileDown} label="Save as PowerPoint" hint="Save the note as a .pptx file, a slide per heading (PptxGenJS)" onClick={() => void import('./NoteExtras').then(m => m.saveAsPowerPoint(editorRef.current?.getMarkdown() ?? '', notebook))} />
-            <Tool icon={AlignVerticalJustifyCenter} label="Typewriter" hint="Keep the line you are writing at the same height" on={typewriter} onClick={() => setTypewriter(!typewriter)} />
-            {canSpeak && <Tool icon={voice.speaking ? Square : Volume2} label={voice.speaking ? 'Stop reading' : 'Read aloud'} hint="Read this note aloud" on={voice.speaking} onClick={readAloud} />}
-            {voice.speaking && <Tool icon={voice.paused ? Play : Pause} label={voice.paused ? 'Resume reading' : 'Pause reading'} on={voice.paused} onClick={voice.paused ? voice.resume : voice.pause} />}
-          </div>
-          <p className="menu-head">With the book</p>
-          <div className="menu-tiles">
-            <Tool icon={Mic} label={recording ? 'Stop recording' : 'Record sound'} hint="Record a lecture or yourself; lines you write meanwhile are stamped with their moment, and the slides you turn are followed" on={!!recording} onClick={() => void record()} />
-            <Tool icon={Presentation} label="Heading per slide" hint="Lecture notes: turn to a slide and the note goes to that slide's heading, made when first needed" on={byPage} onClick={() => setByPage(!byPage)} />
-            <Tool icon={Footprints} label="Keep pace" hint="As you turn the pages of the book, show what you quoted or clipped from there" on={pace} onClick={() => setPace(!pace)} />
-          </div>
-          <p className="menu-head">Save and share</p>
-          <div className="menu-tiles">
-            <Tool icon={ClipboardCopy} label="Copy all" hint="Copy the whole note" onClick={() => void navigator.clipboard?.writeText(host.current?.querySelector<HTMLElement>('.ProseMirror')?.innerText ?? '')} />
-            <Tool icon={FileType} label="Word" hint="Save as a Word document" onClick={() => void saveAs('docx')} />
-            <Tool icon={Globe} label="Web page" hint="Save as a web page" onClick={() => void saveAs('html')} />
-            <Tool icon={BookDown} label="E-book" hint="Your notes and highlights as an EPUB, to read on a Kindle, Kobo or any e-reader" onClick={() => void saveAs('epub')} />
-            {!isMobile && <Tool icon={Printer} label="Print" hint="Print this note" onClick={print} />}
-          </div>
-          <p className="menu-head">Headings in this note</p>
-          {(() => {
-            const found = headings()
-            return found.length
-              ? <div className="menu-scroll">{found.map((heading, i) => (
-                  <button key={i} className="menu-item" style={{ paddingLeft: 10 + (Number(heading.tagName[1]) - 1) * 14 }} onClick={() => heading.scrollIntoView({ block: 'start', behavior: 'smooth' })}>
-                    {heading.textContent}
-                  </button>
-                ))}</div>
-              : <p className="menu-note">Headings you write in this note are listed here.</p>
-          })()}
-          <p className="menu-head">Paper and writing</p>
+        <Tool quiet icon={Mic} label={recording ? 'Stop recording' : 'Record sound'} hint="Record a lecture or yourself; lines you write meanwhile are stamped with their moment, and the slides you turn are followed" on={!!recording} onClick={() => void record()} />
+        <span className="spacer" />
+        <Menu quiet icon={Palette} label="Page and mood" hint="The light, the paper and the pen you write with" on={air !== 'none'}>
+          <p className="menu-head">A light to write in</p>
+          <div className="airs">{AIRS.map(one => <button key={one.id} className={air === one.id ? 'air stay on' : 'air stay'} data-air={one.id} aria-pressed={air === one.id} onClick={() => { setAir(one.id); if (one.id === 'none') setSound('off') }}><span aria-hidden>{one.icon}</span><small className="note-name">{inWords(one.name)}</small></button>)}</div>
+          {AIRS.find(one => one.id === air)?.sound && <button className="menu-item stay" onClick={() => setSound(getPref('sound', 'off') === 'off' ? AIRS.find(one => one.id === air)!.sound! : 'off')}><Volume2 size={15} aria-hidden /> <span>{getPref('sound', 'off') === 'off' ? 'Play its sound' : 'Quiet the sound'}</span></button>}
+          <p className="menu-head">Attention</p>
+          <label className="menu-row stay">Light only the line I write<input type="checkbox" checked={spotlight} onChange={e => setSpotlight(e.target.checked)} /></label>
+          <label className="menu-row stay">Keep it at the same height<input type="checkbox" checked={typewriter} onChange={e => setTypewriter(e.target.checked)} /></label>
+          <p className="menu-head">Colour of this note</p>
+          <span className="swatches">{['', ...NOTE_COLOURS].map(colour => <button key={colour} className={(meta.colour ?? '') === colour ? 'swatch stay on' : 'swatch stay'} data-colour={colour || 'none'} title={colour || 'No colour'} aria-label={colour || 'No colour'} onClick={() => void setMeta(notebook, { colour: colour || undefined })} />)}</span>
+          <p className="menu-head">Paper and pen</p>
           <label className="menu-row">Typeface
             <select value={writing.face} onChange={e => setWriting({ face: e.target.value as Writing['face'] })}>
               {Object.entries(FACES).map(([id, face]) => <option key={id} value={id}>{face.name}</option>)}
@@ -836,13 +1011,54 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
               {Object.entries(TINTS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
           </label>
-          <p className="menu-note">The lines of the paper follow the size you choose.</p>
         </Menu>
-        <span className={saved === 'failed' ? 'viewer-pos save-state failed' : 'viewer-pos save-state'} title="Notes save themselves as you write">{saved === 'saving' ? 'Saving…' : saved === 'saved' ? 'Saved' : 'Not saved: storage refused'}</span>
-        {boxes.all > 0 && <span className="viewer-pos" title="Checklist boxes ticked">{boxes.done} of {boxes.all} done</span>}
-        {words > 0 && <span className="viewer-pos" title="Words on this page">{words.toLocaleString()} {words === 1 ? 'word' : 'words'}</span>}
-        {backlinks.length > 0 && <span className="viewer-pos">Linked from</span>}
-        {backlinks.map(name => <button key={name} onClick={() => openBookByName(name)}>{baseName(name)}</button>)}
+        <input
+          ref={picker} type="file" accept="image/*" hidden
+          onChange={e => { const picture = e.target.files?.[0]; e.target.value = ''; if (picture) void addPicture(picture) }}
+        />
+        <Menu quiet icon={Ellipsis} label="More for this note" wide>
+          <p className="menu-head">Writing</p>
+          <div className="menu-tiles">
+            <Tool icon={Replace} label="Find" hint="Find and replace" on={finding} onClick={() => setFinding(!finding)} />
+            <Tool icon={SpellCheck} label="Spelling" hint="Mistakes and suggestions from LanguageTool, in the note's own language" onClick={() => setProofing(true)} />
+            <Tool icon={HistoryIcon} label="Versions" hint="See how the note looked before, and bring a version back" onClick={openHistory} />
+            <Tool icon={MonitorPlay} label="Present as slides" hint="Show the note full screen as slides, one heading each (Marp)" onClick={() => setSlides(editorRef.current?.getMarkdown() ?? '')} />
+            <Tool icon={FileDown} label="Save as PowerPoint" hint="Save the note as a .pptx file, a slide per heading (PptxGenJS)" onClick={() => void import('./NoteExtras').then(m => m.saveAsPowerPoint(editorRef.current?.getMarkdown() ?? '', notebook))} />
+            {canSpeak && <Tool icon={voice.speaking ? Square : Volume2} label={voice.speaking ? 'Stop reading' : 'Read aloud'} hint="Read this note aloud" on={voice.speaking} onClick={readAloud} />}
+            {voice.speaking && <Tool icon={voice.paused ? Play : Pause} label={voice.paused ? 'Resume reading' : 'Pause reading'} on={voice.paused} onClick={voice.paused ? voice.resume : voice.pause} />}
+          </div>
+          <p className="menu-head">With the book</p>
+          <div className="menu-tiles">
+            <Tool icon={Presentation} label="Heading per slide" hint="Lecture notes: turn to a slide and the note goes to that slide's heading, made when first needed" on={byPage} onClick={() => setByPage(!byPage)} />
+            <Tool icon={Footprints} label="Keep pace" hint="As you turn the pages of the book, show what you quoted or clipped from there" on={pace} onClick={() => setPace(!pace)} />
+          </div>
+          <p className="menu-head">Change the chosen words</p>
+          <div className="menu-scroll text-tools">
+            {Object.entries(TEXT_TOOLS).map(([group, tools]) => <div key={group}><small>{group}</small>{tools.map(tool => <button key={tool.name} className="menu-item" title={tool.about} onClick={() => changeWords(tool.run)}>{tool.name}</button>)}</div>)}
+          </div>
+          <p className="menu-head">Save and share</p>
+          <div className="menu-tiles">
+            <Tool icon={Star} label="Keep as a layout" hint="Start other notes from this one" onClick={() => { keepTemplate(titleOf(notebook), tidy(editorRef.current?.getMarkdown() ?? ''), meta.icon); window.dispatchEvent(new CustomEvent('sidepage:notice', { detail: 'Kept with the layouts.' })) }} />
+            <Tool icon={FileText} label="Markdown" hint="Copy the note as Markdown" onClick={() => void navigator.clipboard?.writeText(tidy(editorRef.current?.getMarkdown() ?? ''))} />
+            <Tool icon={ClipboardCopy} label="Copy all" hint="Copy the whole note" onClick={() => void navigator.clipboard?.writeText(host.current?.querySelector<HTMLElement>('.ProseMirror')?.innerText ?? '')} />
+            <Tool icon={FileType} label="Word" hint="Save as a Word document" onClick={() => void saveAs('docx')} />
+            <Tool icon={Globe} label="Web page" hint="Save as a web page" onClick={() => void saveAs('html')} />
+            <Tool icon={BookDown} label="E-book" hint="Your notes and highlights as an EPUB, to read on a Kindle, Kobo or any e-reader" onClick={() => void saveAs('epub')} />
+            {!isMobile && <Tool icon={Printer} label="Print" hint="Print this note" onClick={print} />}
+          </div>
+          <p className="menu-head">Headings in this note</p>
+          <div className="menu-line"><button className="menu-item" onClick={() => foldAll(crepe(), true)}>Fold all</button><button className="menu-item" onClick={() => foldAll(crepe(), false)}>Open all</button></div>
+          {(() => {
+            const found = headings()
+            return found.length
+              ? <div className="menu-scroll">{found.map((heading, i) => (
+                  <button key={i} className="menu-item" style={{ paddingLeft: 10 + (Number(heading.tagName[1]) - 1) * 14 }} onClick={() => heading.scrollIntoView({ block: 'start', behavior: 'smooth' })}>
+                    {heading.textContent}
+                  </button>
+                ))}</div>
+              : <p className="menu-note">Headings you write in this note are listed here.</p>
+          })()}
+        </Menu>
       </div>
       {(recording || player || soundNote) && (
         <div className="find-strip" onMouseDown={e => { if (!(e.target as HTMLElement).closest('audio')) e.preventDefault() }}>
@@ -888,15 +1104,10 @@ ${markdown}
           }}
         />
       )}
-      {linking && (
-        <div className="link-picker" style={{ left: Math.min(linking.x, window.innerWidth - 270), top: linking.y + 6 }} onMouseDown={e => e.preventDefault()}>
-          <p className="menu-head">Link to the notes of</p>
-          {linkChoices(linking.query).map((name, i) => (
-            <button key={name} className={i === linking.at ? 'palette-item on' : 'palette-item'} onClick={() => placeLinkTo(name)}>{baseName(name)}</button>
-          ))}
-          {!linkChoices(linking.query).length && <p className="menu-note">No book by that name.</p>}
-        </div>
-      )}
+      {typed && choices.length > 0 && <TypingMenu typed={typed} choices={choices} at={choiceAt} onAt={setChoiceAt} onPick={pickChoice} />}
+      {gallery && <TemplateGallery inNote onClose={() => setGallery(false)} onPick={(_, body) => { setGallery(false); put(`\n${readable(body)}\n`) }} />}
+      {emoji && <EmojiPicker onClose={() => setEmoji(false)} onPick={picked => { setEmoji(false); type(picked) }} />}
+      {sketch && <Sketch start={sketch.start} onClose={() => setSketch(null)} onKeep={svg => void keepSketch(svg)} />}
       {finding && (
         <div className="find-strip" onMouseDown={e => { if (!(e.target as HTMLElement).closest('input')) e.preventDefault() }}>
           <input autoFocus value={wanted} placeholder="Find in this note" onChange={e => { setWanted(e.target.value); setFound('') }} onKeyDown={e => { if (e.key === 'Enter') seek(); if (e.key === 'Escape') setFinding(false) }} />
@@ -909,7 +1120,14 @@ ${markdown}
           <Tool quiet icon={X} label="Close find and replace" onClick={() => setFinding(false)} />
         </div>
       )}
-      <div ref={host} className="written-note paper" />
+      <div className="note-page paper" onDoubleClick={e => void reopenSketch(e)}
+        onScroll={e => { const top = e.currentTarget.getBoundingClientRect().top + 80; const all = outline.filter(heading => (host.current?.querySelectorAll('.ProseMirror :is(h1, h2, h3, h4)')[heading.at]?.getBoundingClientRect().top ?? 0) < top); setHeadingNow(Math.max(0, all.length - 1)) }}>
+        <NoteHead notebook={notebook} onEnter={intoWriting} />
+        <div ref={host} className="written-note" />
+      </div>
+      <Outline headings={outline} current={headingNow} onGo={goToHeading} />
+      <NoteFoot notebook={notebook} words={words} boxes={boxes} saved={saved} links={backlinks.map(name => ({ name, label: calledOnScreen(name) }))} onOpenLink={openBookByName}
+        textNow={() => host.current?.querySelector<HTMLElement>('.ProseMirror')?.innerText ?? ''} />
       <div ref={probe} className="rule-probe" aria-hidden><i />x<br />x</div>
     </div>
   )

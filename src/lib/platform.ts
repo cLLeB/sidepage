@@ -186,7 +186,53 @@ export async function loadNote(notebook: string, file: string): Promise<string |
 }
 
 export function saveNote(notebook: string, file: string, text: string): Promise<void> {
-  return track(writeNote(notebook, file, text))
+  return track(writeNote(notebook, file, text).then(() => { for (const told of noteSavers) told(notebook, file, text) }))
+}
+// Whoever keeps a list of the notes (lib/notebooks.ts) hears of each one saved.
+const noteSavers = new Set<(notebook: string, file: string, text: string) => void>()
+export const onNoteSaved = (told: (notebook: string, file: string, text: string) => void) => { noteSavers.add(told); return () => { noteSavers.delete(told) } }
+
+// The names of every notebook with written notes in it, wherever notes are kept: also those of no book, of a book taken
+// off the shelf, and those brought in from another app.
+export async function writtenNotebooks(): Promise<string[]> {
+  const names = new Set<string>()
+  if (usesComputerFiles) {
+    const { readDir, exists, BaseDirectory } = await import('@tauri-apps/plugin-fs')
+    if (!(await exists(ROOT, { baseDir: BaseDirectory.Document }))) return []
+    const found = (await readDir(ROOT, { baseDir: BaseDirectory.Document })).filter(entry => entry.isDirectory)
+    await Promise.all(found.map(async entry => { if (await exists(`${ROOT}/${entry.name}/notes.md`, { baseDir: BaseDirectory.Document })) names.add(entry.name) }))
+  } else if (folder) {
+    for await (const entry of (folder as unknown as { values(): AsyncIterable<FileSystemHandle> }).values()) {
+      if (entry.kind !== 'directory') continue
+      try { await (entry as FileSystemDirectoryHandle).getFileHandle('notes.md'); names.add(entry.name) } catch { /* no written notes in it */ }
+    }
+  } else {
+    const { keys } = await import('idb-keyval')
+    for (const key of [...await keys(), ...Object.keys(localStorage)]) {
+      const name = typeof key === 'string' && key.match(/^sidepage:(.+)\/notes\.md$/)?.[1]
+      if (name) names.add(name)
+    }
+  }
+  return [...names].filter(name => !name.startsWith('_'))
+}
+// Whether two names stand for the same notebook on disk, where some characters are not allowed.
+export const sameNotebook = (a: string, b: string) => a === b || safe(a) === safe(b)
+
+// A notebook gone for good, with everything in it. Only ever asked for from the trash, after the reader has said yes.
+export async function removeNotebook(notebook: string) {
+  if (!notebook.trim() || notebook.startsWith('_')) return
+  if (usesComputerFiles) {
+    const { remove, exists, BaseDirectory } = await import('@tauri-apps/plugin-fs')
+    const path = `${ROOT}/${safe(notebook)}`
+    if (await exists(path, { baseDir: BaseDirectory.Document })) await remove(path, { baseDir: BaseDirectory.Document, recursive: true })
+    return
+  }
+  if (folder) return void await folder.removeEntry(safe(notebook), { recursive: true }).catch(() => {})
+  const { keys, delMany } = await import('idb-keyval')
+  const start = `sidepage:${notebook}/`
+  const mine = (key: unknown): key is string => typeof key === 'string' && key.startsWith(start) && !key.slice(start.length).includes('/')
+  await delMany((await keys()).filter(mine))
+  for (const key of Object.keys(localStorage).filter(mine)) localStorage.removeItem(key)
 }
 async function writeNote(notebook: string, file: string, text: string): Promise<void> {
   if (usesComputerFiles) {
@@ -364,16 +410,6 @@ export const parseNoteLink = (href: string) =>
 export const [openBookByName, onOpenBookByName] = channel<string>('sidepage:open')
 // A file fetched from elsewhere (a free paper), to be opened like any book.
 export const [openFileNow, onOpenFileNow] = channel<File>('sidepage:open-file')
-
-// Every link between notebooks, as book file names: what the graph draws and what "Linked from" lists.
-export async function noteLinks(): Promise<{ from: string; to: string }[]> {
-  const links: { from: string; to: string }[] = []
-  for (const book of await shelf()) {
-    const notes = (await loadNote(baseName(book.name), 'notes.md')) ?? ''
-    for (const match of notes.matchAll(/#sidepage-note\?book=([^)\s]+)/g)) links.push({ from: book.name, to: decodeURIComponent(match[1]) })
-  }
-  return links
-}
 
 // The books opened on this device, kept so they can be reopened from the home screen or from a link in a note.
 export type Shelved = { name: string; opened: number; size: number }

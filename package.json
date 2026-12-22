@@ -1,7 +1,7 @@
 {
   "name": "sidepage",
   "private": true,
-  "version": "0.50.38",
+  "version": "0.50.39",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -76,6 +76,7 @@
     "mathjs": "^15.2.0",
     "mermaid": "^11.17.2",
     "mind-elixir": "^6.0.0-next.4",
+    "minisearch": "^7.2.0",
     "nerdamer": "2.0.0",
     "odf-kit": "^0.14.4",
     "page-flip": "^2.0.7",
@@ -96,6 +97,7 @@
     "rtf.js": "^3.0.9",
     "sentiment": "^5.0.2",
     "smiles-drawer": "^2.4.1",
+    "sortablejs": "^1.15.7",
     "sql.js": "^1.15.1",
     "tesseract.js": "^7.0.0",
     "text-readability": "^1.1.1",
@@ -109,6 +111,7 @@
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
+    "@types/sortablejs": "^1.15.9",
     "@types/turndown": "^5.0.6",
     "@vitejs/plugin-react": "^6.1.1",
     "oxlint": "^1.81.0",

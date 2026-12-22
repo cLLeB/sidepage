@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import {
   Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search,
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo,
 } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
@@ -44,8 +44,12 @@ const isTauriApp = '__TAURI_INTERNALS__' in window
 import { viewerFor, viewerOrAny } from './viewers/registry'
 import { FileMenu, printFile } from './viewers/FileMenu'
 import { KINDS } from './lib/kinds'
+import { journalDay, metaNow, newNote, noteList, noteListNow, onNotesChanged, openNoteNow, setMeta, titleOf } from './lib/notebooks'
 import { plainProblem } from './lib/problems'
 const WrittenNote = lazy(() => import('./notes/WrittenNote'))
+const Desk = lazy(() => import('./notes/Desk'))
+const QuickCapture = lazy(() => import('./notes/Capture'))
+const DeskPanel = ({ params }: IDockviewPanelProps<{ at?: { tab?: string; tag?: string } }>) => <ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><Desk at={params.at} /></Suspense></ErrorBoundary>
 const CanvasNote = lazy(() => import('./notes/CanvasNote'))
 const MindMapNote = lazy(() => import('./notes/MindMapNote'))
 const GraphView = lazy(() => import('./notes/GraphView'))
@@ -62,6 +66,13 @@ const NOTE_KINDS = {
   mindmap: { title: 'Mind map', component: MindMapNote },
 } as const
 type NoteKind = keyof typeof NOTE_KINDS
+// A note of its own is called by its title; one beside a book, by what it is and the book.
+const noteTabTitle = (kind: NoteKind, notebook: string) => {
+  const meta = metaNow(notebook)
+  if (!meta.free) return `${NOTE_KINDS[kind].title} · ${notebook}`
+  const title = titleOf(notebook)
+  return `${meta.icon ? `${meta.icon} ` : ''}${title.length > 34 ? `${title.slice(0, 33)}…` : title}${kind === 'written' ? '' : ` · ${NOTE_KINDS[kind].title}`}`
+}
 
 
 // Side by side on wide screens, stacked on a tablet held upright, one tab strip on a phone.
@@ -279,7 +290,14 @@ function UpdateCard() {
   )
 }
 
-const components = { doc: DocPanel, note: NotePanel, graph: GraphPanel, review: ReviewPanel, highlights: HighlightsPanel, guide: GuidePanel, compare: ComparePanel, papers: PapersPanel, ai: AskPanel, files: FilesPanel, link: LinkPanel, practice: PracticePanel, methods: MethodsPanel, explore: ExplorePanel, together: TogetherPanel, 'device-ai': DeviceAiPanel, sources: SourcesPanel, 'language-tools': LanguageToolsPanel, 'library-map': LibraryMapPanel }
+const components = { doc: DocPanel, note: NotePanel, desk: DeskPanel, graph: GraphPanel, review: ReviewPanel, highlights: HighlightsPanel, guide: GuidePanel, compare: ComparePanel, papers: PapersPanel, ai: AskPanel, files: FilesPanel, link: LinkPanel, practice: PracticePanel, methods: MethodsPanel, explore: ExplorePanel, together: TogetherPanel, 'device-ai': DeviceAiPanel, sources: SourcesPanel, 'language-tools': LanguageToolsPanel, 'library-map': LibraryMapPanel }
+
+// The two sides of Home: what there is to read, and what you wrote.
+const HomeFaces = ({ face, onFace }: { face: 'library' | 'notes'; onFace(face: 'library' | 'notes'): void }) => (
+  <h1 className="home-faces" role="tablist" aria-label="Home">
+    {(['library', 'notes'] as const).map(one => <button key={one} role="tab" aria-selected={face === one} className={face === one ? 'on' : ''} onClick={() => onFace(one)}>{one === 'library' ? 'Library' : 'Notes'}</button>)}
+  </h1>
+)
 
 export default function App() {
   const api = useRef<DockviewApi | null>(null)
@@ -614,7 +632,7 @@ export default function App() {
     dock.addPanel({
       id,
       component: 'note',
-      title: `${NOTE_KINDS[kind].title} · ${book}`,
+      title: noteTabTitle(kind, book),
       params: { kind, notebook: book },
       position: sibling
         ? { referencePanel: sibling.id, direction: 'within' }
@@ -627,6 +645,64 @@ export default function App() {
       dock.getPanel(id)?.group.api.setSize({ width: Math.max(340, Math.round(room * 0.34)) })
     }, 50)
   }, [])
+
+  // Every note in one place (notes/Desk.tsx): the other face of Home, or beside what is open.
+  const [face, setFace] = usePref<'library' | 'notes'>('home-face', 'library')
+  const [deskAt, setDeskAt] = useState<{ tab?: string; tag?: string }>({})
+  const [capturing, setCapturing] = useState(false)
+  const openDeskAt = useCallback((at: { tab?: string; tag?: string } = {}) => {
+    const dock = api.current
+    if (!dock) return
+    setFace('notes')
+    setDeskAt(at)
+    if (!dock.panels.length) return
+    const existing = dock.getPanel('desk')
+    if (existing) { existing.api.updateParameters({ at }); return existing.api.setActive() }
+    const sibling = dock.panels.find(p => p.id.startsWith('note:')), reference = dock.panels.find(p => p.id.startsWith('doc:'))
+    dock.addPanel({ id: 'desk', component: 'desk', title: uiLanguage() === 'fr' ? 'Toutes les notes' : 'All notes', params: { at }, position: sibling ? { referencePanel: sibling.id, direction: 'within' } : reference ? { referencePanel: reference.id, direction: besideBook() } : undefined })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    void noteList()
+    const note = (e: Event) => {
+      const { notebook: name, kind } = (e as CustomEvent<{ notebook: string; kind: NoteKind }>).detail
+      void shelf().then(async kept => {
+        // A note beside a book brings its book with it, if that is not open yet.
+        const book = kept.find(found => baseName(found.name) === name)
+        const file = book && !api.current?.getPanel(`doc:${book.name}`) ? await fromShelf(book.name) : null
+        if (file) await openFileNow.current(file)
+        void setMeta(name, { opened: Date.now() })
+        openNote(kind, name)
+      })
+    }
+    const desk = (e: Event) => openDeskAt((e as CustomEvent<{ tab?: string; tag?: string }>).detail)
+    const capture = () => setCapturing(true)
+    window.addEventListener('sidepage:open-note', note)
+    window.addEventListener('sidepage:notes-desk', desk)
+    window.addEventListener('sidepage:capture', capture)
+    // A title changed in the note shows on its tab.
+    const stop = onNotesChanged(() => { for (const panel of api.current?.panels ?? []) { const params = panel.params as { kind?: NoteKind; notebook?: string } | undefined; if (panel.id.startsWith('note:') && params?.notebook && params.kind) { const title = noteTabTitle(params.kind, params.notebook); if (panel.title !== title) panel.api.setTitle(title) } } })
+    // Asked for as the app was started (its icon's own menu, or a link).
+    if (location.hash === '#new-note') setCapturing(true)
+    if (location.hash === '#journal') void journalDay().then(name => openNoteNow(name))
+    return () => { stop(); window.removeEventListener('sidepage:open-note', note); window.removeEventListener('sidepage:notes-desk', desk); window.removeEventListener('sidepage:capture', capture) }
+  }, [openNote, openDeskAt])
+  // A phone's keyboard takes half the screen: the writing tools sit on it, and the tabs make room.
+  useEffect(() => {
+    const seen = window.visualViewport, root = document.documentElement
+    if (!seen || form !== 'phone') return
+    let tallest = seen.height, wide = seen.width
+    const look = () => {
+      if (Math.abs(seen.width - wide) > 40) { wide = seen.width; tallest = seen.height }
+      tallest = Math.max(tallest, seen.height)
+      root.toggleAttribute('data-typing', seen.scale < 1.05 && seen.height < tallest * 0.78)
+      root.style.setProperty('--keyboard', `${Math.max(0, Math.round(innerHeight - seen.height - seen.offsetTop))}px`)
+    }
+    seen.addEventListener('resize', look)
+    seen.addEventListener('scroll', look)
+    return () => { seen.removeEventListener('resize', look); seen.removeEventListener('scroll', look); root.removeAttribute('data-typing'); root.style.removeProperty('--keyboard') }
+  }, [form])
+  const freshNote = () => void newNote().then(name => openNoteNow(name))
+  const today = () => void journalDay().then(name => openNoteNow(name))
 
   // The group a book about to be opened goes beside (set by the side-by-side button, used once).
   const besideNext = useRef('')
@@ -723,6 +799,8 @@ export default function App() {
     }
     const file = await fromShelf(name)
     if (file) void openFile(file)
+    // Not a book: a note of its own.
+    else openNote('written', name)
   }), [openFile, openNote])
 
   const openGraph = useCallback(() => {
@@ -890,6 +968,9 @@ export default function App() {
       const key = e.key.toLowerCase()
       const act = (action: () => void) => { e.preventDefault(); action() }
       if (key === 'o' && !e.shiftKey) act(() => browseNow.current())
+      else if (key === 'n' && e.shiftKey) act(() => setCapturing(true))
+      else if (key === 'j' && e.shiftKey) act(() => void journalDay().then(name => openNoteNow(name)))
+      else if (key === '0' && !e.shiftKey) act(() => openDeskAt())
       else if (key === '1' && !e.shiftKey) act(() => openNote('written', notebook))
       else if (key === '2' && !e.shiftKey) act(() => openNote('canvas', notebook))
       else if (key === '3' && !e.shiftKey) act(() => openNote('mindmap', notebook))
@@ -1093,9 +1174,14 @@ export default function App() {
     { id: 'scan', verb: 'read', name: 'Scan pages', does: 'Photos of paper pages, or the camera, into one straightened PDF', icon: Camera, run: () => setScanning(true) },
     // Write
     { id: 'notes', verb: 'write', name: 'Written notes', does: 'Notes for this book, beside it', icon: NotebookPen, keys: 'Ctrl+1', run: () => openNote('written', notebook) },
+    { id: 'all-notes', verb: 'write', name: 'All my notes', does: 'Every note in one place, with or without a file: cards, list or board, tags and search', icon: LayoutGrid, keys: 'Ctrl+0', fresh: true, run: () => openDeskAt({ tab: 'notes' }) },
+    { id: 'quick-note', verb: 'write', name: 'Quick note', does: 'Catch a thought without leaving what is open', icon: Zap, keys: 'Ctrl+Shift+N', fresh: true, run: () => setCapturing(true) },
+    { id: 'new-note', verb: 'write', name: 'New note', does: 'A page of its own, beside no book', icon: FilePlus2, fresh: true, run: freshNote },
+    { id: 'journal', verb: 'write', name: 'Today’s journal', does: 'How the day feels, and what there is to say about it', icon: Sparkles, keys: 'Ctrl+Shift+J', fresh: true, run: today },
+    { id: 'to-do', verb: 'write', name: 'To do', does: 'Every box to tick, from every note, by when it is due', icon: ListTodo, fresh: true, run: () => openDeskAt({ tab: 'tasks' }) },
     { id: 'canvas', verb: 'write', name: 'Canvas', does: 'Draw and handwrite (Ctrl+2)', icon: PenLine, keys: 'Ctrl+2', run: () => openNote('canvas', notebook) },
     { id: 'mindmap', verb: 'write', name: 'Mind map', does: 'Branches you can grow from the book’s terms or your notes', icon: Workflow, keys: 'Ctrl+3', run: () => openNote('mindmap', notebook) },
-    { id: 'quick-notes', verb: 'write', name: 'Quick notes', does: 'A notebook that belongs to no book', icon: NotebookText, run: () => openNote('written', 'Quick notes') },
+    { id: 'quick-notes', verb: 'write', name: 'Quick notes', does: 'A notebook that belongs to no book', icon: NotebookText, run: () => openNoteNow('Quick notes') },
     { id: 'clip', verb: 'write', name: 'Clip a picture into my notes', does: 'Drag a box over a figure or a formula', icon: Shapes, kinds: PDF, run: pdfTool('clip') },
     { id: 'table', verb: 'write', name: 'A table into my notes', does: 'Drag a box over a table on the page', icon: Table2, kinds: PDF, run: pdfTool('table') },
     { id: 'text-box', verb: 'write', name: 'Read the text in a box', does: 'The words in a scanned part of the page, into your notes', icon: ScanLine, kinds: PDF, run: pdfTool('text-box') },
@@ -1179,7 +1265,7 @@ export default function App() {
     { id: 'import-notes', verb: 'keep', name: 'Bring in notes from Obsidian or Notion', does: 'A vault’s Markdown files or a Notion export (zip): each page a notebook, their links kept', icon: FileUp, fresh: true,
       run: () => void import('./lib/pdfTools').then(({ pickFiles }) => pickFiles(['md', 'markdown', 'txt', 'zip'], 'Notes')).then(async files => { if (!files.length) return; const { importNotes } = await import('./lib/notesImport'); const { added, kept } = await importNotes(files); setNotice(`Brought in ${added} page${added === 1 ? '' : 's'} as notebooks${kept ? `; ${kept} already had notes and were left as they were` : ''}. Find them with Search (Ctrl+K).`) }) },
     { id: 'kindle', verb: 'keep', name: 'Kindle or Kobo highlights', does: 'Bring in the highlights from a Kindle (My Clippings.txt) or a Kobo (KoboReader.sqlite)', icon: BookDown, run: () => void importReaderHighlights() },
-    { id: 'backup', verb: 'keep', name: 'Back up all notes', does: 'Save the notes, drawings, highlights and bookmarks of every book as one file', icon: Archive, run: () => void packBackup().then(async ({ data, notebooks }) => { await saveFileAs(`Sidepage backup ${new Date().toLocaleDateString('en-CA')}.zip`, data); setNotice(`Backed up the notes of ${notebooks} book${notebooks === 1 ? '' : 's'}.`) }) },
+    { id: 'backup', verb: 'keep', name: 'Back up all notes', does: 'Save the notes, drawings, highlights and bookmarks of every book as one file', icon: Archive, run: () => void packBackup().then(async ({ data, notebooks }) => { await saveFileAs(`Sidepage backup ${new Date().toLocaleDateString('en-CA')}.zip`, data); setNotice(`Backed up ${notebooks} ${notebooks === 1 ? 'set' : 'sets'} of notes.`) }) },
     { id: 'restore', verb: 'keep', name: 'Restore a backup', does: 'Put back notes from a backup file. Nothing already here is overwritten.', icon: ArchiveRestore, run: () => void browse() },
     { id: 'github', verb: 'keep', name: 'Back up to GitHub', does: 'Every note to a repository of your own, each backup a commit in its history', icon: GitBranch, run: () => setGitting(true) },
     { id: 'link', verb: 'keep', name: 'Link devices', does: 'Link your phone or tablet with your computer: ask the computer\'s AI from the phone, send books and notes across', icon: MonitorSmartphone, run: openLink },
@@ -1205,6 +1291,7 @@ export default function App() {
     { group: 'Settings', name: 'Bars: step aside while I read', about: 'Each file’s bar floats over it and fades when not in use', icon: Maximize2, run: () => void import('./lib/quietBars').then(({ setBarsAlways }) => setBarsAlways(false)) },
     { group: 'Settings', name: 'Bars: always show', about: 'Each file’s bar stays above it', icon: PanelTop, run: () => void import('./lib/quietBars').then(({ setBarsAlways }) => setBarsAlways(true)) },
     { group: 'Keep', name: 'Save a reading list of every book (APA)', icon: FileDown, run: () => void bibliography('APA').then(text => saveFileAs('Reading list.md', new TextEncoder().encode('# Reading list\n\n' + text.split('\n\n').map(line => `- ${line}`).join('\n') + '\n'))) },
+    ...Object.entries(noteListNow()).filter(([, meta]) => meta.free && !meta.trashed).map(([name, meta]) => ({ group: 'Your notes', name: `${meta.icon ? `${meta.icon} ` : ''}${titleOf(name)}`, icon: NotebookPen, run: () => openNoteNow(name) })),
     ...books.map(book => ({ group: 'Your books', name: baseName(book.name), icon: BookOpenText, run: () => openFromShelf(book.name) })),
   ]
 
@@ -1265,9 +1352,14 @@ export default function App() {
         <Tool icon={FolderOpen} label="Open" hint="Open a book, document, deck or picture (Ctrl+O)" onClick={() => void browse()} />
         <div className="segment" role="group" aria-label="Beside the book">
           <span className="split">
-            <Tool icon={NotebookPen} label="Notes" hint="Written notes (Ctrl+1)" onClick={() => openNote('written', notebook)} />
-            <Menu quiet icon={ChevronDown} label="Other ways of writing" hint="Canvas and mind map">
-              <Tool icon={NotebookPen} label="Written notes" hint="Ctrl+1" onClick={() => openNote('written', notebook)} />
+            <Tool icon={NotebookPen} label="Notes" hint={empty ? 'All your notes (Ctrl+0)' : 'Written notes (Ctrl+1)'} onClick={() => (empty ? openDeskAt({ tab: 'notes' }) : openNote('written', notebook))} />
+            <Menu quiet icon={ChevronDown} label="Other ways of writing" hint="All your notes, a quick note, the journal, canvas and mind map">
+              {!empty && <Tool icon={NotebookPen} label="Written notes" hint="Ctrl+1" onClick={() => openNote('written', notebook)} />}
+              <Tool icon={LayoutGrid} label="All my notes" hint="Ctrl+0" onClick={() => openDeskAt({ tab: 'notes' })} />
+              <Tool icon={Zap} label="Quick note" hint="Ctrl+Shift+N" onClick={() => setCapturing(true)} />
+              <Tool icon={FilePlus2} label="New note" onClick={freshNote} />
+              <Tool icon={Sparkles} label="Today’s journal" hint="Ctrl+Shift+J" onClick={today} />
+              <Tool icon={ListTodo} label="To do" onClick={() => openDeskAt({ tab: 'tasks' })} />
               <Tool icon={PenLine} label="Canvas" hint="Draw and handwrite (Ctrl+2)" onClick={() => openNote('canvas', notebook)} />
               <Tool icon={Workflow} label="Mind map" hint="Mind map (Ctrl+3)" onClick={() => openNote('mindmap', notebook)} />
             </Menu>
@@ -1285,7 +1377,7 @@ export default function App() {
       </header>
       {/* Finding one's way: a rail on a computer, a dock on a tablet, tabs on a phone (Shell.tsx). */}
       {!focus && form === 'tablet' && <Rail form={form} verb={verb} tucked={tucked && !empty && !verb} onVerb={openVerb} onAtlas={() => { setVerb(null); setAtlas(true) }} onSettings={() => { setVerb(null); setSettings(true) }} onHelp={() => void openOutside('https://clleb.github.io/sidepage/docs/')} onUntuck={() => setTucked(false)} />}
-      {!focus && form === 'phone' && <TabBar verb={verb} more={phoneMore} onHome={() => { setVerb(null); setPhoneMore(false); goHome() }} onVerb={openVerb} onMore={() => { setVerb(null); setPhoneMore(!phoneMore) }} />}
+      {!focus && form === 'phone' && <TabBar verb={verb} more={phoneMore} at={empty ? face : undefined} onHome={() => { setVerb(null); setPhoneMore(false); setFace('library'); goHome() }} onNotes={() => { setVerb(null); setPhoneMore(false); openDeskAt() }} onCapture={() => { setVerb(null); setPhoneMore(false); setCapturing(true) }} onVerb={openVerb} onMore={() => { setVerb(null); setPhoneMore(!phoneMore) }} />}
       {phoneMore && <MoreSheet onVerb={next => { setPhoneMore(false); setVerb(next) }} onAtlas={() => { setPhoneMore(false); setAtlas(true) }} onSettings={() => { setPhoneMore(false); setSettings(true) }} onHelp={() => { setPhoneMore(false); void openOutside('https://clleb.github.io/sidepage/docs/') }} onClose={() => setPhoneMore(false)} />}
       {verb && <Drawer key={verb} verb={verb} features={features} ext={empty ? '' : ext} empty={empty} form={form} onClose={() => setVerb(null)} onAtlas={() => setAtlas(true)} />}
       {atlas && <Atlas features={features} empty={empty} onClose={() => setAtlas(false)} />}
@@ -1316,6 +1408,7 @@ export default function App() {
       )}
       <FolderStepper />
       <UpdateCard />
+      {capturing && <Suspense fallback={null}><QuickCapture onClose={() => setCapturing(false)} /></Suspense>}
       {palette && <Palette commands={commands()} onClose={() => setPalette(false)} />}
       {scanning && <Suspense fallback={null}><ScanPages onClose={() => setScanning(false)} /></Suspense>}
       {gitting && <Suspense fallback={null}><GitBackup onClose={() => setGitting(false)} /></Suspense>}
@@ -1401,12 +1494,14 @@ export default function App() {
       {linkCode && <Suspense fallback={null}><CarryOn /></Suspense>}
       <main className="workspace" onPointerDown={() => { if (form === 'tablet' && !empty) setTucked(true) }}>
         <DockviewReact components={components} onReady={onReady} theme={reading ? PANELS_READING : PANELS} defaultRenderer="always" rightHeaderActionsComponent={SideActions} />
-        {empty && (
+        {empty && face === 'notes' && <div className="home calm"><ErrorBoundary FallbackComponent={Broken}><Suspense fallback={<Loading />}><Desk at={deskAt} switcher={form === 'phone' ? undefined : <HomeFaces face={face} onFace={setFace} />} /></Suspense></ErrorBoundary></div>}
+        {empty && face !== 'notes' && (
           <Home
+            switcher={form === 'phone' ? undefined : <HomeFaces face={face} onFace={setFace} />}
             books={books} covers={covers} favourites={favourites} goal={goal}
             onOpen={openFromShelf} onBrowse={() => void browse()} onFavourite={toggleFavourite}
             onRemove={name => void unshelve(name).then(shelf).then(setBooks)}
-            onQuickNotes={() => openNote('written', 'Quick notes')}
+            onQuickNotes={freshNote}
             onWebPage={() => setAsking({ address: '', busy: false, problem: '' })}
             onFolder={id => openFiles(id)}
             starts={[...features.filter(isFresh), ...['catalogs', 'review', 'ask-ai', 'web-page', 'scan', 'quick-notes'].map(id => features.find(feature => feature.id === id)!)].filter((feature, i, all) => all.indexOf(feature) === i).slice(0, 6)}

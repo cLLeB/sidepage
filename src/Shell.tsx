@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, CircleHelp, Home as HomeIcon, Map as MapIcon, Search, Settings2, Sparkle, X, LayoutGrid } from 'lucide-react'
+import { NotebookPen, Plus, ChevronDown, ChevronUp, CircleHelp, Home as HomeIcon, Map as MapIcon, Search, Settings2, Sparkle, X, LayoutGrid } from 'lucide-react'
 import { VERBS, VERB_ORDER, fits, isFresh, kindName, markTried, tell, toldAbout, type Feature, type Verb } from './lib/features'
 
 // How Sidepage finds its way round each kind of device. Every feature lives in one list (lib/features.ts) and is
@@ -145,12 +145,14 @@ export function TopTools({ verb, onVerb, onAtlas, onSettings, onHelp }: { verb: 
   )
 }
 
-// A phone's tabs: home, the three verbs used most, and More for the rest.
-const PHONE_TABS: Verb[] = ['write', 'study', 'find']
-export function TabBar({ verb, more, onHome, onVerb, onMore }: { verb: Verb | null; more: boolean; onHome(): void; onVerb(verb: Verb): void; onMore(): void }) {
+// A phone's tabs: what you read, what you write, a thought to catch in the middle under the thumb, study, and the rest.
+const PHONE_TABS: Verb[] = ['study']
+export function TabBar({ verb, more, at, onHome, onNotes, onCapture, onVerb, onMore }: { verb: Verb | null; more: boolean; at?: 'library' | 'notes'; onHome(): void; onNotes(): void; onCapture(): void; onVerb(verb: Verb): void; onMore(): void }) {
   return (
     <nav className="tabbar" aria-label="Tools">
-      <button className="tab" onClick={onHome}><HomeIcon size={21} strokeWidth={1.9} aria-hidden /><span>Library</span></button>
+      <button className={at === 'library' && !verb && !more ? 'tab on' : 'tab'} onClick={onHome}><HomeIcon size={21} strokeWidth={1.9} aria-hidden /><span>Library</span></button>
+      <button className={at === 'notes' && !verb && !more ? 'tab on' : 'tab'} onClick={onNotes}><NotebookPen size={21} strokeWidth={1.9} aria-hidden /><span>Notes</span></button>
+      <button className="tab tab-new" title="Quick note" aria-label="Quick note" onClick={onCapture}><i><Plus size={22} strokeWidth={2.2} aria-hidden /></i></button>
       {PHONE_TABS.map(key => {
         const { name, icon: Icon } = VERBS[key]
         return <button key={key} className={verb === key ? 'tab on' : 'tab'} aria-pressed={verb === key} onClick={() => onVerb(key)}><Icon size={21} strokeWidth={1.9} aria-hidden /><span>{name}</span></button>

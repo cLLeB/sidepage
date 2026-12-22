@@ -63,7 +63,9 @@ function Cover({ name, cover, large }: { name: string; cover?: string; large?: b
     )
 }
 
-export default function Home({ books, covers, favourites, goal, onOpen, onBrowse, onRemove, onFavourite, onQuickNotes, onWebPage, onFolder, starts, total, onAtlas }: {
+export default function Home({ switcher, books, covers, favourites, goal, onOpen, onBrowse, onRemove, onFavourite, onQuickNotes, onWebPage, onFolder, starts, total, onAtlas }: {
+  // Library and Notes, side by side in the title's place (App.tsx).
+  switcher?: React.ReactNode
   books: Shelved[]
   covers: Record<string, string>
   favourites: string[]
@@ -149,13 +151,13 @@ export default function Home({ books, covers, favourites, goal, onOpen, onBrowse
         {/* Calm: the library first. The tools are in the top bar; Home is what you read. */}
         <header className="home-top">
           <div>
-            <h1>Library</h1>
+            {switcher ?? <h1>Library</h1>}
             {books.length > 0 && <p className="home-day">{books.length} {books.length === 1 ? 'file' : 'files'}{stats.today ? ` · ${asTime(stats.today)} read today` : ''}</p>}
           </div>
           <div className="home-actions">
             <Menu icon={Ellipsis} label="More ways to start" quiet>
               <Tool icon={Globe} label="Read a web page" hint="Read an article from the web beside your notes" onClick={onWebPage} />
-              <Tool icon={NotebookText} label="Quick notes" hint="Notes that belong to no book" onClick={onQuickNotes} />
+              <Tool icon={NotebookText} label="New note" hint="A page of its own, beside no book" onClick={onQuickNotes} />
             </Menu>
             <button className="soft" onClick={() => onFolder()} title="Open a folder of files and move through them"><Folders size={18} aria-hidden /> Folder</button>
             <button className="primary" onClick={onBrowse}><FolderOpen size={18} aria-hidden /> Open a book</button>

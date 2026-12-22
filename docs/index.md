@@ -26,7 +26,7 @@ features:
     linkText: Reading guides
   - icon: ✍️
     title: Notes
-    details: Write beside the book, quote and clip from it, draw on a canvas, build a mind map, record a lecture and turn it into text.
+    details: Catch a thought, keep a journal and a to-do list, write beside the book, quote and clip from it, draw on a canvas, build a mind map, record a lecture and turn it into text.
     link: /notes/written-notes
     linkText: Note guides
   - icon: 🎓

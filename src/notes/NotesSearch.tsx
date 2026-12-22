@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { Search } from 'lucide-react'
 import { Menu } from '../ui'
-import { baseName, findInNotes, goToPlace, loadNote, openBookByName, shelf } from '../lib/platform'
+import { baseName, findInNotes, goToPlace, loadNote, openBookByName } from '../lib/platform'
+import { sources, titleOf } from '../lib/notebooks'
 import { placeName, searchBooks, type BookHit } from '../lib/library'
 
 type NoteHit = { book: string; line: string }
@@ -12,8 +13,8 @@ const plain = (line: string) => line.replace(/<\/?(?:span|u|sup|sub|div)\b[^>]*>
 async function searchNotes(query: string): Promise<NoteHit[]> {
   const wanted = query.toLowerCase()
   const hits: NoteHit[] = []
-  for (const book of await shelf()) {
-    const notes = (await loadNote(baseName(book.name), 'notes.md')) ?? ''
+  for (const book of await sources()) {
+    const notes = (await loadNote(book.notebook, 'notes.md')) ?? ''
     for (const line of notes.split('\n').map(plain)) {
       if (line.toLowerCase().includes(wanted)) hits.push({ book: book.name, line })
       if (hits.length >= 40) return hits
@@ -61,7 +62,7 @@ export default function NotesSearch() {
           {notes.length > 0 && <p className="menu-head">In your notes</p>}
           {notes.map((hit, i) => (
             <button key={`n${i}`} className="menu-item" onClick={() => openNote(hit)}>
-              <span className="hit-book">{baseName(hit.book)}</span>
+              <span className="hit-book">{titleOf(baseName(hit.book))}</span>
               {hit.line.length > 140 ? `${hit.line.slice(0, 140)}…` : hit.line}
             </button>
           ))}

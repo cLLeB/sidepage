@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import ForceGraph from 'force-graph'
-import { baseName, noteLinks, openBookByName, shelf } from '../lib/platform'
+import { openBookByName } from '../lib/platform'
+import { nameOnScreen, noteLinks, sources } from '../lib/notebooks'
 import { useTheme } from '../lib/theme'
 
 type Node = { id: string; label: string; links: number; x?: number; y?: number }
@@ -17,13 +18,13 @@ export default function GraphView() {
     const css = getComputedStyle(document.documentElement)
     const colour = (name: string) => css.getPropertyValue(name).trim()
     ;(async () => {
-      const [books, links] = await Promise.all([shelf(), noteLinks()])
+      const [books, links] = await Promise.all([sources(), noteLinks()])
       if (cancelled) return
       const names = new Set(books.map(book => book.name))
       const joined = links.filter(link => names.has(link.from) && names.has(link.to))
       const nodes: Node[] = books.map(book => ({
         id: book.name,
-        label: baseName(book.name),
+        label: nameOnScreen(book),
         links: joined.filter(link => link.from === book.name || link.to === book.name).length,
       }))
       graph = new ForceGraph(el)

@@ -14,13 +14,17 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Your folders | The Files panel | Top bar, **Files** |
 | Next file in the folder | | <kbd>Alt</kbd> <kbd>↓</kbd> |
 | Previous file in the folder | | <kbd>Alt</kbd> <kbd>↑</kbd> |
-| Quick notes | Notes that belong to no book | Home, ⋯ |
+| New note | A page of its own, beside no book | Home, ⋯, or **Notes**, New note |
 
 ## Write
 
 | Command | Also in |
 | --- | --- |
 | Notes for this book | Top bar, **Notes**, <kbd>Ctrl</kbd> <kbd>1</kbd> |
+| All your notes | Home, **Notes**, <kbd>Ctrl</kbd> <kbd>0</kbd> |
+| Quick note | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>N</kbd>, or **+** on a phone |
+| Today's journal | **Notes**, Journal, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>J</kbd> |
+| To do, from every note | **Notes**, To do |
 | Canvas: draw and handwrite | ⌄ beside Notes, <kbd>Ctrl</kbd> <kbd>2</kbd> |
 | Mind map | ⌄ beside Notes, <kbd>Ctrl</kbd> <kbd>3</kbd> |
 

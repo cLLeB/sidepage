@@ -735,3 +735,8 @@ label.page-jump:focus-within { box-shadow: inset 0 0 0 1px var(--focus), 0 0 0 3
 @container gantt (max-width: 1250px) { .with-chart .gantt-table :is(.gantt-head, .gantt-row) { grid-template-columns: minmax(200px, 260px) 84px 92px 92px; } .with-chart .gantt-table :is(.gantt-head, .gantt-row) > :nth-child(n+5) { display: none; } }
 @container gantt (max-width: 820px) { .with-chart .gantt-table :is(.gantt-head, .gantt-row) { grid-template-columns: 210px; } .with-chart .gantt-table :is(.gantt-head, .gantt-row) > :nth-child(n+2) { display: none; } }
 @container gantt (max-width: 460px) { .with-chart .gantt-table :is(.gantt-head, .gantt-row) { grid-template-columns: 150px; } }
+
+/* The two sides of Home, and the phone's + for a quick note: there before the notes' own styles are fetched. */
+.home-faces { display: flex; gap: 18px; } .home-faces button { min-height: 0; padding: 0; background: none; box-shadow: none; font: inherit; letter-spacing: inherit; color: var(--text-3); opacity: 0.75; transition: color var(--t-fast), opacity var(--t-fast); } .home-faces button:hover { opacity: 1; } .home-faces .on { color: var(--text); opacity: 1; }
+.home-faces button:is(.on, :hover) { background: none; }
+.tab-new i { width: 44px; height: 36px; display: grid; place-items: center; border-radius: 14px; background: var(--accent); color: var(--on-accent); }
