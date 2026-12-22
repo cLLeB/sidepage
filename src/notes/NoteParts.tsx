@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, CloudOff, Eraser, Pin, Search, SmilePlus, Star, Target, Trash2, Undo2, X } from 'lucide-react'
+import { Check, ChevronDown, CloudOff, Eraser, Pin, Search, SmilePlus, Star, Target, Trash2, Undo2, Waypoints, X } from 'lucide-react'
+import { Connections, useConnectionCount } from './Connections'
 import { sheetNow } from '../ui'
 import { uiLanguage, uiLocale } from '../lib/language'
 import { dayTitle, readFacts, setMeta, useNotesVersion, metaNow, type Meta } from '../lib/notebooks'
@@ -168,13 +169,24 @@ export function NoteHead({ notebook, onEnter }: { notebook: string; onEnter(): v
 }
 
 // ── The foot: how much is written, what is ticked, whether it is kept ──
-export function NoteFoot({ notebook, words, boxes, saved, links, textNow, onOpenLink }: {
+export function NoteFoot({ notebook, words, boxes, saved, textNow }: {
   notebook: string; words: number; boxes: { done: number; all: number }; saved: 'saved' | 'saving' | 'failed'
-  links: { name: string; label: string }[]; textNow(): string; onOpenLink(name: string): void
+  textNow(): string
 }) {
   useNotesVersion()
   const goal = metaNow(notebook).goal ?? 0
+  const ties = useConnectionCount(notebook)
   const [open, setOpen] = useState<'' | 'facts' | 'links'>('')
+  const foot = useRef<HTMLElement>(null)
+  // What opens from the foot closes like any menu: Esc, or a click anywhere else.
+  useEffect(() => {
+    if (!open) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen('') }
+    const away = (e: PointerEvent) => { if (!foot.current?.contains(e.target as Node)) setOpen('') }
+    addEventListener('keydown', esc)
+    addEventListener('pointerdown', away)
+    return () => { removeEventListener('keydown', esc); removeEventListener('pointerdown', away) }
+  }, [open])
   const facts = useMemo(() => (open === 'facts' ? textStats(textNow()) : null), [open, words]) // eslint-disable-line react-hooks/exhaustive-deps
   const done = goal ? Math.min(1, words / goal) : 0
   // Reaching the goal is marked once, quietly.
@@ -182,18 +194,18 @@ export function NoteFoot({ notebook, words, boxes, saved, links, textNow, onOpen
   const [cheer, setCheer] = useState(false)
   useEffect(() => { if (goal && done >= 1 && !reached.current) { setCheer(true); setTimeout(() => setCheer(false), 2600) } reached.current = done >= 1 }, [done, goal])
   return (
-    <footer className="note-foot">
+    <footer ref={foot} className="note-foot">
       <button className="foot-item" aria-expanded={open === 'facts'} title="About this text" onClick={() => setOpen(open === 'facts' ? '' : 'facts')}>
         {goal > 0 && <span className={done >= 1 ? 'goal-ring full' : 'goal-ring'} style={{ '--done': `${done * 360}deg` } as React.CSSProperties} aria-hidden />}
         <span>{goal ? `${words.toLocaleString(uiLocale())} of ${goal.toLocaleString(uiLocale())} words` : many(words, 'word')}</span>
       </button>
       {boxes.all > 0 && <span className={boxes.done === boxes.all ? 'foot-item done' : 'foot-item'} title="Checklist boxes ticked"><Check size={13} aria-hidden /> <span>{`${boxes.done} of ${boxes.all}`}</span></span>}
-      {links.length > 0 && <button className="foot-item" aria-expanded={open === 'links'} onClick={() => setOpen(open === 'links' ? '' : 'links')}><span>{`Linked from ${links.length}`}</span></button>}
+      <button className="foot-item" aria-expanded={open === 'links'} title="Notes that link here, say its name, or are about the same things" onClick={() => setOpen(open === 'links' ? '' : 'links')}><Waypoints size={13} aria-hidden /> <span className="foot-word">Connections</span>{ties > 0 && <b>{ties}</b>}</button>
       <span className="spacer" />
       {cheer && <span className="foot-cheer">Goal reached</span>}
       <span className={saved === 'failed' ? 'save-state failed' : `save-state ${saved}`} title="Notes save themselves as you write">{saved === 'failed' ? <><CloudOff size={13} aria-hidden /> <span>Not saved: storage refused</span></> : <><i aria-hidden /><span>{saved === 'saving' ? 'Saving…' : 'Saved'}</span></>}</span>
       {open !== '' && <div className="foot-shade" onClick={() => setOpen('')} />}
-      {open === 'links' && <div className="foot-panel">{links.map(link => <button key={link.name} className="menu-item note-name" onClick={() => { setOpen(''); onOpenLink(link.name) }}>{link.label}</button>)}</div>}
+      {open === 'links' && <Connections notebook={notebook} onDone={() => setOpen('')} />}
       {facts && (
         <div className="foot-panel facts" role="dialog" aria-label="About this text">
           <dl>

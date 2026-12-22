@@ -22,6 +22,14 @@ Type `/` in a note, then a word: `/table`, `/sketch`, `/tip`, `/recipe`. Pick wi
 | `@` | A day: `@tomorrow`, `@friday` |
 | `:` | An emoji by its name: `:rocket` |
 
+## Keep a file inside a note
+
+Type `/file`, or click **+** then **File**, and choose any file. It stays with the note, in backups too, and a click opens it in Sidepage.
+
+## Give a part its own note
+
+Choose some words, or put the cursor under a heading, then **⋯**, **Own note**. The part moves to a new note and a link stays in its place.
+
 ## Headings, lists and checklists
 
 1. Put the cursor in the line.

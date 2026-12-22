@@ -36,6 +36,7 @@ Any note can become a layout: in the note, **⋯**, then **Keep as a layout**.
 
 - **Search** looks through titles, tags and words. A small spelling mistake does not matter.
 - The chips under it show one group, one tag, the notes beside a file, or the notes with something left to do.
+- Search more closely with `"exact words"`, `-without` and `#tag` together: `#garden -winter`. Click the bookmark in the box to keep a search as a chip.
 - Write `#garden` or `#essay/memory` anywhere in a note to give it a tag.
 - Show the notes as **Cards**, a **List** or a **Board**.
 - **Meet again** brings back a note you have not seen for two weeks or more, a different one each day.
@@ -49,6 +50,31 @@ Drag a card from one column to the next with the mouse, or hold it with a finger
 Point at a card and click **⋯** (on a phone it is always there): pin, colour, group, tag, copy, link, canvas, mind map, save as Markdown, put away or throw away.
 
 To do the same with several, click the round tick on each card, or hold a card with a finger. **Merge** puts them into one.
+
+## Bring in notes from another app
+
+**⋯** beside the tabs, then **Bring in notes**. Choose where they come from:
+
+| App | What to choose |
+| --- | --- |
+| **Obsidian** | The folder of your vault, or a zip of it |
+| **Notion** | The zip from **Settings**, **Export all workspace content**, as Markdown & CSV |
+| **Google Keep** | The zip from takeout.google.com, with only Keep ticked |
+| **Evernote** | A notebook exported as ENEX |
+| **Files** | Markdown, plain text or web pages, or a zip of them |
+
+Titles, tags, links between notes, checklists, pictures and dates come along. Nothing you already have is changed, and bringing the same notes in twice does not double them.
+
+## Write beside other apps
+
+On the Windows, Mac or Linux app, **⋯** beside the tabs, then:
+
+- **Beside other apps** makes Sidepage a slim strip at the edge of the screen, above the other windows. **Own size** in the top bar puts it back.
+- **Catch notes from any app** turns on <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>J</kbd>: a quick note opens from whichever app is in front. It is off until you turn it on.
+
+## Stitch files and notes into one
+
+A PDF, a spreadsheet, a photo and three of your notes can travel as one `.sidepage` file. See [Stitch several into one file](/data/backup#stitch-several-into-one-file).
 
 ## Bring back a note you threw away
 

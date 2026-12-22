@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReadyEvent, type IDockviewHeaderActionsProps, type IDockviewPanelProps } from 'dockview-react'
 import { ErrorBoundary } from 'react-error-boundary'
 import {
-  Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
+  Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
   Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo,
 } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
@@ -17,6 +17,7 @@ import { OCR_LANGUAGES } from './lib/ocr'
 import { LANGUAGES, setLanguage, uiLanguage, type Language } from './lib/language'
 import { bibliography, CiteDialog, openCite } from './viewers/Cite'
 import { Tool, Menu } from './ui'
+import { canBeside, goBeside, onJot, stepBack } from './lib/beside'
 import { Atlas, Drawer, FirstTip, MoreSheet, Rail, TabBar, TopTools, useForm } from './Shell'
 import { VERBS, isFresh, type Feature, type Verb } from './lib/features'
 import { askInsert } from './lib/noteInsert'
@@ -136,6 +137,8 @@ const DeviceAiView = lazy(() => import('./notes/DeviceAiView'))
 const SourcesView = lazy(() => import('./notes/SourcesView'))
 const LanguageToolsView = lazy(() => import('./notes/LanguageToolsView'))
 const ScanPages = lazy(() => import('./notes/ScanPages'))
+const BringIn = lazy(() => import('./notes/BringIn'))
+const Stitch = lazy(() => import('./notes/Stitch'))
 const GitBackup = lazy(() => import('./notes/GitBackup'))
 const VoiceCommands = lazy(() => import('./notes/VoiceCommands'))
 const LibraryMapView = lazy(() => import('./notes/LibraryMapView'))
@@ -331,6 +334,11 @@ export default function App() {
   const [scanning, setScanning] = useState(false)
   // All notes backed up to a git repository of the reader's own (see notes/GitBackup.tsx).
   const [gitting, setGitting] = useState(false)
+  const [bringing, setBringing] = useState(false)
+  const [stitching, setStitching] = useState<string[] | null>(null)
+  // A slim strip beside other apps (a computer only), and a note caught from one of them.
+  const [strip, setStrip] = useState(false)
+  const caughtAway = useRef(false)
   // Hands-free page turning by voice, recognised on this device (see notes/VoiceCommands.tsx).
   const [listening, setListening] = useState(false)
   const stopListening = useCallback(() => setListening(false), [])
@@ -676,15 +684,22 @@ export default function App() {
     }
     const desk = (e: Event) => openDeskAt((e as CustomEvent<{ tab?: string; tag?: string }>).detail)
     const capture = () => setCapturing(true)
+    const bring = () => setBringing(true)
+    const stitch = (e: Event) => setStitching((e as CustomEvent<string[]>).detail ?? [])
+    const beside = (e: Event) => setStrip((e as CustomEvent<boolean>).detail)
+    const stopJot = onJot(away => { caughtAway.current = away; setCapturing(true) })
     window.addEventListener('sidepage:open-note', note)
     window.addEventListener('sidepage:notes-desk', desk)
     window.addEventListener('sidepage:capture', capture)
+    window.addEventListener('sidepage:import-notes', bring)
+    window.addEventListener('sidepage:stitch', stitch)
+    window.addEventListener('sidepage:beside', beside)
     // A title changed in the note shows on its tab.
     const stop = onNotesChanged(() => { for (const panel of api.current?.panels ?? []) { const params = panel.params as { kind?: NoteKind; notebook?: string } | undefined; if (panel.id.startsWith('note:') && params?.notebook && params.kind) { const title = noteTabTitle(params.kind, params.notebook); if (panel.title !== title) panel.api.setTitle(title) } } })
     // Asked for as the app was started (its icon's own menu, or a link).
     if (location.hash === '#new-note') setCapturing(true)
     if (location.hash === '#journal') void journalDay().then(name => openNoteNow(name))
-    return () => { stop(); window.removeEventListener('sidepage:open-note', note); window.removeEventListener('sidepage:notes-desk', desk); window.removeEventListener('sidepage:capture', capture) }
+    return () => { stop(); stopJot(); window.removeEventListener('sidepage:import-notes', bring); window.removeEventListener('sidepage:stitch', stitch); window.removeEventListener('sidepage:beside', beside); window.removeEventListener('sidepage:open-note', note); window.removeEventListener('sidepage:notes-desk', desk); window.removeEventListener('sidepage:capture', capture) }
   }, [openNote, openDeskAt])
   // A phone's keyboard takes half the screen: the writing tools sit on it, and the tabs make room.
   useEffect(() => {
@@ -710,7 +725,7 @@ export default function App() {
   const readNow = useRef<() => void>(() => {})
   // Note columns put out of sight while reading side by side.
   const hiddenForReading = useRef<string[]>([])
-  const openBook = useCallback((file: File) => {
+  const openBook = useCallback((file: File, withNotes = true) => {
     const dock = api.current
     if (!dock) return
     const book = baseName(file.name)
@@ -737,7 +752,7 @@ export default function App() {
         : dock.getPanel('files') && window.innerWidth >= 700 ? { referencePanel: 'files', direction: 'right' } : undefined,
     })
     // The book's notes open beside it, unless the reader chose to open them only when asked (Settings, Look).
-    if (getPref('notes-with-book', true)) openNote('written', book)
+    if (withNotes && getPref('notes-with-book', true)) openNote('written', book)
     dock.getPanel(id)?.api.setActive()
     // The folder's files stay a narrow column beside the book.
     const files = dock.getPanel('files')
@@ -771,7 +786,18 @@ export default function App() {
       const { restored, kept } = await restoreBackup(file)
       return setNotice(`Backup restored: ${restored} file${restored === 1 ? '' : 's'} put back${kept ? `, ${kept} already here and left as they were` : ''}. A book's notes show up when you open that book.`)
     }
-    const book = extensionOf(file.name) === BUNDLE_EXTENSION ? await unpackBundle(file) : file
+    const made = extensionOf(file.name) === BUNDLE_EXTENSION
+      ? await unpackBundle(file).catch(error => { console.warn('A .sidepage file could not be opened', error); return null })
+      : { book: file, cover: undefined }
+    if (!made) return setNotice('This .sidepage file is damaged or did not finish downloading. Get it again and try once more.')
+    const book = made.book
+    // Several stitched together open on their page of contents, the first file beside it.
+    if (made.cover) {
+      if (book) { openBook(book, false); await shelve(book) }
+      setBooks(await shelf())
+      return openNoteNow(made.cover)
+    }
+    if (!book) return setNotice('There is no file inside this one.')
     openBook(book)
     await shelve(book)
     setBooks(await shelf())
@@ -1179,6 +1205,7 @@ export default function App() {
     { id: 'new-note', verb: 'write', name: 'New note', does: 'A page of its own, beside no book', icon: FilePlus2, fresh: true, run: freshNote },
     { id: 'journal', verb: 'write', name: 'Today’s journal', does: 'How the day feels, and what there is to say about it', icon: Sparkles, keys: 'Ctrl+Shift+J', fresh: true, run: today },
     { id: 'to-do', verb: 'write', name: 'To do', does: 'Every box to tick, from every note, by when it is due', icon: ListTodo, fresh: true, run: () => openDeskAt({ tab: 'tasks' }) },
+    ...(canBeside ? [{ id: 'beside', verb: 'write' as const, name: strip ? 'Back to its own size' : 'Beside other apps', does: 'A slim strip at the edge of the screen, above the other windows, to write while you work elsewhere', icon: PanelRight, fresh: true, run: () => void goBeside(!strip) }] : []),
     { id: 'canvas', verb: 'write', name: 'Canvas', does: 'Draw and handwrite (Ctrl+2)', icon: PenLine, keys: 'Ctrl+2', run: () => openNote('canvas', notebook) },
     { id: 'mindmap', verb: 'write', name: 'Mind map', does: 'Branches you can grow from the book’s terms or your notes', icon: Workflow, keys: 'Ctrl+3', run: () => openNote('mindmap', notebook) },
     { id: 'quick-notes', verb: 'write', name: 'Quick notes', does: 'A notebook that belongs to no book', icon: NotebookText, run: () => openNoteNow('Quick notes') },
@@ -1234,6 +1261,8 @@ export default function App() {
     // Keep
     { id: 'print', verb: 'keep', name: 'Print', does: 'The file in front, printed as its own app prints it (Ctrl+P)', icon: FileText, keys: 'Ctrl+P', needsBook: true, fresh: true, run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true })) },
     { id: 'share', verb: 'keep', name: 'Share', does: 'Send this book to WhatsApp, an email or another app', icon: Send, needsBook: true, run: () => void shareBook() },
+    { id: 'stitch', verb: 'keep', name: 'Stitch files and notes into one', does: 'Several files and notes of any kind in one .sidepage file, in your order, with a page of contents', icon: Combine, fresh: true,
+      run: () => setStitching([...new Set((api.current?.panels ?? []).flatMap(panel => { const params = panel.params as { file?: File; notebook?: string } | undefined; return panel.id.startsWith('doc:') && params?.file ? [params.file.name] : panel.id.startsWith('note:') && params?.notebook && metaNow(params.notebook).free ? [params.notebook] : [] }))]) },
     { id: 'one-file', verb: 'keep', name: 'Save as one file', does: 'Save the book and all its notes together as one .sidepage file', icon: Package, needsBook: true, run: () => void saveWhole() },
     { id: 'export', verb: 'keep', name: 'Export notes', does: 'Save this book\'s notes, highlights and bookmarks as one Markdown file', icon: FileDown, needsBook: true, run: () => void exportNotes() },
     { id: 'cite', verb: 'keep', name: 'Cite this book', does: 'APA, MLA, Chicago, BibTeX or any of thousands of styles', icon: Quote, kinds: BOOK, needsBook: true, run: () => { const here = placeNow(); if (here) openCite({ book: here.book, place: here.place }) } },
@@ -1262,8 +1291,7 @@ export default function App() {
     { id: 'with-marks', verb: 'keep', name: 'Save a copy with my marks', does: 'The PDF with your highlights and drawings in it', icon: FileDown, kinds: PDF, run: pdfTool('with-marks') },
     { id: 'bibliography', verb: 'keep', name: 'Bibliography of every book', does: 'Your whole library as a .bib file', icon: FileDown, run: () => void bibliography('BibTeX').then(text => saveFileAs('Sidepage library.bib', new TextEncoder().encode(text + '\n'))) },
     { id: 'calendar', verb: 'keep', name: 'Into your calendar', does: 'Reading plans and the coming reviews as a calendar file (.ics)', icon: CalendarPlus, run: () => void toCalendar() },
-    { id: 'import-notes', verb: 'keep', name: 'Bring in notes from Obsidian or Notion', does: 'A vault’s Markdown files or a Notion export (zip): each page a notebook, their links kept', icon: FileUp, fresh: true,
-      run: () => void import('./lib/pdfTools').then(({ pickFiles }) => pickFiles(['md', 'markdown', 'txt', 'zip'], 'Notes')).then(async files => { if (!files.length) return; const { importNotes } = await import('./lib/notesImport'); const { added, kept } = await importNotes(files); setNotice(`Brought in ${added} page${added === 1 ? '' : 's'} as notebooks${kept ? `; ${kept} already had notes and were left as they were` : ''}. Find them with Search (Ctrl+K).`) }) },
+    { id: 'import-notes', verb: 'keep', name: 'Bring in notes from another app', does: 'Obsidian, Notion, Google Keep, Evernote or plain files: titles, tags, lists, pictures and dates come along', icon: FileUp, fresh: true, run: () => setBringing(true) },
     { id: 'kindle', verb: 'keep', name: 'Kindle or Kobo highlights', does: 'Bring in the highlights from a Kindle (My Clippings.txt) or a Kobo (KoboReader.sqlite)', icon: BookDown, run: () => void importReaderHighlights() },
     { id: 'backup', verb: 'keep', name: 'Back up all notes', does: 'Save the notes, drawings, highlights and bookmarks of every book as one file', icon: Archive, run: () => void packBackup().then(async ({ data, notebooks }) => { await saveFileAs(`Sidepage backup ${new Date().toLocaleDateString('en-CA')}.zip`, data); setNotice(`Backed up ${notebooks} ${notebooks === 1 ? 'set' : 'sets'} of notes.`) }) },
     { id: 'restore', verb: 'keep', name: 'Restore a backup', does: 'Put back notes from a backup file. Nothing already here is overwritten.', icon: ArchiveRestore, run: () => void browse() },
@@ -1373,6 +1401,7 @@ export default function App() {
         {form === 'desktop' && !focus && <TopTools verb={verb} onVerb={openVerb} onAtlas={() => { setVerb(null); setAtlas(true) }} onSettings={() => { setVerb(null); setSettings(true) }} onHelp={() => void openOutside('https://clleb.github.io/sidepage/docs/')} />}
         <NotesSearch />
         <StudyTimer onNotice={setNotice} />
+        {strip && <Tool quiet icon={PanelRight} label="Own size" hint="Back to a window of its own size" on onClick={() => void goBeside(false)} />}
         <Tool quiet icon={Maximize2} label="Focus" hint="Hide everything but the page and your notes (Ctrl+.)" disabled={empty} onClick={() => setFocus(true)} />
       </header>
       {/* Finding one's way: a rail on a computer, a dock on a tablet, tabs on a phone (Shell.tsx). */}
@@ -1408,9 +1437,11 @@ export default function App() {
       )}
       <FolderStepper />
       <UpdateCard />
-      {capturing && <Suspense fallback={null}><QuickCapture onClose={() => setCapturing(false)} /></Suspense>}
+      {capturing && <Suspense fallback={null}><QuickCapture onClose={() => { setCapturing(false); if (caughtAway.current) { caughtAway.current = false; stepBack() } }} /></Suspense>}
       {palette && <Palette commands={commands()} onClose={() => setPalette(false)} />}
       {scanning && <Suspense fallback={null}><ScanPages onClose={() => setScanning(false)} /></Suspense>}
+      {stitching && <Suspense fallback={null}><Stitch start={stitching} onClose={() => setStitching(null)} /></Suspense>}
+      {bringing && <Suspense fallback={null}><BringIn onClose={() => setBringing(false)} /></Suspense>}
       {gitting && <Suspense fallback={null}><GitBackup onClose={() => setGitting(false)} /></Suspense>}
       {listening && <Suspense fallback={null}><VoiceCommands onClose={stopListening} /></Suspense>}
       {settings && (

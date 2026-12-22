@@ -37,6 +37,19 @@ To give someone a book with your notes, or to carry one book to another device:
 
 Opening it in Sidepage, on any device, opens the book with all its notes, highlights and drawings.
 
+## Stitch several into one file
+
+Files and notes of any kind can go together in one `.sidepage` file: a project, a course, a trip.
+
+1. Open **Keep**, then **Stitch files and notes into one**. What you have open is already chosen.
+2. Add other files from your library and notes of their own. Put them in order with the arrows.
+3. Give the whole a name and, if you like, a few words for whoever opens it.
+4. Click **Save the file**.
+
+Opened in Sidepage, it shows a page of contents that links to each piece. Every file comes with its own notes, highlights and drawings. Notes already on that device are never overwritten: a different note of the same name comes in beside it.
+
+A Sidepage from before version 0.50.40 opens only the first file of a stitched one.
+
 ## Before uninstalling on Android
 
 Uninstalling removes the notes kept inside the app. Back up first, then restore after installing again.

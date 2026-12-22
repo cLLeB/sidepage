@@ -89,4 +89,6 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Save a searchable copy | A scanned PDF any reader can search |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |
-| Bring in notes from Obsidian or Notion | A vault's Markdown or a Notion export, each page a notebook |
+| Bring in notes from another app | Obsidian, Notion, Google Keep, Evernote or plain files |
+| Stitch files and notes into one | Several files and notes of any kind in one .sidepage file |
+| Beside other apps | A slim strip above the other windows (computer app) |

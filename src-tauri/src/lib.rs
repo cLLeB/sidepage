@@ -1,6 +1,8 @@
 #[cfg(desktop)]
 mod ai;
 #[cfg(desktop)]
+mod beside;
+#[cfg(desktop)]
 mod web;
 use std::sync::Mutex;
 #[cfg(desktop)]
@@ -226,7 +228,7 @@ fn list_folder(path: String, kinds: Vec<String>) -> Result<Vec<Entry>, String> {
 // The AI commands exist on computers only: a phone cannot start other programs.
 #[cfg(desktop)]
 fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
-  tauri::generate_handler![take_opened, read_path, file_size, read_range, write_path, allow_stream, list_folder, share_file, copy_file, ai::ai_tools, ai::ai_start, ai::ai_stop, web::web_open, web::web_place, web::web_go, web::web_close, web::web_close_all, web::web_text, web::web_fetch_file]
+  tauri::generate_handler![take_opened, read_path, file_size, read_range, write_path, allow_stream, list_folder, share_file, copy_file, beside::beside, beside::jot_key, beside::step_back, ai::ai_tools, ai::ai_start, ai::ai_stop, web::web_open, web::web_place, web::web_go, web::web_close, web::web_close_all, web::web_text, web::web_fetch_file]
 }
 #[cfg(mobile)]
 fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
@@ -254,6 +256,7 @@ pub fn run() {
   #[cfg(desktop)]
   let builder = builder
     .manage(ai::Running::default())
+    .manage(beside::Before::default())
     .plugin(tauri_plugin_updater::Builder::new().build())
     .plugin(tauri_plugin_process::init());
   builder

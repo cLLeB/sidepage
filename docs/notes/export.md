@@ -11,6 +11,7 @@ Click **⋯** in the note's bar, then:
 | **Word** | A real `.docx` file, with your headings, lists, tables, colours and pictures, that opens in Word, Google Docs and LibreOffice |
 | **Web page** | An `.html` file that opens in any browser |
 | **E-book** | An `.epub` e-book of the note and all the book's highlights (with your comments), to read again on a Kindle, a Kobo, Apple Books or any e-reader app. Made with [epub-gen-memory](https://github.com/cpiber/epub-gen-memory) |
+| **Picture of it** | The note as a picture, to send or post |
 | **Print** | Your printer, or **Save as PDF** in the print window (computer only) |
 | **Copy all** | The note's text, ready to paste anywhere |
 
@@ -23,6 +24,7 @@ Click **⋯** in the note's bar, then:
    - **Export notes**: the book's notes, highlights and bookmarks as one Markdown file
    - **Make a study pack** (under **Study**): notes, highlights, glossary and questions for the book, as one document to read or print
    - **Save as one file**: the book together with all its notes, as a `.sidepage` file. Open it in Sidepage on any device to get the book and its notes back. Good for sending a book with your notes to a friend.
+   - **Stitch files and notes into one**: several files and notes of any kind in one `.sidepage` file, in your order. See [Stitch several into one file](/data/backup#stitch-several-into-one-file).
 
 ## Other things you can save
 

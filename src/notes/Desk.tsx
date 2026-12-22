@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useR
 import type MiniSearch from 'minisearch'
 import {
   Archive, ArchiveRestore, BookOpenText, Check, CheckSquare, Copy, Ellipsis, FileDown, FolderClosed, FolderPlus, Hash, KanbanSquare, LayoutGrid, LayoutTemplate, Link2, List, Merge, NotebookPen, PenLine, Pin, PinOff, Plus, Search,
-  Shuffle, Sparkles, Tags, Trash2, Undo2, Workflow, X,
+  BookmarkPlus, Combine, PanelRight, Zap, Shuffle, Sparkles, Tags, Trash2, Undo2, Workflow, X,
 } from 'lucide-react'
 import { Menu, Tool } from '../ui'
 import { loadNoteFile, noteLink, saveFileAs } from '../lib/platform'
@@ -13,6 +13,7 @@ import { NOTE_COLOURS, partOfDay, type Template } from '../lib/noteTemplates'
 import { tasksOf, tick } from '../lib/tasks'
 import { many } from '../lib/counts'
 import { usePref } from '../lib/prefs'
+import { canBeside, goBeside, JOT_KEYS, setJotKey } from '../lib/beside'
 import { uiLocale } from '../lib/language'
 import { Capture } from './Capture'
 import { TemplateGallery } from './NoteParts'
@@ -47,14 +48,26 @@ export function useNotes(trash = false) {
   return notes
 }
 
+// What is asked for besides plain words: "these words exactly", -without, #tag.
+function asked(wanted: string) {
+  const exact: string[] = [], without: string[] = [], tags: string[] = []
+  const words = wanted.replace(/(-?)["“”«»]([^"“”«»]+)["“”«»]/g, (_, not: string, said: string) => { (not ? without : exact).push(said.trim().toLowerCase()); return ' ' })
+    .replace(/(^|\s)-(\S+)/g, (_, gap: string, word: string) => { without.push(word.toLowerCase()); return gap })
+    .replace(/(^|\s)#(\S+)/g, (_, gap: string, tag: string) => { tags.push(tag.toLowerCase()); return gap }).trim()
+  const fits = (note: Note) => {
+    const text = `${note.title}\n${note.text}`.toLowerCase(), mine = note.tags.map(tag => tag.toLowerCase())
+    return exact.every(said => text.includes(said)) && !without.some(word => (word[0] === '#' ? mine.includes(word.slice(1)) : text.includes(word))) && tags.every(tag => mine.some(one => one.startsWith(tag)))
+  }
+  return { words, fits }
+}
 // Found by words that are near enough, in the title first, then the tags, then the text: MiniSearch
 // (github.com/lucaong/minisearch, MIT).
 function useFound(notes: Note[], wanted: string): Note[] {
   const [found, setFound] = useState<Note[]>(notes)
   const book = useRef<{ notes: Note[]; index: MiniSearch } | null>(null)
   useEffect(() => {
-    const query = wanted.trim()
-    if (!query) return setFound(notes)
+    const { words: query, fits } = asked(wanted)
+    if (!query) return setFound(wanted.trim() ? notes.filter(fits) : notes)
     let gone = false
     void (async () => {
       if (book.current?.notes !== notes) {
@@ -65,7 +78,7 @@ function useFound(notes: Note[], wanted: string): Note[] {
       }
       if (gone) return
       const by = new Map(notes.map(note => [note.notebook, note]))
-      setFound(book.current.index.search(query, { prefix: true, fuzzy: term => (term.length > 4 ? 0.2 : false), boost: { title: 4, tagged: 2 }, combineWith: 'AND' }).map(hit => by.get(hit.id as string)!).filter(Boolean))
+      setFound(book.current.index.search(query, { prefix: true, fuzzy: term => (term.length > 4 ? 0.2 : false), boost: { title: 4, tagged: 2 }, combineWith: 'AND' }).map(hit => by.get(hit.id as string)!).filter(note => note && fits(note)))
     })()
     return () => { gone = true }
   }, [notes, wanted])
@@ -81,7 +94,7 @@ function CardPicture({ note }: { note: Note }) {
   }, [note.notebook, note.picture])
   return url ? <img className={note.picture!.endsWith('.svg') ? 'card-picture drawn' : 'card-picture'} src={url} alt="" loading="lazy" /> : null
 }
-const asFile = (note: Note) => `${/^#\s/.test(note.text) || note.text.startsWith(note.title) ? '' : `# ${note.title}\n\n`}${note.text.trim()}\n`
+const asFile = (note: Note) => `${/^#\s/.test(note.text) || note.text.startsWith(note.title) ? '' : `# ${note.title}\n\n`}${note.text.trim().replace(/#sidepage-file\?file=(file-[\w.-]+)&name=[^)\s]*/g, '$1')}\n`
 const fileName = (note: Note) => `${note.title.replace(/[<>:"/\\|?*]/g, ' ').trim().slice(0, 80) || 'Note'}.md`
 export async function exportNotes(notes: Note[]) {
   if (notes.length === 1 && !notes[0].picture) return saveFileAs(fileName(notes[0]), new TextEncoder().encode(asFile(notes[0])))
@@ -124,6 +137,7 @@ function Actions({ notes, groups, onDone }: { notes: Note[]; groups: string[]; o
       {one && <Tool icon={PenLine} label="Canvas" hint="Draw beside this note" onClick={() => openNoteNow(one.notebook, 'canvas')} />}
       {one && <Tool icon={Workflow} label="Mind map" onClick={() => openNoteNow(one.notebook, 'mindmap')} />}
       {!one && <Tool icon={Merge} label="Merge" hint="Put them one after another in the first" onClick={() => void merge()} />}
+      <Tool icon={Combine} label="Into one file" hint="Stitched with other files and notes into one .sidepage file" onClick={() => { window.dispatchEvent(new CustomEvent('sidepage:stitch', { detail: notes.map(note => note.book ?? note.notebook) })); onDone?.() }} />
       <Tool icon={FileDown} label="Save a copy" hint="As Markdown files, pictures too" onClick={() => { void exportNotes(notes); onDone?.() }} />
       <Tool icon={away ? ArchiveRestore : Archive} label={away ? 'Bring out' : 'Put away'} hint="Out of the list, still found by search" onClick={() => all({ archived: away ? undefined : true })} />
       {notes.every(note => !note.book) && <Tool icon={Trash2} label="Throw away" hint="To the trash, where it can be brought back" onClick={() => {
@@ -230,6 +244,9 @@ export default function Desk({ at, switcher }: { at?: DeskAt; switcher?: ReactNo
   const [most, setMost] = useState(60)
   const [gallery, setGallery] = useState(false)
   const [thrown, setThrown] = useState<string[]>([])
+  // Searches kept to use again.
+  const [searches, setSearches] = usePref<string[]>('desk-searches', [])
+  const [jot] = usePref('jot-key', false)
   const notes = useNotes(trash)
   const last = useRef('')
   useEffect(() => {
@@ -302,7 +319,9 @@ export default function Desk({ at, switcher }: { at?: DeskAt; switcher?: ReactNo
     return () => watch.disconnect()
   }, [shown.length, most, view])
   const picked = all.filter(note => chosen.includes(note.notebook))
-  const chip = (id: string, label: ReactNode, name: string, count?: number) => <button key={id} className={filter === id ? 'chip on' : 'chip'} aria-pressed={filter === id} title={name} onClick={() => { setFilter(filter === id ? '' : id); setMost(60) }}>{label}{count !== undefined && <span>{count}</span>}</button>
+  // Everything is only said to be shown when no kept search narrows it.
+  const on = (id: string) => filter === id && !(id === '' && searches.includes(wanted.trim()))
+  const chip = (id: string, label: ReactNode, name: string, count?: number) => <button key={id} className={on(id) ? 'chip on' : 'chip'} aria-pressed={on(id)} title={name} onClick={() => { setFilter(filter === id ? '' : id); setMost(60) }}>{label}{count !== undefined && <span>{count}</span>}</button>
   const greeting = { morning: 'Good morning', day: 'Good afternoon', evening: 'Good evening' }[partOfDay()]
   const page = (body: ReactNode) => <Suspense fallback={<p className="menu-note">Opening…</p>}>{body}</Suspense>
 
@@ -326,6 +345,11 @@ export default function Desk({ at, switcher }: { at?: DeskAt; switcher?: ReactNo
             <button className="menu-item" onClick={() => { setTab('notes'); setTrash(false); setFilter('@away') }}><Archive size={16} aria-hidden /> <span>Notes put away</span></button>
             <button className="menu-item" onClick={() => void exportNotes(all)}><FileDown size={16} aria-hidden /> <span>Save every note as Markdown</span></button>
             <button className="menu-item" onClick={() => window.dispatchEvent(new Event('sidepage:import-notes'))}><FileDown size={16} aria-hidden /> <span>Bring in notes from another app</span></button>
+            {canBeside && <>
+              <p className="menu-head">With other apps</p>
+              <button className="menu-item" onClick={() => void goBeside(true)}><PanelRight size={16} aria-hidden /> <span>Beside other apps</span></button>
+              <button className="menu-item" role="menuitemcheckbox" aria-checked={jot} title="Opens a quick note from whichever app is in front" onClick={() => void setJotKey(!jot).then(done => say(done ? (jot ? 'The key is off.' : `Press ${JOT_KEYS} in any app to catch a note.`) : 'Another app already uses that key.'))}><Zap size={16} aria-hidden /> <span>Catch notes from any app</span> <kbd>{JOT_KEYS}</kbd>{jot && <Check size={14} aria-hidden />}</button>
+            </>}
           </Menu>
         </nav>
 
@@ -334,7 +358,8 @@ export default function Desk({ at, switcher }: { at?: DeskAt; switcher?: ReactNo
         {(tab === 'notes' || trash) && <>
           {!trash && <Capture />}
           {all.length > 0 && <div className="desk-bar">
-            <label className="files-search"><Search size={15} aria-hidden /><input type="search" value={wanted} placeholder={`Search ${many(all.length, 'note')}`} onChange={e => { setWanted(e.target.value); setMost(60) }} /></label>
+            <label className="files-search"><Search size={15} aria-hidden /><input type="search" value={wanted} title={'Try "exact words", -without, #tag'} placeholder={`Search ${many(all.length, 'note')}`} onChange={e => { setWanted(e.target.value); setMost(60) }} />
+              {wanted.trim() && <button className={searches.includes(wanted.trim()) ? 'tool on' : 'tool'} title={searches.includes(wanted.trim()) ? 'Forget this search' : 'Keep this search'} aria-label={searches.includes(wanted.trim()) ? 'Forget this search' : 'Keep this search'} onClick={() => setSearches(searches.includes(wanted.trim()) ? searches.filter(one => one !== wanted.trim()) : [...searches, wanted.trim()])}><BookmarkPlus size={16} aria-hidden /></button>}</label>
             {!trash && <>
               <div className="segment views" role="group" aria-label="How they are shown">
                 {([['cards', 'Cards', LayoutGrid], ['list', 'List', List], ['board', 'Board', KanbanSquare]] as const).map(([id, name, Icon]) => <button key={id} className={view === id ? 'tool on' : 'tool'} title={name} aria-label={name} aria-pressed={view === id} onClick={() => setView(id)}><Icon size={17} aria-hidden /></button>)}
@@ -349,6 +374,7 @@ export default function Desk({ at, switcher }: { at?: DeskAt; switcher?: ReactNo
             {all.some(note => note.book) && all.some(note => !note.book) && chip('@books', 'With a file', 'Notes beside a book or a file')}
             {all.some(note => note.tasks.all > note.tasks.done) && chip('@tasks', 'Something to do', 'Notes with boxes not ticked yet')}
             {filter === '@away' && chip('@away', 'Put away', 'Notes put away')}
+            {searches.map(one => <button key={`?${one}`} className={wanted.trim() === one ? 'chip on' : 'chip'} aria-pressed={wanted.trim() === one} title={one} onClick={() => { setWanted(wanted.trim() === one ? '' : one); setMost(60) }}><Search size={13} aria-hidden /> <b className="note-name">{one}</b></button>)}
             {groups.map(group => chip(`/${group}`, <><FolderClosed size={13} aria-hidden /> <b className="note-name">{group}</b></>, group, all.filter(note => note.meta.group === group).length))}
             {tags.slice(0, 14).map(([tag, count]) => chip(`#${tag}`, <b className="note-name">#{tag}</b>, tag, count))}
             {tags.length > 14 && <Menu quiet icon={Tags} label="Every tag"><div className="menu-scroll">{tags.map(([tag, count]) => <button key={tag} className="menu-item" onClick={() => setFilter(`#${tag}`)}><span className="note-name">#{tag}</span> <small>{count}</small></button>)}</div></Menu>}

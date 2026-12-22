@@ -122,6 +122,8 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Days understood as you type them | [chrono](https://github.com/wanasit/chrono) | MIT |
 | Emoji | [emoji-picker-element](https://github.com/nolanlawson/emoji-picker-element) | Apache-2.0 |
 | Sketches | [perfect-freehand](https://github.com/steveruizok/perfect-freehand) | MIT |
+| A note as a picture | [html-to-image](https://github.com/bubkoo/html-to-image) | MIT |
+| The key that works in any app | [Tauri global shortcut](https://github.com/tauri-apps/plugins-workspace) | MIT or Apache-2.0 |
 | Story questions | [Freedom to Write Open Prompts](https://codeberg.org/Freedom-to-Write/prompts) | CC0-1.0 |
 | How tasks and coloured boxes are written | [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) and [Obsidian callouts](https://obsidian.md/help/callouts) (their format) | |
 | Canvas | [Excalidraw](https://github.com/excalidraw/excalidraw) | MIT |

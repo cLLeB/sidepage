@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { baseName, loadNote, onNoteSaved, onNotesFolderChange, picturesIn, removeNotebook, sameNotebook, onSaveNow, saveNote, shelf, writtenNotebooks } from './platform'
+import { baseName, loadNote, noteLink, onNoteSaved, onNotesFolderChange, picturesIn, removeNotebook, safe, onSaveNow, saveNote, shelf, writtenNotebooks } from './platform'
 import { uiLanguage, uiLocale } from './language'
 
 // Every note there is: those beside a book, and those of their own (an idea, a day of the journal, a list). A note of its
@@ -50,7 +50,10 @@ let reading: Promise<Record<string, Meta>> | null = null
 const facts = new Map<string, Omit<Note, 'notebook' | 'book' | 'meta'>>()
 const listeners = new Set<() => void>()
 let version = 0
-const tell = () => { version++; for (const listener of listeners) listener() }
+// While many notes come in at once, the pages that list them are told once, at the end.
+let held = false
+export const holdNews = (on: boolean) => { held = on; if (!on) tell() }
+const tell = () => { if (held) return; version++; for (const listener of listeners) listener() }
 export const onNotesChanged = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 export const useNotesVersion = () => useSyncExternalStore(onNotesChanged, () => version)
 
@@ -146,10 +149,10 @@ export type Source = { name: string; notebook: string; book: boolean }
 export async function sources(): Promise<Source[]> {
   const [books, written, metas] = await Promise.all([shelf(), writtenNotebooks(), noteList()])
   const found: Source[] = books.map(book => ({ name: book.name, notebook: baseName(book.name), book: true }))
-  const taken = new Set(found.map(source => source.notebook))
+  const taken = new Set(found.map(source => safe(source.notebook)))
   for (const name of [...Object.keys(metas).filter(key => metas[key].free), ...written]) {
-    if (taken.has(name) || found.some(source => sameNotebook(source.notebook, name))) continue
-    taken.add(name)
+    if (taken.has(safe(name))) continue
+    taken.add(safe(name))
     if (!metas[name]?.trashed) found.push({ name, notebook: name, book: false })
   }
   return found
@@ -172,9 +175,9 @@ async function factsOf(notebook: string) {
 export async function allNotes({ trash = false } = {}): Promise<Note[]> {
   const [books, written, metas] = await Promise.all([shelf(), writtenNotebooks(), noteList()])
   const bookOf = new Map(books.map(book => [baseName(book.name), book] as const))
-  const names: string[] = []
+  const names: string[] = [], taken = new Set<string>()
   for (const name of [...Object.keys(metas).filter(key => metas[key].free || metas[key].trashed), ...written, ...bookOf.keys()]) {
-    if (!names.includes(name) && !names.some(other => other !== name && sameNotebook(other, name))) names.push(name)
+    if (!taken.has(safe(name))) { taken.add(safe(name)); names.push(name) }
   }
   const notes: Note[] = []
   // A few at a time, so a thousand notes do not all ask for storage at once.
@@ -264,6 +267,72 @@ export async function noteLinks(): Promise<{ from: string; to: string }[]> {
     for (const match of (await factsOf(notebook)).text.matchAll(/#sidepage-note\?book=([^)\s]+)/g)) links.push({ from: name, to: decodeURIComponent(match[1]) })
   }
   return links
+}
+
+// What a note has to do with the others: who links to it and in what words, who says its name without a link, and which
+// notes are about the same things (the words they share, the rarer the more they count).
+export type Connection = { note: Note; line: string }
+const lineWith = (text: string, at: number) => {
+  const from = text.lastIndexOf('\n', at - 1) + 1, to = text.indexOf('\n', at)
+  return plainLine(text.slice(from, to < 0 ? undefined : to))
+}
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+// The name as a word of its own, outside a link, code or a heading's own mark.
+const namedIn = (text: string, title: string) => {
+  if (title.length < 4 || !text.toLowerCase().includes(title.toLowerCase())) return -1
+  const quiet = text.replace(/```[\s\S]*?```|`[^`\n]*`|!?\[[^\]\n]*\]\([^)\n]*\)/g, code => ' '.repeat(code.length))
+  const found = new RegExp(`(?<![\\p{L}\\p{N}])${escaped(title)}(?![\\p{L}\\p{N}])`, 'iu').exec(quiet)
+  return found ? found.index : -1
+}
+const COMMON = new Set('the and for with that this from have has had not but are was were you your they their there which what when where will would can could should about into over than then them its also just more some one our out who how all any been being because very les des une pour avec que qui dans est sont pas par sur plus mais nous vous ils elle leur cette ces son ses aux ont été être fait comme tout'.split(' '))
+// Kept with the facts of the note (whose list of tags is made anew only when its words change).
+const counted = new WeakMap<string[], Map<string, number>>()
+const wordsOf = (note: Note) => {
+  const known = counted.get(note.tags)
+  if (known) return known
+  const count = new Map<string, number>()
+  counted.set(note.tags, count)
+  const add = (word: string, n: number) => { if (word.length > 2 && !COMMON.has(word)) count.set(word, (count.get(word) ?? 0) + n) }
+  for (const found of note.text.replace(/\]\([^)]*\)/g, ']').toLowerCase().slice(0, 40_000).matchAll(/\p{L}[\p{L}\p{N}]+/gu)) add(found[0], 1)
+  for (const found of note.title.toLowerCase().matchAll(/\p{L}[\p{L}\p{N}]+/gu)) add(found[0], 3)
+  for (const tag of note.tags) add(`#${tag}`, 4)
+  return count
+}
+export async function connections(notebook: string, alike = false): Promise<{ linked: Connection[]; named: Connection[]; near: Note[] }> {
+  const notes = await allNotes(), me = notes.find(note => note.notebook === notebook)
+  const others = notes.filter(note => note !== me && !note.meta.archived), title = me?.title ?? titleOf(notebook)
+  const linked: Connection[] = [], named: Connection[] = []
+  // A note without a title goes by its first line: only a short one is a name others would say.
+  const nameless = !!me?.meta.free && !me.meta.title && title.split(/\s+/).length > 4
+  for (const note of others) {
+    const link = [...note.text.matchAll(/#sidepage-note\?book=([^)\s]+)/g)].find(found => { const to = decodeURIComponent(found[1]); return to === notebook || to === me?.book })
+    if (link) { linked.push({ note, line: lineWith(note.text, link.index) }); continue }
+    const at = nameless ? -1 : namedIn(note.text, title)
+    if (at >= 0) named.push({ note, line: lineWith(note.text, at) })
+  }
+  if (!alike || !me || me.words < 4) return { linked, named, near: [] }
+  const said = new Map(others.map(note => [note, wordsOf(note)] as const)), mine = wordsOf(me)
+  const often = new Map<string, number>()
+  for (const words of said.values()) for (const word of words.keys()) often.set(word, (often.get(word) ?? 0) + 1)
+  const worth = (word: string) => Math.log((others.length + 1) / ((often.get(word) ?? 0) + 0.5))
+  const length = (words: Map<string, number>) => Math.sqrt([...words].reduce((sum, [word, n]) => sum + ((1 + Math.log(n)) * worth(word)) ** 2, 0)) || 1
+  const myLength = length(mine), told = new Set([...linked, ...named].map(found => found.note))
+  const near = others.filter(note => !told.has(note)).map(note => {
+    const words = said.get(note)!
+    let sum = 0, shared = 0
+    for (const [word, n] of mine) { const also = words.get(word); if (also) { shared++; sum += (1 + Math.log(n)) * (1 + Math.log(also)) * worth(word) ** 2 } }
+    return { note, score: shared > 1 || [...mine.keys()].some(word => word[0] === '#' && words.has(word)) ? sum / (myLength * length(words)) : 0 }
+  }).filter(found => found.score > 0.06).sort((a, b) => b.score - a.score).slice(0, 5).map(found => found.note)
+  return { linked, named, near }
+}
+// The first time a note says another's name, made into a link.
+export const linkMention = (from: string, to: Pick<Note, 'notebook' | 'book' | 'title'>) => rewriteNote(from, text => {
+  const at = namedIn(text, to.title)
+  return at < 0 ? text : `${text.slice(0, at)}[${text.slice(at, at + to.title.length)}](${noteLink(to.book ?? to.notebook)})${text.slice(at + to.title.length)}`
+})
+// A few words of a note, to show beside a link to it.
+export async function peekAt(name: string): Promise<Note | null> {
+  return (await allNotes()).find(note => note.book === name || note.notebook === name) ?? null
 }
 
 // ── The habit of writing ──

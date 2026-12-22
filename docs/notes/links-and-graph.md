@@ -13,7 +13,13 @@ Click the link to open that book with its notes.
 
 ## See what links here
 
-When other notes link to this one, the note's bar shows **Linked from** followed by those books. Click one to open it.
+**Connections**, at the foot of a note, shows:
+
+- **Linked from**: the notes that link to this one
+- **Says its name**: notes that mention this one without a link. **Make it a link** links them.
+- **About the same things**: notes that share its less common words
+
+Click one to open it. Point at a link in a note to see the start of the note it leads to.
 
 ## The graph of your notes
 

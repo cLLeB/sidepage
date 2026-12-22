@@ -2,13 +2,13 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { uiLocale } from '../lib/language'
 import {
   ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, CalendarDays, Heading1, Heading2, Heading3, Highlighter, ImagePlus, Italic, List, ListChecks, ListOrdered, Minus, Pilcrow, Plus, Printer, Quote, Redo2, RemoveFormatting, Strikethrough, Table, Underline, Undo2, SpellCheck, Footprints, Presentation, History as HistoryIcon, Mic, ArrowDown, ArrowUp, ClipboardCopy, CopyPlus, Ellipsis, Trash2, FileType, BookDown, Globe, Link2, Omega, Replace, Square, Subscript, Superscript, Volume2, X, Pause, Play, Sigma, MonitorPlay, FileDown,
-  Brush, CalendarCheck, Clock, Code, FileText, LayoutTemplate, Palette, ScanText, Shapes, Smile, Sparkles, Star, Workflow,
+  Brush, CalendarCheck, Camera, Paperclip, Scissors, Clock, Code, FileText, LayoutTemplate, Palette, ScanText, Shapes, Smile, Sparkles, Star, Workflow,
 } from 'lucide-react'
 import { Menu, Tool } from '../ui'
 import { Crepe } from '@milkdown/crepe'
-import { editorViewCtx } from '@milkdown/kit/core'
+import { editorViewCtx, serializerCtx } from '@milkdown/kit/core'
 import { Selection, TextSelection } from '@milkdown/kit/prose/state'
-import type { Node as ProseNode } from '@milkdown/kit/prose/model'
+import { Fragment, type Node as ProseNode } from '@milkdown/kit/prose/model'
 import { imageBlockSchema } from '@milkdown/kit/component/image-block'
 import { insert, replaceAll } from '@milkdown/kit/utils'
 import { HistoryDialog, keepVersion } from './History'
@@ -17,17 +17,18 @@ import { Proofread } from './Proofread'
 import { SPOKEN } from '../lib/transcribe'
 import { uiLanguage } from '../lib/language'
 import { addAnchor, anchorsOf, squash as letters } from './anchors'
-import { dayKey, knowNote, metaNow, newNote, noteLinks, setMeta, sources, titleOf, useNotesVersion, allNotes } from '../lib/notebooks'
+import { dayKey, knowNote, metaNow, plainLine, newNote, say, setMeta, sources, titleOf, useNotesVersion, allNotes } from '../lib/notebooks'
 import { dateFrom, sayDay } from '../lib/tasks'
 import { TEXT_TOOLS } from '../lib/noteTools'
 import { AIRS, fillIn, NOTE_COLOURS, inWords, keepTemplate, promptFor, templates } from '../lib/noteTemplates'
+import { LinkPeek } from './Connections'
 import { addLive, BOXES, foldAll, readable, tidy } from './live'
 import { bestOf, EmojiPicker, findEmoji, NoteFoot, NoteHead, Outline, Sketch, TemplateGallery, TypingMenu, typedSign, type Choice, type Heading, type Typed } from './NoteParts'
 import '@milkdown/crepe/theme/common/style.css'
 import '@milkdown/crepe/theme/frame.css'
 import '../notes.css'
 import {
-  baseName, debounce, onPlace, onSaveNow, goToPlace, isMobile, isShown, loadNote, loadNoteFile, noteLink, onClip, saveNoteFile, onFindInNotes, onQuote, openBookByName, parseNoteLink,
+  baseName, debounce, onPlace, onSaveNow, goToPlace, isMobile, isShown, loadNote, loadNoteFile, noteLink, onClip, saveNoteFile, onFindInNotes, onQuote, openBookByName, openFileNow, fileLink, parseFileLink, parseNoteLink, picturesIn, extensionOf,
   parsePlaceLink, placeLink, saveFileAs, saveNote as keepNote, shelf,
   keepLectureMarks, lectureMarks, onPlaySound, placeNow, type LectureMark,
 } from '../lib/platform'
@@ -366,15 +367,12 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
       view.focus()
     })
   }
-  const [backlinks, setBacklinks] = useState<string[]>([])
-
   const titles = useRef(new Map<string, string>())
   const [knownTags, setKnownTags] = useState<string[]>([])
   const refreshLinks = async () => {
-    const [all, links, notes] = await Promise.all([sources(), noteLinks(), allNotes()])
+    const [all, notes] = await Promise.all([sources(), allNotes()])
     titles.current = new Map(all.map(source => [source.name, titleOf(source.notebook)]))
     setOthers(all.filter(source => source.notebook !== notebook).map(source => source.name))
-    setBacklinks([...new Set(links.filter(link => (link.to === notebook || baseName(link.to) === notebook) && link.from !== notebook && baseName(link.from) !== notebook).map(link => link.from))])
     const count = new Map<string, number>()
     for (const note of notes) for (const tag of note.tags) count.set(tag, (count.get(tag) ?? 0) + 1)
     setKnownTags([...count].sort((a, b) => b[1] - a[1]).map(([tag]) => tag))
@@ -568,6 +566,11 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
       const book = parseNoteLink(href)
       const sound = href.match(/^#sidepage-sound\?file=(sound-[\w.-]+)&t=(\d+)/)
       if (sound) { e.preventDefault(); e.stopPropagation(); return void playNow.current(sound[1], Number(sound[2])) }
+      const kept = parseFileLink(href)
+      if (kept) {
+        e.preventDefault(); e.stopPropagation()
+        return void loadNoteFile(notebook, kept.file).then(data => (data ? openFileNow(new File([data], kept.name)) : say('That file is not in this note any more.')))
+      }
       if (!place && !book) return
       e.preventDefault()
       e.stopPropagation()
@@ -575,6 +578,20 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
       else if (book) openBookByName(book)
     }
     root?.addEventListener('click', follow, true)
+    // A web address pasted over chosen words becomes their link.
+    const pasted = (e: ClipboardEvent) => {
+      const address = e.clipboardData?.getData('text/plain').trim() ?? ''
+      if (!/^https?:\/\/\S+$/.test(address)) return
+      const done = crepe?.editor.action(ctx => {
+        const view = ctx.get(editorViewCtx), { from, to, empty, $from, $to } = view.state.selection
+        const words = view.state.doc.textBetween(from, to)
+        if (empty || !$from.sameParent($to) || $from.parent.type.spec.code || /^https?:/.test(words)) return false
+        view.dispatch(view.state.tr.addMark(from, to, view.state.schema.marks.link.create({ href: address })))
+        return true
+      })
+      if (done) { e.preventDefault(); e.stopPropagation() }
+    }
+    root?.addEventListener('paste', pasted, true)
 
     // Coming the other way: a highlight clicked in the book shows the note that quotes it.
     const squash = (text: string) => text.replace(/\s+/g, ' ').trim()
@@ -597,6 +614,7 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
       stopFinding()
       stopClips()
       root?.removeEventListener('click', follow, true)
+      root?.removeEventListener('paste', pasted, true)
       void crepe?.destroy()
       shown.forEach(url => URL.revokeObjectURL(url))
     }
@@ -713,6 +731,68 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
     })
   }
 
+  // Any other file is kept in the note too, as a link that opens it in Sidepage; a picture is shown.
+  const attach = useRef<HTMLInputElement>(null)
+  const addFiles = async (files: File[]) => {
+    for (const file of files) {
+      if (file.type.startsWith('image/')) { await addPicture(file); continue }
+      const name = `file-${Date.now().toString(36)}.${extensionOf(file.name).replace(/[^\w]/g, '') || 'bin'}`
+      await saveNoteFile(notebook, name, file)
+      editorRef.current?.editor.action(ctx => {
+        const view = ctx.get(editorViewCtx), { schema } = view.state
+        const tr = view.state.tr.replaceSelectionWith(schema.text(file.name, [schema.marks.link.create({ href: fileLink(name, file.name) })]), false)
+        tr.insert(tr.selection.from, schema.text(' '))
+        view.dispatch(tr.setStoredMarks([]).scrollIntoView())
+        view.focus()
+      })
+    }
+  }
+  // The chosen words, or the part of the note the cursor is in (its heading and what is under it), as a note of their
+  // own, with a link left in their place.
+  const splitOff = async () => {
+    const taken = editorRef.current?.editor.action(ctx => {
+      const view = ctx.get(editorViewCtx), { doc, selection, schema } = view.state
+      let from = selection.empty ? -1 : selection.$from.before(1), to = selection.empty ? -1 : selection.$to.after(1)
+      if (selection.empty) {
+        let level = 0
+        doc.forEach((node, at) => {
+          const heading = node.type.name === 'heading' ? Number(node.attrs.level) : 0
+          if (heading && at <= selection.from) { from = at; to = doc.content.size; level = heading }
+          else if (heading && to === doc.content.size && heading <= level) to = at
+        })
+        if (from < 0 && selection.$from.depth) { from = selection.$from.before(1); to = selection.$from.after(1) }
+      }
+      const part = from < 0 ? Fragment.empty : doc.slice(from, to).content
+      if (!part.size || !part.textBetween(0, part.size, ' ').trim()) return null
+      return { from, to, markdown: tidy(ctx.get(serializerCtx)(schema.topNodeType.create(null, part))).trim() }
+    })
+    if (!taken) return say('Put the cursor in the part to move, or choose some words first.')
+    const [first, ...rest] = taken.markdown.split('\n'), heading = first.match(/^#{1,6}\s+(.+)$/)
+    const title = heading ? plainLine(first).slice(0, 90) : ''
+    const name = await newNote('', { ...(title ? { title } : {}), ...(meta.group ? { group: meta.group } : {}) })
+    for (const file of picturesIn(taken.markdown)) { const data = await loadNoteFile(notebook, file); if (data) await saveNoteFile(name, file, data) }
+    await keepNote(name, 'notes.md', `${(title ? rest.join('\n') : taken.markdown).trim()}\n`)
+    editorRef.current?.editor.action(ctx => {
+      const view = ctx.get(editorViewCtx), { schema } = view.state
+      const link = schema.text(titleOf(name).slice(0, 60), [schema.marks.link.create({ href: noteLink(name) })])
+      view.dispatch(view.state.tr.replaceWith(taken.from, taken.to, schema.nodes.paragraph.create(null, link)).scrollIntoView())
+    })
+    void refreshLinks()
+    say('Moved to a note of its own.')
+  }
+  // The note as a picture, to send or post: the page as it looks, in its colours, without the tools round it.
+  const asPicture = async () => {
+    const page = host.current?.parentElement
+    if (!page) return
+    say('Making the picture…')
+    try {
+      const { noteAsPicture } = await import('./NotePicture')
+      const picture = await noteAsPicture(page, titleOf(notebook))
+      const { shareFile } = await import('../lib/share')
+      say({ sheet: '', copied: 'The picture is copied. Paste it where you want it.', saved: 'The picture is saved.' }[await shareFile(picture)])
+    } catch (error) { console.warn('The picture could not be made', error); say('The picture could not be made. It needs the internet the first time.') }
+  }
+
   // ── What the lists offer ──
   const [gallery, setGallery] = useState(false)
   const [emoji, setEmoji] = useState(false)
@@ -739,6 +819,7 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
     return [
       ...lines,
       tool('Put in', 'picture', ImagePlus, 'Picture', 'From this device', () => picker.current?.click(), 'image photo'),
+      tool('Put in', 'file', Paperclip, 'File', 'Any file, kept in this note and opened from it', () => attach.current?.click(), 'attach pdf joindre'),
       tool('Put in', 'sketch', Brush, 'Sketch', 'Draw with a finger, a pen or the mouse', () => setSketch({}), 'draw handwriting dessin'),
       tool('Put in', 'table', Table, 'Table', 'Rows and columns', () => insertTable(crepe())),
       tool('Put in', 'line', Minus, 'Dividing line', 'Between two parts', () => insertLine(crepe()), 'divider hr'),
@@ -953,6 +1034,7 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
         <Menu quiet icon={Plus} label="Insert" hint="Pictures, sketches, layouts and more. Typing / in the note opens the same things.">
           <div className="menu-tiles">
             <Tool icon={ImagePlus} label="Picture" onClick={() => picker.current?.click()} />
+            <Tool icon={Paperclip} label="File" hint="Any file, kept in this note and opened from it" onClick={() => attach.current?.click()} />
             <Tool icon={Brush} label="Sketch" hint="Draw with a finger, a pen or the mouse" onClick={() => setSketch({})} />
             <Tool icon={Table} label="Table" onClick={() => insertTable(crepe())} />
             <Tool icon={LayoutTemplate} label="Layouts" hint="Ready-made pages: a plan, a recipe, a lecture, a hard day…" onClick={() => setGallery(true)} />
@@ -1016,9 +1098,11 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
           ref={picker} type="file" accept="image/*" hidden
           onChange={e => { const picture = e.target.files?.[0]; e.target.value = ''; if (picture) void addPicture(picture) }}
         />
+        <input ref={attach} type="file" multiple hidden onChange={e => { const files = [...e.target.files ?? []]; e.target.value = ''; void addFiles(files) }} />
         <Menu quiet icon={Ellipsis} label="More for this note" wide>
           <p className="menu-head">Writing</p>
           <div className="menu-tiles">
+            <Tool icon={Scissors} label="Own note" hint="Move the chosen words, or this heading and what is under it, to a note of its own" onClick={() => void splitOff()} />
             <Tool icon={Replace} label="Find" hint="Find and replace" on={finding} onClick={() => setFinding(!finding)} />
             <Tool icon={SpellCheck} label="Spelling" hint="Mistakes and suggestions from LanguageTool, in the note's own language" onClick={() => setProofing(true)} />
             <Tool icon={HistoryIcon} label="Versions" hint="See how the note looked before, and bring a version back" onClick={openHistory} />
@@ -1032,13 +1116,15 @@ export default function WrittenNote({ notebook }: { notebook: string }) {
             <Tool icon={Presentation} label="Heading per slide" hint="Lecture notes: turn to a slide and the note goes to that slide's heading, made when first needed" on={byPage} onClick={() => setByPage(!byPage)} />
             <Tool icon={Footprints} label="Keep pace" hint="As you turn the pages of the book, show what you quoted or clipped from there" on={pace} onClick={() => setPace(!pace)} />
           </div>
-          <p className="menu-head">Change the chosen words</p>
+          <details className="menu-more"><summary className="menu-item">Change the chosen words</summary>
           <div className="menu-scroll text-tools">
             {Object.entries(TEXT_TOOLS).map(([group, tools]) => <div key={group}><small>{group}</small>{tools.map(tool => <button key={tool.name} className="menu-item" title={tool.about} onClick={() => changeWords(tool.run)}>{tool.name}</button>)}</div>)}
           </div>
+          </details>
           <p className="menu-head">Save and share</p>
           <div className="menu-tiles">
             <Tool icon={Star} label="Keep as a layout" hint="Start other notes from this one" onClick={() => { keepTemplate(titleOf(notebook), tidy(editorRef.current?.getMarkdown() ?? ''), meta.icon); window.dispatchEvent(new CustomEvent('sidepage:notice', { detail: 'Kept with the layouts.' })) }} />
+            <Tool icon={Camera} label="Picture of it" hint="This note as a picture, to send or post" onClick={() => void asPicture()} />
             <Tool icon={FileText} label="Markdown" hint="Copy the note as Markdown" onClick={() => void navigator.clipboard?.writeText(tidy(editorRef.current?.getMarkdown() ?? ''))} />
             <Tool icon={ClipboardCopy} label="Copy all" hint="Copy the whole note" onClick={() => void navigator.clipboard?.writeText(host.current?.querySelector<HTMLElement>('.ProseMirror')?.innerText ?? '')} />
             <Tool icon={FileType} label="Word" hint="Save as a Word document" onClick={() => void saveAs('docx')} />
@@ -1125,9 +1211,9 @@ ${markdown}
         <NoteHead notebook={notebook} onEnter={intoWriting} />
         <div ref={host} className="written-note" />
       </div>
+      <LinkPeek within={host} />
       <Outline headings={outline} current={headingNow} onGo={goToHeading} />
-      <NoteFoot notebook={notebook} words={words} boxes={boxes} saved={saved} links={backlinks.map(name => ({ name, label: calledOnScreen(name) }))} onOpenLink={openBookByName}
-        textNow={() => host.current?.querySelector<HTMLElement>('.ProseMirror')?.innerText ?? ''} />
+      <NoteFoot notebook={notebook} words={words} boxes={boxes} saved={saved}  textNow={() => host.current?.querySelector<HTMLElement>('.ProseMirror')?.innerText ?? ''} />
       <div ref={probe} className="rule-probe" aria-hidden><i />x<br />x</div>
     </div>
   )

@@ -149,6 +149,8 @@ The three kinds of notes, and everything that can go inside a written note.
 | Days understood as you type them | [chrono](https://github.com/wanasit/chrono) | MIT |
 | Emoji | [emoji-picker-element](https://github.com/nolanlawson/emoji-picker-element) | Apache-2.0 |
 | Sketches | [perfect-freehand](https://github.com/steveruizok/perfect-freehand) | MIT |
+| A note as a picture | [html-to-image](https://github.com/bubkoo/html-to-image) | MIT |
+| The key that works in any app | [Tauri global shortcut](https://github.com/tauri-apps/plugins-workspace) | MIT or Apache-2.0 |
 | Story questions | [Freedom to Write Open Prompts](https://codeberg.org/Freedom-to-Write/prompts) | CC0-1.0 |
 | How tasks and coloured boxes are written | [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) and [Obsidian callouts](https://obsidian.md/help/callouts) (their format) | |
 | Canvas | [Excalidraw](https://github.com/excalidraw/excalidraw) | MIT |
@@ -322,7 +324,8 @@ pdf-lib).
 
 Any document converted into another on the device by Pandoc's own WebAssembly build (Word, OpenDocument, EPUB,
 Markdown, HTML, LaTeX, Typst, RTF, PowerPoint, plain text). Many files packed into one zip; many pictures converted to
-JPEG or PNG at once; any file locked with a password as an .age file; notes brought in from Obsidian and Notion.
+JPEG or PNG at once; any file locked with a password as an .age file; notes brought in from Obsidian, Notion, Google Keep
+and Evernote.
 
 ### On every device
 
@@ -537,13 +540,14 @@ JPEG or PNG at once; any file locked with a password as an .age file; notes brou
 - Spelling and grammar for notes ([LanguageTool](https://languagetool.org), open source; its free online service), in the
   note's own language: each mistake with suggestions, one tap to fix.
 - Type [[ in a note to link to another book's notes, picking it from a list that narrows as you type.
-- Link one book's notes to another's, see which notes link back ("Linked from"), and view all of it as a graph.
+- Link one note to another, see which notes link back, say its name or are about the same things ("Connections"), and view all of it as a graph.
 - Highlight and draw on PDF pages, and save a copy with the marks in it.
 - "Quote" copies the selected passage into your notes with its source.
 - The source line under each quote is a link: click it to travel back to that exact place in the book. Quoted
   passages stay highlighted in EPUB-family books, and clicking a highlight shows the note that quotes it.
 - **One file for everything**: "Save as one file" writes a `.sidepage` file holding the book and all its notes,
   drawings, mind map, highlights and reading position. Open it on any device to get the whole thing back.
+  "Stitch files and notes into one" does the same for several files and notes of any kind, with a page of contents.
 - The interface in English or French (Settings → General → Language). Book pages, notes and other things you brought are
   never translated.
 - The home screen lists the books you opened recently.

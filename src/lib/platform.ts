@@ -100,7 +100,7 @@ export async function saveFileAs(name: string, bytes: Uint8Array) {
 // Notes are plain files. On desktop they live in Documents/Sidepage/<notebook>/. In a browser the reader can
 // pick a folder for them (File System Access API); until then they stay in the browser's own storage.
 const ROOT = 'Sidepage'
-const safe = (part: string) => part.replace(/[<>:"/\\|?*]/g, '_').trim() || 'untitled'
+export const safe = (part: string) => part.replace(/[<>:"/\\|?*]/g, '_').trim() || 'untitled'
 // The folder of a book's notes on a computer (Documents/Sidepage/<book>), or null where notes are not plain files.
 export async function notebookFolder(notebook: string): Promise<string | null> {
   if (!usesComputerFiles) return null
@@ -294,6 +294,8 @@ export const picturesIn = (markdown: string) => [...new Set([
   ...[...markdown.matchAll(/!\[[^\]]*\]\(((?:clip|picture)-[\w.-]+)(?:\s+"[^"]*")?\)/g)].map(match => match[1]),
   // …and the sound recordings its moments point into.
   ...[...markdown.matchAll(/#sidepage-sound\?file=(sound-[\w.-]+)/g)].map(match => match[1]),
+  // …and the files put into it, of any kind.
+  ...[...markdown.matchAll(/#sidepage-file\?file=(file-[\w.-]+)/g)].map(match => match[1]),
   // …and the pictures of its picture cards (picture-cards.json, read along with the note).
   ...[...markdown.matchAll(/"file":"(card-[\w.-]+)"/g)].map(match => match[1]),
   // …and the voice notes on highlights (highlights.json, read along with the note).
@@ -407,6 +409,14 @@ const NOTE_LINK = '#sidepage-note'
 export const noteLink = (book: string) => `${NOTE_LINK}?book=${escapeForLink(book)}`
 export const parseNoteLink = (href: string) =>
   href.startsWith(NOTE_LINK) ? new URLSearchParams(href.slice(NOTE_LINK.length + 1)).get('book') : null
+// A file of any kind kept inside a note, by the name it is kept under and the name it came with.
+const FILE_LINK = '#sidepage-file'
+export const fileLink = (file: string, name: string) => `${FILE_LINK}?file=${file}&name=${escapeForLink(name)}`
+export const parseFileLink = (href: string) => {
+  if (!href.startsWith(FILE_LINK)) return null
+  const query = new URLSearchParams(href.slice(FILE_LINK.length + 1)), file = query.get('file') ?? ''
+  return /^file-[\w.-]+$/.test(file) ? { file, name: query.get('name') || file } : null
+}
 export const [openBookByName, onOpenBookByName] = channel<string>('sidepage:open')
 // A file fetched from elsewhere (a free paper), to be opened like any book.
 export const [openFileNow, onOpenFileNow] = channel<File>('sidepage:open-file')

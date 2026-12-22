@@ -1,6 +1,7 @@
 import { baseName, loadNote, loadNoteFile, picturesIn, saveNote, saveNoteFile, shelf } from './platform'
 import { bookmarksFile } from './reading'
 import { joinNotes, sources } from './notebooks'
+import { plainFile } from './bundle'
 
 // A backup is one zip of everything written beside every book: notes, drawings, mind maps, highlights,
 // bookmarks, the pictures in the notes, and the flashcard schedule. The books themselves are not in it; a
@@ -56,13 +57,13 @@ export async function restoreBackup(backup: File): Promise<{ restored: number; k
   let restored = 0
   let kept = 0
   for (const notebook of manifest.notebooks) {
-    for (const file of notebook.files) {
+    for (const file of notebook.files.filter(plainFile)) {
       if (notebook.name === NOTES) { await joinNotes(file, await zip.file(`${NOTES}/${file}`)!.async('string')); continue }
       if ((await loadNote(notebook.name, file)) !== null) { kept++; continue }
       await saveNote(notebook.name, file, await zip.file(`${notebook.name}/${file}`)!.async('string'))
       restored++
     }
-    for (const picture of notebook.pictures) {
+    for (const picture of notebook.pictures.filter(plainFile)) {
       if (await loadNoteFile(notebook.name, picture)) continue
       await saveNoteFile(notebook.name, picture, await zip.file(`${notebook.name}/${picture}`)!.async('blob'))
     }

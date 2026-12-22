@@ -66,7 +66,7 @@ Every kind of file Sidepage opens, and what you can do with each.
 | Shortcuts | `.lnk`, `.url`, `.webloc`, `.desktop` | Where the shortcut leads, to copy or go to: a web page opens in Sidepage or the browser; in the desktop app, a file on the computer opens in Sidepage |
 | Torrents | `.torrent` | Its files and sizes, trackers and info hash. **Copy the magnet link**, **Open in the torrent app** |
 | Anything else | any | What the file is, its size and SHA-256 checksum, and what is inside: as text in a plain typeface, or as bytes |
-| A book with its notes | `.sidepage` | Opens the book and puts its notes back. See [Send one book with its notes](/data/backup#send-one-book-with-its-notes) |
+| A book with its notes, or several files and notes stitched together | `.sidepage` | Opens what is inside and puts the notes back. See [Send one book with its notes](/data/backup#send-one-book-with-its-notes) |
 | A backup | `.zip` made by **Back up all notes** | Restores your notes. See [Restore a backup](/data/backup#restore-a-backup) |
 
 ## Microsoft OneNote and Project

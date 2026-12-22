@@ -11,6 +11,7 @@ On a Mac, use <kbd>⌘</kbd> wherever this page says <kbd>Ctrl</kbd>.
 | <kbd>Ctrl</kbd> <kbd>0</kbd> | All your notes |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>N</kbd> | Quick note |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>J</kbd> | Today's journal |
+| <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>J</kbd> | Quick note from any other app, once [turned on](/notes/all-notes#write-beside-other-apps) (computer app) |
 | <kbd>Ctrl</kbd> <kbd>1</kbd> | Written notes |
 | <kbd>Ctrl</kbd> <kbd>2</kbd> | Canvas |
 | <kbd>Ctrl</kbd> <kbd>3</kbd> | Mind map |
