@@ -60,6 +60,13 @@ Click **Tidy up** above the sheet, then what it needs:
 
 Under **Read**, click **Compare two files** and pick two versions of a spreadsheet together. You see only the rows that differ: a changed cell with what it held before crossed out beside what it holds now, new rows in green and rows taken out in red. A row put in at the top does not make every row under it look changed. Tick **Every row** to see the whole sheet; each sheet has its tab at the foot, with a dot when something in it changed.
 
+## Join spreadsheets
+
+Under **Keep**, click **Join spreadsheets** and choose two or more Excel, OpenDocument or CSV files:
+
+- **Their rows one under another** makes one long table. Columns are matched by their names, wherever each file has them, and a first column can say which file each row came from.
+- **A sheet for each** puts them in one workbook, side by side as tabs.
+
 ## Related
 
 - [Every other kind of file](/reading/more-kinds)

@@ -149,6 +149,7 @@ const TOOL_SHEETS = {
   'folder-compare': lazy(() => import('./notes/FolderCompare')),
   'rename-files': lazy(() => import('./notes/RenameFiles')),
   'mail-merge': lazy(() => import('./notes/MailMerge')),
+  'join-tables': lazy(() => import('./notes/JoinTables')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1351,6 +1352,7 @@ export default function App() {
     { id: 'pictures-pdf', verb: 'keep', name: 'Pictures into one PDF', does: 'Photos, scans or screenshots as the pages of a single PDF, in name order', icon: Images, fresh: true,
       run: () => void import('./lib/batch').then(({ picturesToPdf }) => picturesToPdf(setNotice)).then(said => { if (said) setNotice(said) }) },
     { id: 'pdf-merge', verb: 'keep', name: 'Join PDFs into one', does: 'In the order you put them, or the fronts and backs of a scanned pile shuffled into place', icon: Combine, fresh: true, run: () => setToolSheet('join-pdfs') },
+    { id: 'join-tables', verb: 'keep', name: 'Join spreadsheets', does: 'Several Excel or CSV files in one: their rows one under another, or a sheet for each', icon: Table2, fresh: true, run: () => setToolSheet('join-tables') },
     { id: 'join-recordings', verb: 'keep', name: 'Join recordings', does: 'Voice notes, lectures or videos put end to end in one MP3 or MP4', icon: ListMusic, fresh: true, run: () => setJoining(true) },
     { id: 'new-pdf', verb: 'keep', name: 'New PDF from some pages', does: 'Pick pages; save them as a PDF of their own', icon: FileText, kinds: PDF, run: pdfTool('new-pdf') },
     { id: 'searchable-copy', verb: 'keep', name: 'Save a searchable copy', does: 'A scanned PDF with its words laid invisibly under each page, so any reader can search and select them', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('searchable-copy') },

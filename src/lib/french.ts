@@ -326,6 +326,14 @@ export const FRENCH: Record<string, string> = {
   'Save the letters': 'Enregistrer les lettres',
   'Saved the letter.': 'Lettre enregistrée.',
   'This list has no rows under its first one, which names the columns.': 'Cette liste n’a aucune ligne sous la première, qui nomme les colonnes.',
+  // ── Spreadsheets joined ──
+  'Join spreadsheets': 'Réunir des tableurs',
+  'Several Excel or CSV files in one: their rows one under another, or a sheet for each': 'Plusieurs fichiers Excel ou CSV en un seul : leurs lignes les unes sous les autres, ou une feuille pour chacun',
+  'Excel, OpenDocument or CSV files made into one workbook.': 'Des fichiers Excel, OpenDocument ou CSV réunis en un seul classeur.',
+  'Their rows one under another, columns matched by name': 'Leurs lignes les unes sous les autres, colonnes associées par nom',
+  'A sheet for each': 'Une feuille pour chacun',
+  'A first column saying which file each row came from': 'Une première colonne disant de quel fichier vient chaque ligne',
+  'There are no rows in these tables.': 'Ces tableaux n’ont aucune ligne.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -3164,5 +3172,7 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Writing (\d+) of (\d+)…$/, 'Écriture : $1 sur $2…'],
   [/^Saved (\d+) letters, together in a zip\.$/, '$1 lettres enregistrées, ensemble dans un zip.'],
   [/^The letter has a name whose braces do not close: (.+)$/, 'La lettre a un nom dont les accolades ne se ferment pas : $1'],
+  [/^Saved (\d+) rows in (\d+) columns\.$/, '$1 lignes enregistrées dans $2 colonnes.'],
+  [/^Saved one workbook of (\d+) sheets\.$/, 'Un classeur de $1 feuilles enregistré.'],
   [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]

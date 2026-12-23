@@ -93,6 +93,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Rename many files | Copies with numbers, dates or other words in their names |
 | Convert a data file | JSON, YAML, TOML, XML, CSV and Excel, one into another |
 | Letters from a list | Mail merge: a Word letter filled in for everyone on a spreadsheet |
+| Join spreadsheets | Several Excel or CSV files in one workbook |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |
 | Bring in notes from another app | Obsidian, Notion, Google Keep, Evernote or plain files |
