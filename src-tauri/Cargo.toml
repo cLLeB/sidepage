@@ -1,6 +1,6 @@
 [package]
 name = "sidepage"
-version = "0.50.40"
+version = "0.50.41"
 description = "Read books, documents and slides with your notes alongside"
 authors = ["cLLeB"]
 license = "GPL-3.0-or-later"
@@ -33,7 +33,7 @@ tauri-plugin-global-shortcut = "2"
 # On Windows, to turn off the web view's own pinch zoom (Sidepage zooms the page itself).
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
-windows = "0.62"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
 
 # Keep the installed app small.
 [profile.release]
