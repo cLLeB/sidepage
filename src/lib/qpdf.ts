@@ -31,6 +31,12 @@ export async function unprotectPdf(file: File, password: string) {
   await saveFileAs(`${baseName(file.name).replace(/ \(locked\)$/, '')} (unlocked).pdf`, bytes)
 }
 
+// What was filled in, signed, drawn or noted made part of the page itself, as printing to a PDF from Acrobat does: it shows
+// alike everywhere and can no longer be changed.
+export async function flattenPdf(file: File) {
+  await saveFileAs(`${baseName(file.name)} (final).pdf`, await run(file, (input, output) => ['--generate-appearances', '--flatten-annotations=all', input, output]))
+}
+
 // Packed tighter, nothing taken out. Says how much smaller it came out.
 export async function compressPdf(file: File): Promise<number> {
   const bytes = await run(file, (input, output) => ['--object-streams=generate', '--compress-streams=y', '--recompress-flate', '--compression-level=9', '--remove-unreferenced-resources=yes', input, output])

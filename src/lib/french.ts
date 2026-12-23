@@ -151,6 +151,11 @@ export const FRENCH: Record<string, string> = {
   'Every photo and figure in it as a file of its own, just as it was put in': 'Chaque photo et figure dans un fichier à part, telle qu’elle y a été mise',
   'Looking for pictures…': 'Recherche d’images…',
   'There are no pictures in this PDF to take out.': 'Il n’y a pas d’image à extraire de ce PDF.',
+  // ── A PDF made final ──
+  'Make a filled-in PDF final': 'Figer un PDF rempli',
+  'Its answers, signatures, highlights and notes made part of the page, so nobody can change them': 'Ses réponses, signatures, surlignages et notes intégrés à la page, pour que personne ne puisse les changer',
+  'Making it final…': 'Le PDF est figé…',
+  'Saved a copy whose answers and marks are part of the page.': 'Copie enregistrée, avec les réponses et les marques intégrées à la page.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',

@@ -92,3 +92,7 @@ For a book scanned open, two pages at a time. Under **Keep**, click **Cut double
 ## Take the pictures out
 
 **Keep**, **Take the pictures out of a PDF** saves every photo and figure in the PDF as a file of its own, in a zip. Photos come out just as they were put in, not drawn again; see-through parts are kept. Lines and icons smaller than 32 points are left out.
+
+## Make a filled-in PDF final
+
+**Keep**, **Make a filled-in PDF final** saves a copy in which the answers typed into a form, the signatures, highlights and notes are part of the page itself. It looks the same in every PDF reader, and they can no longer be changed or taken off. If you have just filled in or marked the PDF here, save it first with **Save a copy with my marks**, then open that copy.
