@@ -12,7 +12,7 @@ Every file has a **⋯** at the top of its tab, with what any file can have done
 | **This file alone, full screen** | Only the file, on the whole screen |
 | **Convert to…** | Another kind of document (below) |
 | **Lock with a password** | A locked copy (below) |
-| **Checksum (SHA-256)** | A fingerprint of the file, to check it is the one you meant. Click it to copy |
+| **Checksum** | A fingerprint of the file, to check it is the one you meant, or that a download is whole. Click it to copy |
 | **Show in its folder** | In the desktop app, opens the folder the file is in |
 
 ## Convert a document into another kind
@@ -47,6 +47,15 @@ They are saved together as one zip. Two files with the same name both go in.
 2. Pick the pictures.
 
 iPhone photos (HEIC), camera RAW, Photoshop, TIFF, PNG and the rest are converted on your device. One picture comes back as itself; several come back in a zip. A file that is not a picture is left out and named in the message. JPEG has no see-through parts, so they become white; PNG keeps them.
+
+## Check a download is whole
+
+Some sites give a **checksum** (MD5, SHA-1, SHA-256 and others) beside a download. To check yours:
+
+1. Open the file, then its **⋯** menu, and click **Checksum**.
+2. Paste the one the site gives. Sidepage sees which kind it is and says whether it matches.
+
+A file read where it lies on the computer, such as a film or an offline library, has no checksum here.
 
 ## Related
 

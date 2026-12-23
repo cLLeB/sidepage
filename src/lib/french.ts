@@ -258,6 +258,13 @@ export const FRENCH: Record<string, string> = {
   'What to find is a pattern (regular expression)': 'Ce qu’il faut chercher est un motif (expression régulière)',
   'Saved a copy under its new name.': 'Copie enregistrée sous son nouveau nom.',
   'Choose files': 'Choisir des fichiers',
+  // ── A checksum checked ──
+  'Kind of checksum': 'Type de somme de contrôle',
+  'The one you were given': 'Celle qu’on vous a donnée',
+  'Paste the one you were given': 'Collez celle qu’on vous a donnée',
+  'That is not a checksum.': 'Ce n’est pas une somme de contrôle.',
+  'It matches: the file is whole and unchanged.': 'Elle correspond : le fichier est entier et inchangé.',
+  'It does not match: this is another file, or it was damaged on the way.': 'Elle ne correspond pas : c’est un autre fichier, ou il a été abîmé en route.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',

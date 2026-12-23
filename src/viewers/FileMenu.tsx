@@ -1,11 +1,12 @@
 import { uiLocale } from '../lib/language'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRightLeft, Download, Expand, FolderOpen, Hash, Info, Lock, MoreHorizontal, Printer, Share2 } from 'lucide-react'
 import { onDisk, pathOf, sizeOnDisk } from '../lib/disk'
 import { WRITES, canConvert, convertFile } from '../lib/convert'
 import { Menu } from '../ui'
 import { PICTURE_EXTENSIONS, extensionOf, saveFileAs } from '../lib/platform'
 import { shareFile } from '../lib/share'
+import { readSum, sumOf, SUMS, type Sum } from '../lib/checksum'
 import { sizeOf } from './MoreViews'
 
 // What every file can have done to it, whatever kind it is, kept in one quiet menu at the top of its tab so the
@@ -53,10 +54,27 @@ export async function printFile(file: File) {
   setTimeout(() => { frame.remove(); URL.revokeObjectURL(url) }, 60_000)
 }
 
+// The file's fingerprint, and whether one given beside a download is its own (lib/checksum.ts).
+function Checksum({ file }: { file: File }) {
+  const [how, setHow] = useState<Sum>('SHA-256')
+  const [sum, setSum] = useState('')
+  const [given, setGiven] = useState('')
+  const read = given.trim() ? readSum(given) : null
+  useEffect(() => { let gone = false; setSum('…'); void file.arrayBuffer().then(bytes => sumOf(new Uint8Array(bytes), how)).then(made => { if (!gone) setSum(made) }, () => { if (!gone) setSum('') }); return () => { gone = true } }, [file, how])
+  const said = !given.trim() ? '' : !read ? 'That is not a checksum.' : sum === '…' || read.how !== how ? '' : read.sum === sum ? 'It matches: the file is whole and unchanged.' : 'It does not match: this is another file, or it was damaged on the way.'
+  return (
+    <div className="file-menu-lock">
+      <select className="stay" aria-label="Kind of checksum" value={how} onChange={e => setHow(e.target.value as Sum)}>{SUMS.map(one => <option key={one}>{one}</option>)}</select>
+      <code className="file-menu-hash" translate="no" onClick={() => void navigator.clipboard?.writeText(sum)} title="Copy">{sum}</code>
+      <input className="stay" aria-label="The one you were given" placeholder="Paste the one you were given" value={given} onChange={e => { setGiven(e.target.value); const found = readSum(e.target.value); if (found) setHow(found.how) }} />
+      {said && <small role="status">{said}</small>}
+    </div>
+  )
+}
+
 export function FileMenu({ file }: { file: File }) {
-  const [hash, setHash] = useState('')
+  const [sums, setSums] = useState(false)
   const kind = extensionOf(file.name).toUpperCase()
-  const checksum = async () => { setHash('…'); const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer()); setHash([...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')) }
   // One kind of document into another, by Pandoc.
   const [converting, setConverting] = useState('')
   const convertTo = (to: (typeof WRITES)[number]['to']) => {
@@ -95,8 +113,8 @@ export function FileMenu({ file }: { file: File }) {
           <button className="stay" disabled={password.length < 4}>Save locked copy</button>
           <small>{lockState || 'Anyone with the password, and any age program, can open it. Lost, it cannot be recovered.'}</small>
         </form>}
-        {!kept && <button className="stay" onClick={() => void checksum()}><Hash size={16} />{hash ? 'SHA-256' : 'Checksum (SHA-256)'}</button>}
-        {hash && <code className="file-menu-hash" onClick={() => void navigator.clipboard?.writeText(hash)} title="Copy">{hash}</code>}
+        {!kept && <button className="stay" aria-expanded={sums} onClick={() => setSums(!sums)}><Hash size={16} />Checksum</button>}
+        {sums && <Checksum file={file} />}
         {where && <button onClick={() => { close(); showInFolder() }}><FolderOpen size={16} />Show in its folder</button>}
         <p className="file-menu-note"><Info size={13} />{kept ? 'Read where it lies on this computer, never copied.' : where ? 'Edits are saved back into this file when you press Save.' : 'Opened in Sidepage; the file itself is never changed.'}</p>
       </div>}
