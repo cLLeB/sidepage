@@ -93,7 +93,6 @@ export const FRENCH: Record<string, string> = {
   'Choose pictures': 'Choisir des images',
   // ── Make a QR code ──
   'Make a QR code': 'Créer un code QR',
-  'From a link, any words or your Wi-Fi network, made on this device, to print or send': 'À partir d’un lien, d’un texte ou de votre réseau Wi-Fi, créé sur cet appareil, à imprimer ou envoyer',
   'Made on this device: what you write is not sent anywhere. The code never runs out.': 'Créé sur cet appareil : ce que vous écrivez n’est envoyé nulle part. Le code n’expire jamais.',
   'What it holds': 'Ce qu’il contient',
   'Words or a link': 'Un texte ou un lien',
@@ -463,6 +462,19 @@ export const FRENCH: Record<string, string> = {
   'Open it here': 'L’ouvrir ici',
   'Record': 'Enregistrer',
   'With my voice, from the microphone': 'Avec ma voix, par le micro',
+  // ── A contact or an event as a QR code ──
+  'From a link, any words, your Wi-Fi network, a contact or an event, made on this device, to print or send': 'À partir d’un lien, de mots, de votre réseau Wi-Fi, d’un contact ou d’un événement, créé sur cet appareil, à imprimer ou envoyer',
+  'A contact': 'Un contact',
+  'An event': 'Un événement',
+  'Name': 'Nom',
+  'Phone': 'Téléphone',
+  'School or company': 'École ou entreprise',
+  'Website': 'Site web',
+  'What it is': 'De quoi il s’agit',
+  'Save the contact': 'Enregistrer le contact',
+  'Save the event': 'Enregistrer l’événement',
+  'A contact any phone or address book takes in': 'Un contact que tout téléphone ou carnet d’adresses accepte',
+  'An event any calendar takes in': 'Un événement que tout agenda accepte',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',

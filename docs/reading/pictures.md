@@ -43,7 +43,7 @@ Under **Read**, click **Compare two files** and pick two pictures together. One 
 
 ## Make a QR code
 
-Under **Keep**, click **Make a QR code**. Write a link or any words, or choose **A Wi-Fi network** and give its name and password, so guests join by pointing their camera at it. The code is drawn as you type. **Save as PNG** suits screens and documents; **Save as SVG** stays sharp at any size, for a poster. It is made on your device and never expires.
+Under **Keep**, click **Make a QR code**. Write a link or any words, or choose **A Wi-Fi network** and give its name and password, so guests join by pointing their camera at it. **A contact** puts a person into the phone that reads it, and **An event** puts it into its calendar; **Save the contact** (.vcf) and **Save the event** (.ics) make files to send instead. The code is drawn as you type. **Save as PNG** suits screens and documents; **Save as SVG** stays sharp at any size, for a poster. It is made on your device and never expires.
 
 ## Put several pictures on one
 

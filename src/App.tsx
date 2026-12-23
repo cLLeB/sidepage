@@ -1356,7 +1356,7 @@ export default function App() {
     { id: 'watermark', verb: 'keep', name: 'Put your mark on pictures', does: 'Your name or your logo over many pictures at once, in the corner or all across', icon: Stamp, fresh: true, run: () => setToolSheet('watermark') },
     { id: 'long-picture', verb: 'keep', name: 'Join screenshots into a long one', does: 'A whole page or chat from screenshots that overlap, joined where they meet', icon: GalleryVertical, fresh: true, run: () => setToolSheet('long-picture') },
     { id: 'id-photo', verb: 'keep', name: 'Passport or ID photo', does: 'Your photo at the exact size a passport, a visa or a form asks for, alone or as a sheet to print', icon: IdCard, fresh: true, run: () => setToolSheet('id-photo') },
-    { id: 'make-qr', verb: 'keep', name: 'Make a QR code', does: 'From a link, any words or your Wi-Fi network, made on this device, to print or send', icon: QrCode, fresh: true, run: () => setQring(true) },
+    { id: 'make-qr', verb: 'keep', name: 'Make a QR code', does: 'From a link, any words, your Wi-Fi network, a contact or an event, made on this device, to print or send', icon: QrCode, fresh: true, run: () => setQring(true) },
     { id: 'pdf-pictures', verb: 'keep', name: 'Pages as pictures', does: 'Every page of the PDF as a JPEG, together in a zip', icon: FileImage, kinds: PDF, fresh: true, run: pdfTool('pictures') },
     { id: 'pictures-pdf', verb: 'keep', name: 'Pictures into one PDF', does: 'Photos, scans or screenshots as the pages of a single PDF, in name order', icon: Images, fresh: true,
       run: () => void import('./lib/batch').then(({ picturesToPdf }) => picturesToPdf(setNotice)).then(said => { if (said) setNotice(said) }) },
