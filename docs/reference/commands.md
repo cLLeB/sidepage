@@ -83,7 +83,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Print | The file in front (<kbd>Ctrl</kbd> <kbd>P</kbd>) |
 | Podcasts | Find, follow and listen |
 | Fill in a form, Sign, Add text to the page, Add a picture to the page | PDF |
-| Measure, Black out, Arrange pages, Add pages from another PDF, Split into pages | PDF |
+| Measure, Black out, Arrange pages, Add pages from another PDF, Split into several PDFs | PDF |
 | Join PDFs into one | Several PDFs into one |
 | Lock a PDF with a password, Take a PDF's password off, Make a PDF smaller | PDF |
 | Save a searchable copy | A scanned PDF any reader can search |

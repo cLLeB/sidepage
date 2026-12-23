@@ -1,6 +1,6 @@
 import { isMobile, isTauri, saveFileAs, baseName } from './platform'
 
-// PDF jobs that need no PDF open: several joined into one, and one split into a PDF for each page (pdf-lib, MIT).
+// PDF jobs that need no PDF open: several joined into one (pdf-lib, MIT).
 
 // Several files picked at once.
 export async function pickFiles(extensions: string[], name = 'Files'): Promise<File[]> {
@@ -32,22 +32,6 @@ export async function mergePdfs(files: File[]) {
   }
   await saveFileAs(`${baseName(files[0].name)} and ${files.length - 1} more.pdf`, await out.save())
   return out.getPageCount()
-}
-
-// Each page its own PDF, the lot in one zip.
-export async function splitPdf(file: File) {
-  const [{ PDFDocument }, { default: JSZip }] = await Promise.all([import('pdf-lib'), import('jszip')])
-  const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true })
-  const zip = new JSZip()
-  const width = String(doc.getPageCount()).length
-  for (const i of doc.getPageIndices()) {
-    const one = await PDFDocument.create()
-    const [page] = await one.copyPages(doc, [i])
-    one.addPage(page)
-    zip.file(`${baseName(file.name)} p${String(i + 1).padStart(width, '0')}.pdf`, await one.save())
-  }
-  await saveFileAs(`${baseName(file.name)} (pages).zip`, await zip.generateAsync({ type: 'uint8array' }))
-  return doc.getPageCount()
 }
 
 // Page numbers, a header, a footer and a watermark written onto every page, as Acrobat's "Header & Footer" and

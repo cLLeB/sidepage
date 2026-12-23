@@ -3,7 +3,8 @@ import * as pdfjs from 'pdfjs-dist'
 import { PdfStampCard } from './PdfStamp'
 import { PdfDetailsCard, PdfHalvesCard, PdfSheetsCard } from './PdfSheets'
 import type { Halves } from '../lib/pdfHalves'
-import { PdfLighterCard } from './PdfParts'
+import { PdfLighterCard, PdfPartsCard } from './PdfParts'
+import type { Parts } from '../lib/pdfParts'
 import type { Lighter } from '../lib/pdfPictures'
 import type { PdfDetails, Sheets } from '../lib/pdfSheets'
 import { plainProblem } from '../lib/problems'
@@ -649,6 +650,12 @@ export default function PdfView({ file }: { file: File }) {
     void (how === 'nothing' ? import('../lib/qpdf').then(({ compressPdf }) => compressPdf(file)) : import('../lib/pdfPictures').then(({ lighterPdf }) => lighterPdf(file, how, step => setBusy(step))))
       .then(share => setBusy(share ? `Saved a copy ${Math.round(share * 100)}% smaller.` : how === 'nothing' ? 'This PDF is already packed as tightly as it can be without changing its pictures.' : 'Its pictures are already as light as that: a copy would be no smaller.', 7000), error => setBusy(plainProblem(error), 7000))
   }
+  // Cut into several: at its chapters, every few pages, where asked, or into single pages (lib/pdfParts.ts).
+  const [parting, setParting] = useState(false)
+  const partNow = (parts: Parts) => {
+    setBusy('Cutting the PDF…')
+    void import('../lib/pdfParts').then(({ cutPdf }) => cutPdf(file, parts, step => setBusy(step))).then(n => { setParting(false); setBusy(n === 1 ? 'Saved it as one PDF.' : `Saved ${n} PDFs, together in a zip.`, 6000) }, error => setBusy(plainProblem(error), 7000))
+  }
   const detailsNow = (details: PdfDetails) => {
     setDetailing(false)
     void import('../lib/pdfSheets').then(({ savePdfDetails }) => savePdfDetails(file, details)).then(() => setBusy('Saved a copy with these details.', 6000), error => setBusy(plainProblem(error), 7000))
@@ -692,7 +699,7 @@ export default function PdfView({ file }: { file: File }) {
     compress: () => setLightening(true),
     flatten: () => { setBusy('Making it final…'); void import('../lib/qpdf').then(({ flattenPdf }) => flattenPdf(file)).then(() => setBusy('Saved a copy whose answers and marks are part of the page.', 6000), error => setBusy(plainProblem(error), 7000)) },
     'take-pictures': () => { setBusy('Looking for pictures…'); void import('../lib/pdfPictures').then(({ takePictures }) => takePictures(file, step => setBusy(step))).then(n => setBusy(n ? `Saved ${n} ${n === 1 ? 'picture' : 'pictures'} from this PDF.` : 'There are no pictures in this PDF to take out.', 6000), error => setBusy(plainProblem(error), 7000)) },
-    'split': () => void import('../lib/pdfTools').then(({ splitPdf }) => splitPdf(file)).then(n => setBusy(`Saved ${n} PDFs, one for each page, in a zip.`, 5000)),
+    split: () => setParting(true),
   }
   useEffect(() => {
     const run = (e: Event) => { if (placeNow()?.book === file.name) toolsByName.current[(e as CustomEvent<string>).detail]?.() }
@@ -818,6 +825,7 @@ export default function PdfView({ file }: { file: File }) {
         <span><button type="button" onClick={() => setCropping(null)}>Cancel</button><button className="primary">Save a cropped copy</button></span>
       </form>}
       {lightening && <PdfLighterCard onCancel={() => setLightening(false)} onSave={lightenNow} />}
+      {parting && <PdfPartsCard onCancel={() => setParting(false)} onSave={partNow} />}
       {halving && <PdfHalvesCard onCancel={() => setHalving(false)} onSave={halvesNow} />}
       {sheeting && <PdfSheetsCard onCancel={() => setSheeting(false)} onSave={sheetsNow} />}
       {detailing && <PdfDetailsCard file={file} onCancel={() => setDetailing(false)} onSave={detailsNow} onProblem={error => { setDetailing(false); setBusy(plainProblem(error), 7000) }} />}
