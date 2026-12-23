@@ -3006,3 +3006,13 @@ body:has(.present) .first-tip { display: none; }
 .colour-menu { min-width: 300px; }
 .colour-row { display: flex; align-items: center; gap: 6px; }
 .colour-row button { flex: none; padding: 4px 6px !important; font: 12px ui-monospace, Consolas, monospace; }
+/* A code file's outline (lib/symbols.ts), as VS Code's Outline marks its kinds. */
+.code-outlined { flex: 1; min-height: 0; display: flex; }
+.code-outlined > .with-aside { flex: 1; }
+.code-symbols button { display: flex; align-items: center; gap: 7px; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 12.5px; }
+.code-symbols i { flex: none; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 4px; font: 600 10px var(--font, system-ui); font-style: normal; color: #fff; background: #8a5cf6; }
+.code-symbols .symbol-function i, .code-symbols .symbol-method i { background: #b05bd6; }
+.code-symbols .symbol-class i { background: #e8772e; }
+.code-symbols .symbol-type i { background: #2f6fed; }
+.code-symbols .symbol-section i, .code-symbols .symbol-key i, .code-symbols .symbol-table i { background: #1f9d61; }
+.code-line.lit { background: color-mix(in srgb, #f5c518 28%, transparent); transition: background 0.6s; }

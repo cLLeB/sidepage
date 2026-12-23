@@ -3,6 +3,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Braces, Copy, GitCompareArrows, ListTree, PenLine, Play, StickyNote, WrapText, X } from 'lucide-react'
 import { Menu, Tool } from '../ui'
 import { canCompact, canTidy } from '../lib/format'
+import { hasSymbols, symbolsOf } from '../lib/symbols'
+import { Aside, WithAside, useAsideOpen } from './Aside'
 import { Editor } from './Editor'
 import { keepWords } from '../lib/library'
 import { baseName, pickFile, sendQuote } from '../lib/platform'
@@ -80,6 +82,10 @@ export default function CodeView({ file }: { file: File }) {
   const [tree, setTree] = useState(false)
   const [wrap, setWrap] = useState(() => localStorage.getItem('sidepage:code-wrap') === '1')
   const language = languageOf(file.name) ?? 'plaintext'
+  // The outline: the file's functions, classes and sections beside it, as VS Code's Outline shows them.
+  const [outlined, setOutlined] = useAsideOpen('code-outline', false)
+  const [lit, setLit] = useState(0)
+  const symbols = useMemo(() => (outlined && text !== null ? symbolsOf(text, language) : []), [outlined, text, language])
   // The colours of GitHub's code, light or dark with Sidepage's theme.
   const theme = useTheme()
   useEffect(() => {
@@ -133,9 +139,17 @@ export default function CodeView({ file }: { file: File }) {
   const digits = String(count).length
   const rows: React.ReactNode[] = []
   for (let i = first; i < last; i++) {
-    rows.push(<div className="code-line" key={i}><span className="code-no" aria-hidden>{i + 1}</span><span className="code-text" dangerouslySetInnerHTML={{ __html: coloured?.[i] ?? escape(plain[i]) }} /></div>)
+    rows.push(<div className={i + 1 === lit ? 'code-line lit' : 'code-line'} key={i}><span className="code-no" aria-hidden>{i + 1}</span><span className="code-text" dangerouslySetInnerHTML={{ __html: coloured?.[i] ?? escape(plain[i]) }} /></div>)
   }
   const pick = () => window.getSelection()?.toString().trim()
+  const goToLine = (line: number) => {
+    const el = scroller.current
+    if (!el) return
+    if (wrapping) el.querySelectorAll<HTMLElement>('.code-line')[line - 1]?.scrollIntoView({ block: 'center' })
+    else el.scrollTop = Math.max(0, (line - 4) * LINE)
+    setLit(line)
+    setTimeout(() => setLit(now => (now === line ? 0 : now)), 1600)
+  }
   const reshape = async (how: 'tidy' | 'compact') => {
     setBusy(how === 'tidy' ? 'Laying it out…' : 'Squeezing it…')
     try {
@@ -174,6 +188,7 @@ export default function CodeView({ file }: { file: File }) {
         <Tool quiet icon={WrapText} label={wrap ? 'One line each' : 'Wrap lines'} on={wrap} onClick={() => { localStorage.setItem('sidepage:code-wrap', wrap ? '0' : '1'); setWrap(!wrap) }} />
         <Tool quiet icon={Copy} label="Copy" hint="Copy the picked lines, or all of it" onClick={() => void navigator.clipboard?.writeText(pick() || text)} />
         <Tool quiet icon={StickyNote} label="Into notes" hint="The picked lines into your notes, as code" onClick={() => sendQuote({ text: '```' + language + '\n' + (pick() || text.slice(0, 6000)) + '\n```', source: baseName(file.name), book: file.name })} />
+        {hasSymbols(language) && !TREE_LANGUAGES.includes(language) && <Tool quiet icon={ListTree} label="Outline" hint="Its functions, classes and sections beside it, to go to any of them" on={outlined} onClick={() => setOutlined(!outlined)} />}
         {TREE_LANGUAGES.includes(language) && <Tool icon={ListTree} label="Tree" hint="Fold and unfold it as a tree; find a key or value; copy a path" on={tree} onClick={() => { setTree(!tree); setEditing(false) }} />}
         {tidyable && !squeezable && <Tool quiet icon={Braces} label="Format" hint="Lay it out tidily, as VS Code's Format Document does (Prettier)" onClick={() => void reshape('tidy')} />}
         {squeezable && <Menu quiet icon={Braces} label="Format" hint="Lay it out tidily, or squeeze it onto one line">
@@ -190,11 +205,17 @@ export default function CodeView({ file }: { file: File }) {
       {against && !editing ? <DiffView older={against.text} newer={text} olderName={against.name} newerName={file.name} />
         : tree && !editing ? <div className="code-tree"><Suspense fallback={null}><ValueTree text={text} language={language} /></Suspense></div>
         : editing ? <Editor key={reshaped ?? ''} name={file.name} text={reshaped ?? text} unsaved={reshaped !== null} onDone={next => { setText(next); setEditing(false); setReshaped(null) }} />
-        : <div ref={scroller} className={wrapping ? 'code-scroll wrap hljs' : 'code-scroll hljs'} style={{ ['--code-digits' as string]: digits }}>
-          <div className="code-sheet" style={wrapping ? undefined : { height: count * LINE }}>
-            <div className="code-lines" style={wrapping ? undefined : { transform: `translateY(${first * LINE}px)` }}>{rows}</div>
+        : <div className="code-outlined"><WithAside>
+          <div ref={scroller} className={wrapping ? 'aside-main code-scroll wrap hljs' : 'aside-main code-scroll hljs'} style={{ ['--code-digits' as string]: digits }}>
+            <div className="code-sheet" style={wrapping ? undefined : { height: count * LINE }}>
+              <div className="code-lines" style={wrapping ? undefined : { transform: `translateY(${first * LINE}px)` }}>{rows}</div>
+            </div>
           </div>
-        </div>}
+          <Aside id="code-outline" title="Outline" open={outlined && hasSymbols(language)} onClose={() => setOutlined(false)}>
+            {symbols.length ? <nav className="md-outline code-symbols">{symbols.map(sym => <button key={sym.line} className={`symbol-${sym.kind}`} style={{ paddingLeft: 8 + sym.depth * 14 }} title={`Line ${sym.line}`} onClick={() => goToLine(sym.line)}><i aria-hidden>{sym.kind === 'class' ? 'C' : sym.kind === 'method' ? 'm' : sym.kind === 'function' ? 'ƒ' : sym.kind === 'type' ? 'T' : sym.kind === 'table' ? '▦' : '§'}</i>{sym.name}</button>)}</nav>
+              : <p className="aside-note">Nothing named found in this file.</p>}
+          </Aside>
+        </WithAside></div>}
       {running && <div className="code-run">
         <div className="code-run-head"><b>Output</b><span className="spacer" /><button className="tool" aria-label="Run again" title="Run again" onClick={() => void run()}><Play size={14} aria-hidden /></button><button className="tool" aria-label="Close the output" title="Close" onClick={() => setRunning(false)}><X size={14} aria-hidden /></button></div>
         <div ref={output} className="code-run-out run-out" />
