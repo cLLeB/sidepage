@@ -2842,3 +2842,6 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 /* A photo's Info (viewers/PhotoInfo.tsx): where it was taken, on a small map. */
 .photo-map { height: 180px; margin: 0 4px 6px; border-radius: 12px; overflow: hidden; background: var(--surface, var(--bg)); }
 .photo-map-link { display: inline-flex; align-items: center; gap: 6px; margin: 0 4px 12px; font-size: 12.5px; }
+/* What a key did in the player, for a moment in the middle, as YouTube shows it. */
+.media-host { position: relative; }
+.media-flash { position: absolute; z-index: 5; top: 38%; left: 50%; translate: -50% -50%; padding: 8px 16px; border-radius: 999px; background: rgb(0 0 0 / 0.62); color: #fff; font-size: 15px; font-weight: 600; pointer-events: none; animation: aside-fade 120ms ease-out; }

@@ -658,6 +658,67 @@ function Recording({ file }: { file: File }) {
       setBusy('')
     } catch (error) { setBusy(addonProblem(error)); setTimeout(() => setBusy(''), 6000) }
   }
+  // Subtitles lying beside a film with its name (film.srt, film.vtt) come on by themselves, as VLC finds them.
+  useEffect(() => {
+    if (!video) return
+    let gone = false
+    void import('../lib/disk').then(async ({ besideIt }) => {
+      for (const ending of ['srt', 'vtt']) {
+        const bytes = await besideIt(file.name, ending)
+        if (gone || !bytes) continue
+        const text = new TextDecoder().decode(bytes)
+        setSubs(URL.createObjectURL(new Blob([/^\uFEFF?WEBVTT/.test(text) ? text : toVtt(text)], { type: 'text/vtt' })))
+        return
+      }
+    })
+    return () => { gone = true }
+  }, [file, video])
+  // The keys of YouTube and VLC, while the recording is the panel in front and nothing is being typed: Space or K to
+  // play and pause, J and L ten seconds, the arrows five seconds and the volume, M quiet, F full screen, C the
+  // subtitles, G and H the subtitles earlier or later, comma and full stop a frame, < and > the speed, 0 to 9 a
+  // tenth of the way. What a key did is shown for a moment in the middle.
+  const host = useRef<HTMLDivElement>(null)
+  const [flash, setFlash] = useState('')
+  const flashTimer = useRef(0)
+  const shift = useRef(0)
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      const el = player.current, box = host.current
+      if (!el || !box || e.ctrlKey || e.metaKey || e.altKey || !box.offsetParent) return
+      const target = e.target as HTMLElement | null
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
+      const group = box.closest('.dv-groupview')
+      if (group && !group.classList.contains('dv-active-group')) return
+      if (target && target !== document.body && !box.closest('.dv-groupview')?.contains(target)) return
+      const say = (text: string) => { setFlash(text); clearTimeout(flashTimer.current); flashTimer.current = window.setTimeout(() => setFlash(''), 800) }
+      const seek = (by: number) => { el.currentTime = Math.max(0, Math.min(el.duration || Infinity, el.currentTime + by)); say(`${by > 0 ? '+' : '−'}${Math.abs(by)} s`) }
+      const key = e.key
+      const act = (action: () => void) => { e.preventDefault(); e.stopPropagation(); action() }
+      if (key === ' ' || key === 'k' || key === 'K') act(() => { if (el.paused) { void el.play(); say('Play') } else { el.pause(); say('Pause') } })
+      else if (key === 'j' || key === 'J') act(() => seek(-10))
+      else if (key === 'l' || key === 'L') act(() => seek(10))
+      else if (key === 'ArrowLeft') act(() => seek(-5))
+      else if (key === 'ArrowRight') act(() => seek(5))
+      else if (key === 'ArrowUp' || key === 'ArrowDown') act(() => { el.muted = false; el.volume = Math.max(0, Math.min(1, Math.round((el.volume + (key === 'ArrowUp' ? 0.1 : -0.1)) * 10) / 10)); say(`Volume ${Math.round(el.volume * 100)}%`) })
+      else if (key === 'm' || key === 'M') act(() => { el.muted = !el.muted; say(el.muted ? 'Quiet' : 'Sound on') })
+      else if ((key === 'f' || key === 'F') && video) act(() => { if (document.fullscreenElement) void document.exitFullscreen(); else void el.requestFullscreen?.() })
+      else if ((key === 'c' || key === 'C') && video && el.textTracks.length) act(() => { const track = el.textTracks[0]; track.mode = track.mode === 'showing' ? 'hidden' : 'showing'; say(track.mode === 'showing' ? 'Subtitles on' : 'Subtitles off') })
+      else if ((key === 'g' || key === 'G' || key === 'h' || key === 'H') && video && el.textTracks.length) act(() => {
+        const by = key.toLowerCase() === 'h' ? 0.1 : -0.1
+        for (const cue of [...(el.textTracks[0].cues ?? [])]) { cue.startTime = Math.max(0, cue.startTime + by); cue.endTime = Math.max(0, cue.endTime + by) }
+        shift.current = Math.round((shift.current + by) * 10) / 10
+        say(shift.current ? `Subtitles ${Math.abs(shift.current).toFixed(1)} s ${shift.current > 0 ? 'later' : 'earlier'}` : 'Subtitles on time')
+      })
+      else if ((key === ',' || key === '.') && video) act(() => { el.pause(); el.currentTime = Math.max(0, el.currentTime + (key === '.' ? 1 / 30 : -1 / 30)); say(key === '.' ? 'Next frame' : 'Frame before') })
+      else if (key === '>' || key === '<') act(() => { const steps = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]; const i = steps.findIndex(s => s >= speed - 0.001); const next = steps[Math.max(0, Math.min(steps.length - 1, (i < 0 ? 3 : i) + (key === '>' ? 1 : -1)))]; setSpeed(next); say(`${next}×`) })
+      else if (/^[0-9]$/.test(key) && el.duration) act(() => { el.currentTime = (el.duration * Number(key)) / 10; say(`${Number(key) * 10}%`) })
+      else if (key === 'Home') act(() => { el.currentTime = 0; say('Start') })
+      else if (key === 'End' && el.duration) act(() => { el.currentTime = el.duration - 0.1; say('End') })
+    }
+    addEventListener('keydown', press)
+    return () => removeEventListener('keydown', press)
+  }, [video, speed])
+  useEffect(() => { shift.current = 0 }, [subs])
   const Player = video ? 'video' : 'audio'
   // What a player does besides playing: go round again, repeat a stretch (A to B), stop after a while (for falling
   // asleep to an audiobook), float a video over other windows, and take the frame on screen.
@@ -735,11 +796,11 @@ function Recording({ file }: { file: File }) {
       {video && <Tool quiet icon={Rewind} label="Back 15 s" onClick={() => by(-15)} />}
       {video && <Tool quiet icon={FastForward} label="On 15 s" onClick={() => by(15)} />}
       <select className="media-speed" value={speed} onChange={e => setSpeed(Number(e.target.value))} aria-label="Speed">
-        {[0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3].map(s => <option key={s} value={s}>{s}×</option>)}
+        {[0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3].map(s => <option key={s} value={s}>{s}×</option>)}
       </select>
       <Tool quiet icon={StickyNote} label="Note at this moment" hint="Start a note stamped with this moment" onClick={noteHere} />
       <Spill>
-        {video && <Tool quiet icon={Captions} label="Subtitles" hint="Add subtitles from a .srt or .vtt file" onClick={() => void addSubtitles()} />}
+        {video &&  <Tool quiet icon={Captions} label="Subtitles" hint="Add subtitles from a .srt or .vtt file (C shows and hides them, G and H move them earlier or later)" onClick={() => void addSubtitles()} />}
         <Tool quiet icon={FileText} label="Write out the words" hint="Write out what is said, on this device, into your notes" onClick={() => void writeOut()} />
         {!video && (file.size || Infinity) < 60 * 1048576 && <Tool quiet icon={AudioWaveform} label="Waveform" hint="See the sound, and mark a stretch of it to keep" on={wave} onClick={() => setWave(!wave)} />}
       </Spill>
@@ -770,7 +831,8 @@ function Recording({ file }: { file: File }) {
         </div>
       </Menu>
     </>}>
-      <div className={video ? 'media-host video' : 'media-host audio'}>
+      <div ref={host} className={video ? 'media-host video' : 'media-host audio'}>
+        {flash && <div className="media-flash" role="status">{flash}</div>}
         {!video && (cover ? <img className="media-cover" src={cover} alt="" /> : <div className="media-cover blank" style={artOf(title)}><Music size={64} strokeWidth={1.5} aria-hidden /></div>)}
         {!video && <h2 className="media-title">{title}</h2>}
         {url && <Player ref={player} src={url} controls={video} preload="metadata" playsInline onError={() => void unplayable()} onLoadedMetadata={e => void pictured(e.currentTarget as HTMLVideoElement)}>
