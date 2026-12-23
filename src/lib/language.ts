@@ -140,6 +140,11 @@ function stop() {
   document.documentElement.lang = 'en'
 }
 
+// Words to look something up by, as they are typed or read: without capitals or accents, and what the app calls it in French
+// beside its English name while French is shown.
+export const plainly = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[’ʼ]/g, "'")
+export const lookupText = (...parts: string[]) => plainly(parts.map(part => { const said = table[part.trim()]; return said ? `${part} ${said}` : part }).join(' '))
+
 export function setLanguage(language: Language) {
   setPref('language', language)
   stop()

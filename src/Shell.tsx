@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { NotebookPen, Plus, ChevronDown, ChevronUp, CircleHelp, Home as HomeIcon, Map as MapIcon, Search, Settings2, Sparkle, X, LayoutGrid } from 'lucide-react'
+import { lookupText, plainly } from './lib/language'
 import { VERBS, VERB_ORDER, fits, isFresh, kindName, markTried, tell, toldAbout, type Feature, type Verb } from './lib/features'
 
 // How Sidepage finds its way round each kind of device. Every feature lives in one list (lib/features.ts) and is
@@ -37,14 +38,14 @@ function Row({ feature, blocked, onRun }: { feature: Feature; blocked: boolean; 
   )
 }
 
-const matches = (feature: Feature, words: string[]) => words.every(word => `${feature.name} ${feature.does} ${VERBS[feature.verb].name}`.toLowerCase().includes(word))
+const matches = (feature: Feature, words: string[]) => { const text = lookupText(feature.name, feature.does, VERBS[feature.verb].name); return words.every(word => text.includes(word)) }
 
 // One verb's tools: those for the file in front first, then the rest. Typing searches every verb.
 export function Drawer({ verb, features, ext, empty, form, onClose, onAtlas }: {
   verb: Verb; features: Feature[]; ext: string; empty: boolean; form: Form; onClose(): void; onAtlas(): void
 }) {
   const [wanted, setWanted] = useState('')
-  const words = wanted.toLowerCase().split(/\s+/).filter(Boolean)
+  const words = plainly(wanted).split(/\s+/).filter(Boolean)
   const mine = features.filter(feature => feature.verb === verb)
   const shown = words.length ? features.filter(feature => matches(feature, words)) : mine
   const here = words.length ? [] : shown.filter(feature => fits(feature, ext))
@@ -188,7 +189,7 @@ export function MoreSheet({ onVerb, onAtlas, onSettings, onHelp, onClose }: { on
 export function Atlas({ features, empty, onClose }: { features: Feature[]; empty: boolean; onClose(): void }) {
   const [wanted, setWanted] = useState('')
   const [only, setOnly] = useState<Verb | 'new' | null>(null)
-  const words = wanted.toLowerCase().split(/\s+/).filter(Boolean)
+  const words = plainly(wanted).split(/\s+/).filter(Boolean)
   const shown = features.filter(feature => (!words.length || matches(feature, words)) && (!only || (only === 'new' ? isFresh(feature) : feature.verb === only)))
   const fresh = features.filter(isFresh).length
   const input = useRef<HTMLInputElement>(null)

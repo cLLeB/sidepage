@@ -1,6 +1,6 @@
 import { NATURAL_VOICES } from './lib/natural'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { uiLocale } from './lib/language'
+import { lookupText, plainly, uiLocale } from './lib/language'
 import { BookA, Play, Search, Square, Timer, X, type LucideIcon } from 'lucide-react'
 import { Menu, Tool } from './ui'
 import { usePref } from './lib/prefs'
@@ -17,8 +17,9 @@ export function Palette({ commands, onClose }: { commands: Command[]; onClose():
   const [at, setAt] = useState(0)
   const list = useRef<HTMLDivElement>(null)
   const found = useMemo(() => {
-    const words = wanted.toLowerCase().split(/\s+/).filter(Boolean)
-    return commands.filter(command => words.every(word => `${command.name} ${command.group} ${command.about ?? ''}`.toLowerCase().includes(word))).slice(0, 60)
+    const words = plainly(wanted).split(/\s+/).filter(Boolean)
+    if (!words.length) return commands.slice(0, 60)
+    return commands.filter(command => { const text = lookupText(command.name, command.group, command.about ?? ''); return words.every(word => text.includes(word)) }).slice(0, 60)
   }, [commands, wanted])
   useEffect(() => { setAt(0) }, [wanted])
   useEffect(() => { list.current?.querySelector('.on')?.scrollIntoView({ block: 'nearest' }) }, [at])
