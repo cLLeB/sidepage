@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { artOf, MediaTransport } from './Transport'
-import { Search, ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Music, RotateCw, Square, ChartLine, ClipboardList, TableProperties, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut , WandSparkles , SlidersHorizontal , Tags as TagsIcon } from 'lucide-react'
+import { Search, ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Music, RotateCw, Square, ChartLine, ClipboardList, TableProperties, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut , WandSparkles , SlidersHorizontal , Tags as TagsIcon , LayoutGrid } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Menu, Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen } from './Aside'
@@ -1050,6 +1050,13 @@ function Recording({ file }: { file: File }) {
   const [tagging, setTagging] = useState(false)
   const [known, setKnown] = useState<Partial<Tags>>({})
   const saveTags = (tags: Tags, picture: Uint8Array | null) => void import('../lib/recordingChange').then(({ tagJob }) => convertTo(tagJob(file.name, tags, picture), true))
+  const saveFrames = async () => {
+    try {
+      const { framesSheet } = await import('../lib/recordingChange'), { pictureBytes } = await import('../lib/pictures')
+      await saveFileAs(`${baseName(file.name)} (moments).jpg`, await pictureBytes(await framesSheet(url, file.name, (done, total) => setBusy(`Taking moment ${done} of ${total}…`)), 'jpeg'))
+      setBusy('Saved.'); setTimeout(() => setBusy(''), 3000)
+    } catch (error) { setBusy(addonProblem(error)); setTimeout(() => setBusy(''), 6000) }
+  }
   // The sound as a waveform (wavesurfer.js, BSD-3-Clause), following the player: drag across it to mark a stretch,
   // then keep that stretch as a sound file of its own or note it with its times. Kept to files a device can hold
   // whole, as the waveform is drawn from the whole sound.
@@ -1127,6 +1134,7 @@ function Recording({ file }: { file: File }) {
             <hr />
             {'pictureInPictureEnabled' in document && <button onClick={() => void (player.current as HTMLVideoElement | null)?.requestPictureInPicture?.()}><PictureInPicture2 size={16} />Float over other windows</button>}
             <button onClick={frameToNotes}><Camera size={16} />This frame into notes</button>
+            <button onClick={() => void saveFrames()}><LayoutGrid size={16} />Moments of it on one picture</button>
             <button onClick={saveFrame}><Download size={16} />Save this frame as a picture</button>
           </>}
         </div>

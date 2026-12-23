@@ -450,6 +450,9 @@ export const FRENCH: Record<string, string> = {
   'Artist': 'Artiste',
   'Album': 'Album',
   'Genre': 'Genre',
+  // ── Moments of a video ──
+  'Moments of it on one picture': 'Des moments réunis sur une image',
+  'This video could not be read frame by frame.': 'Cette vidéo n’a pas pu être lue image par image.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -3297,5 +3300,6 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Nothing in common was found above picture (.+): it is put right under the one before\.$/, 'Rien en commun n’a été trouvé au-dessus de l’image $1 : elle est placée juste sous la précédente.'],
   [/^Saved: (\d+) × (\d+) px\.$/, 'Enregistrée : $1 × $2 px.'],
   [/^Saved (\d+) photos on one sheet\. Print it at its own size \(100%\)\.$/, '$1 photos sur une planche. Imprimez-la à sa taille réelle (100 %).'],
+  [/^Taking moment (\d+) of (\d+)…$/, 'Moment $1 sur $2…'],
   [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]

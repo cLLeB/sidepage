@@ -1,5 +1,5 @@
 import type { Job } from './media'
-import { extensionOf } from './platform'
+import { baseName, extensionOf } from './platform'
 
 // A recording changed as Audacity, HandBrake and a phone's editor change it: louder, faster (its voice kept at its pitch),
 // turned, muted, or faded in and out; its subtitles put into it; what a player shows of it (title, artist, cover) written.
@@ -47,4 +47,37 @@ export function tagJob(name: string, tags: Tags, cover: Uint8Array | null): Job 
   const where = ['ogg', 'oga', 'opus'].includes(ext) ? '-metadata:s:a:0' : '-metadata'
   return { id: 'tagged', name: '', ext, tag: 'named', files: cover ? [{ name: 'cover.jpg', bytes: cover }] : [], args: s => [...s, ...(cover ? ['-i', 'cover.jpg'] : []), '-map', '0:a', ...(cover ? ['-map', '1:v', '-disposition:v:0', 'attached_pic', '-metadata:s:v', 'title=Album cover', '-metadata:s:v', 'comment=Cover (front)'] : canCover(name) ? ['-map', '0:v?'] : []), '-c', 'copy', '-map_metadata', '0',
     ...Object.entries(said).flatMap(([key, value]) => [where, `${key}=${value}`]), ...(ext === 'mp3' ? ['-id3v2_version', '3', '-write_id3v1', '1'] : []), ...(ext === 'm4b' ? ['-f', 'ipod'] : [])] }
+}
+
+// Moments of a video side by side on one picture, each with its time, as VLC's and Media Player Classic's thumbnail sheets.
+export async function framesSheet(url: string, name: string, onStep: (done: number, total: number) => void): Promise<HTMLCanvasElement> {
+  const video = document.createElement('video')
+  Object.assign(video, { muted: true, preload: 'auto', src: url, playsInline: true })
+  const once = (event: string) => new Promise<void>((done, fail) => { const timer = setTimeout(() => fail(new Error('This video could not be read frame by frame.')), 20000); video.addEventListener(event, () => { clearTimeout(timer); done() }, { once: true }); video.addEventListener('error', () => { clearTimeout(timer); fail(new Error('This video could not be read frame by frame.')) }, { once: true }) })
+  await once('loadeddata')
+  // A recording made live does not say how long it is until it is looked for at its end.
+  if (!Number.isFinite(video.duration)) { const found = once('durationchange'); video.currentTime = 1e9; await found }
+  const seconds = video.duration, tall = video.videoHeight > video.videoWidth, across = tall ? 6 : 4, count = seconds < 8 ? across * 2 : across * (tall ? 3 : 5)
+  const w = Math.min(tall ? 260 : 400, video.videoWidth), h = Math.round(w * video.videoHeight / video.videoWidth), gap = 10, head = 56
+  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d')!
+  canvas.width = across * (w + gap) + gap; canvas.height = head + Math.ceil(count / across) * (h + gap) + gap
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height)
+  const clock = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map((n, i) => i ? String(n).padStart(2, '0') : n).join(':').replace(/^0:/, '')
+  ctx.fillStyle = '#17191c'; ctx.font = '600 20px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.fillText(baseName(name), gap + 2, head / 2, canvas.width * 0.7)
+  ctx.font = '15px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.fillText(`${clock(seconds)} · ${video.videoWidth} × ${video.videoHeight}`, canvas.width - gap - 2, head / 2)
+  for (let i = 0; i < count; i++) {
+    onStep(i + 1, count)
+    const at = seconds * (i + 0.5) / count, ready = once('seeked')
+    video.currentTime = at
+    await ready
+    const x = gap + i % across * (w + gap), y = head + Math.floor(i / across) * (h + gap)
+    ctx.drawImage(video, x, y, w, h)
+    const said = clock(at)
+    ctx.font = '600 13px system-ui, sans-serif'
+    const wide = ctx.measureText(said).width + 10
+    ctx.fillStyle = 'rgb(0 0 0 / 0.65)'; ctx.fillRect(x + w - wide - 5, y + h - 25, wide, 20)
+    ctx.fillStyle = '#ffffff'; ctx.fillText(said, x + w - 10, y + h - 14.5)
+  }
+  video.removeAttribute('src'); video.load()
+  return canvas
 }

@@ -22,7 +22,7 @@ Under **Repeat, sleep and more**:
 - **Go round again at the end** plays the recording over and over.
 - **A** and **B** mark a stretch; it then plays over and over, for learning a passage or a song.
 - **Sleep** stops playing after the time you choose.
-- For a video: **Float over other windows** (picture in picture), **This frame into notes**, and **Save this frame as a picture**.
+- For a video: **Float over other windows** (picture in picture), **This frame into notes**, **Save this frame as a picture**, and **Moments of it on one picture**: a sheet of frames from start to end, each with its time.
 
 ### Mark a stretch on the waveform
 
