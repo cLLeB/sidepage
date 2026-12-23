@@ -225,6 +225,13 @@ export const FRENCH: Record<string, string> = {
   'Whole words only': 'Mots entiers seulement',
   'A pattern (regular expression)': 'Un motif (expression régulière)',
   'Permission wasn’t given. Allow it when asked, then try again.': 'L’autorisation n’a pas été donnée. Acceptez quand on vous la demande, puis réessayez.',
+  // ── What takes up the room ──
+  'What takes up the room': 'Ce qui prend de la place',
+  'A folder drawn as tiles as large as its files, to see at a glance what fills it': 'Un dossier dessiné en carrés grands comme ses fichiers, pour voir d’un coup d’œil ce qui le remplit',
+  'Each tile is as large as the file or folder it stands for. Click a folder to go into it. Nothing is changed or deleted.': 'Chaque carré est grand comme le fichier ou le dossier qu’il représente. Cliquez sur un dossier pour y entrer. Rien n’est modifié ni supprimé.',
+  'There is nothing in this folder that takes up room.': 'Rien dans ce dossier ne prend de place.',
+  'Code and data': 'Code et données',
+  'Everything else': 'Tout le reste',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',

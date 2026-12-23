@@ -78,6 +78,13 @@ Sidepage forgets the folder. **The files themselves are not touched.** For files
 
 It looks in texts, code, PDFs, Word, PowerPoint, Excel, OpenDocument, e-books and saved emails. **Aa** matches capitals, **ab** finds whole words only, and **.*** takes a pattern. **Only in files called** keeps it to some files, such as **\*.docx** or **report**. A scanned PDF has no words to find until you save a searchable copy of it.
 
+## See what takes up the room
+
+1. Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **What takes up the room**.
+2. Pick the folder.
+
+Each tile is as large as the file or folder it stands for, coloured by its kind. Click a folder to go into it, or a file to open it. Below, the room each kind of file takes. Nothing is ever changed or deleted.
+
 ## Related
 
 - [Open books and files](/reading/open-files)

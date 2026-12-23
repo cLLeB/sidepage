@@ -88,6 +88,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Lock a PDF with a password, Take a PDF's password off, Make a PDF smaller | PDF |
 | Save a searchable copy | A scanned PDF any reader can search |
 | Find words in a folder | Inside every file of a folder |
+| What takes up the room | A folder drawn as tiles as large as its files |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |
 | Bring in notes from another app | Obsidian, Notion, Google Keep, Evernote or plain files |
