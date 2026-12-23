@@ -6,6 +6,7 @@ import { readText } from '../lib/ocr'
 import { Menu, Tool } from '../ui'
 import { WithAside, useAsideOpen } from './Aside'
 import { PhotoInfoAside } from './PhotoInfo'
+import { ColourTool, useColourPick } from './ColourPick'
 import { baseName, saveFileAs, sendClip, sendQuote } from '../lib/platform'
 
 // A single picture (JPG, PNG, GIF, WebP, …), shown to fit the panel. Tap it to see it at full size and scroll.
@@ -20,6 +21,7 @@ export default function ImageView({ file, extra, original }: { file: File; extra
 }
 function PicturePane({ file, original, extra, onEdited }: { file: File; original: File; extra?: React.ReactNode; onEdited(next: File): void }) {
   const [info, setInfo] = useAsideOpen('photo-info', false)
+  const colour = useColourPick()
   const [marking, setMarking] = useState<HTMLCanvasElement | null>(null)
   const [url, setUrl] = useState('')
   const zoomBody = useRef<HTMLDivElement>(null)
@@ -161,8 +163,9 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
             <p className="menu-note">{size}{size ? ' · ' : ''}{(file.size / 1024 < 1024 ? `${Math.round(file.size / 1024)} KB` : `${(file.size / 1048576).toFixed(1)} MB`)}</p>
           </div>
         </Menu>
-        {busy && <span className="viewer-pos">{busy}</span>}
+        {(busy || colour.said || colour.aiming) && <span className="viewer-pos">{busy || colour.said || 'Click a spot on the picture'}</span>}
         <span className="spacer" />
+        <ColourTool pick={colour} />
         <Tool icon={SquareDashed} label="Picture cards" hint="Cover the labels on this picture: each one becomes a flashcard" on={carding} onClick={() => setCarding(true)} />
         <Tool icon={ScanText} label="Read text" hint="Put the words in this picture into your notes" onClick={() => void words()} />
         <Tool icon={Eraser} label="Remove background" hint="Take the background away, on this device (ISNet)" onClick={() => void removeBackground()} />
@@ -199,7 +202,7 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
             <button className="soft" onClick={() => setCropping(null)}>Cancel</button>
             <button className="primary" disabled={cropping.w < 0.02 || cropping.h < 0.02} onClick={() => { setCrop(cropping); setCropping(null) }}>Crop</button>
           </span>
-        </span> : <img src={url} alt={file.name} style={{ transform: shownAs, filter: filter || undefined, clipPath: crop ? `inset(${crop.y * 100}% ${(1 - crop.x - crop.w) * 100}% ${(1 - crop.y - crop.h) * 100}% ${crop.x * 100}%)` : undefined }} onClick={() => setFull(!full)} />)}
+        </span> : <img src={url} alt={file.name} onClick={e => { if (!colour.pickAt(e)) setFull(!full) }} style={{ transform: shownAs, filter: filter || undefined, clipPath: crop ? `inset(${crop.y * 100}% ${(1 - crop.x - crop.w) * 100}% ${(1 - crop.y - crop.h) * 100}% ${crop.x * 100}%)` : undefined, cursor: colour.aiming ? 'crosshair' : undefined }} />)}
       </div>
       <PhotoInfoAside file={original} open={info} onClose={() => setInfo(false)} />
       </WithAside></div>
