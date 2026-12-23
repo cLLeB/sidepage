@@ -140,6 +140,7 @@ const BringIn = lazy(() => import('./notes/BringIn'))
 const Stitch = lazy(() => import('./notes/Stitch'))
 const ShrinkPictures = lazy(() => import('./notes/Shrink'))
 const Duplicates = lazy(() => import('./notes/Duplicates'))
+const Collage = lazy(() => import('./notes/Collage'))
 const PackFiles = lazy(() => import('./notes/Pack'))
 const DiffView = lazy(() => import('./viewers/DiffView').then(m => ({ default: m.DiffView })))
 const GitBackup = lazy(() => import('./notes/GitBackup'))
@@ -340,6 +341,7 @@ export default function App() {
   const [bringing, setBringing] = useState(false)
   const [stitching, setStitching] = useState<string[] | null>(null)
   const [shrinking, setShrinking] = useState(false)
+  const [collaging, setCollaging] = useState(false)
   const [doubles, setDoubles] = useState(false)
   const [packing, setPacking] = useState(false)
   const [diffing, setDiffing] = useState<{ older: string; newer: string; olderName: string; newerName: string } | null>(null)
@@ -1304,6 +1306,7 @@ export default function App() {
     { id: 'pictures-png', verb: 'keep', name: 'Convert pictures to PNG', does: 'Many at once, see-through parts kept', icon: ImageIcon, fresh: true,
       run: () => void import('./lib/batch').then(({ convertPictures }) => convertPictures('png', setNotice)).then(said => { if (said) setNotice(said) }) },
     { id: 'pictures-smaller', verb: 'keep', name: 'Make pictures smaller', does: 'Many at once, to send or to post: no side longer than you choose, packed tighter', icon: ImageDown, fresh: true, run: () => setShrinking(true) },
+    { id: 'collage', verb: 'keep', name: 'Pictures on one sheet', does: 'A collage, a before and after, or a contact sheet with names, saved as one picture', icon: LayoutGrid, fresh: true, run: () => setCollaging(true) },
     { id: 'pdf-pictures', verb: 'keep', name: 'Pages as pictures', does: 'Every page of the PDF as a JPEG, together in a zip', icon: FileImage, kinds: PDF, fresh: true, run: pdfTool('pictures') },
     { id: 'pictures-pdf', verb: 'keep', name: 'Pictures into one PDF', does: 'Photos, scans or screenshots as the pages of a single PDF, in name order', icon: Images, fresh: true,
       run: () => void import('./lib/batch').then(({ picturesToPdf }) => picturesToPdf(setNotice)).then(said => { if (said) setNotice(said) }) },
@@ -1470,6 +1473,7 @@ export default function App() {
       </div></div>}
       {packing && <Suspense fallback={null}><PackFiles onClose={() => setPacking(false)} onGo={pack => { setPacking(false); void import('./lib/batch').then(({ zipFiles }) => zipFiles(setNotice, pack)).then(said => { if (said) setNotice(said) }, error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
       {doubles && <Suspense fallback={null}><Duplicates onClose={() => setDoubles(false)} /></Suspense>}
+      {collaging && <Suspense fallback={null}><Collage onClose={() => setCollaging(false)} /></Suspense>}
       {shrinking && <Suspense fallback={null}><ShrinkPictures onClose={() => setShrinking(false)} onGo={shrink => { setShrinking(false); void import('./lib/batch').then(async ({ shrinkPictures }) => { const { pickFiles } = await import('./lib/pdfTools'); const files = await pickFiles(['*'], 'Pictures'); if (files.length) setNotice(await shrinkPictures(files, shrink, setNotice)) }).catch(error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
       {bringing && <Suspense fallback={null}><BringIn onClose={() => setBringing(false)} /></Suspense>}
       {gitting && <Suspense fallback={null}><GitBackup onClose={() => setGitting(false)} /></Suspense>}

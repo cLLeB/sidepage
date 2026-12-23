@@ -79,6 +79,18 @@ export const FRENCH: Record<string, string> = {
   'Highest': 'Le plus haut',
   '(empty)': '(vide)',
   'Too big to show whole: the CSV has all of it': 'Trop grand pour être affiché en entier : le CSV contient tout',
+  // ── Pictures on one sheet ──
+  'Pictures on one sheet': 'Des images sur une seule feuille',
+  'A collage, a before and after, or a contact sheet with names, saved as one picture': 'Un collage, un avant-après ou une planche-contact avec les noms, en une seule image',
+  'Photos, screenshots or scans side by side in one picture: a collage, a before and after, or a contact sheet with their names.': 'Des photos, captures ou scans côte à côte dans une seule image : un collage, un avant-après ou une planche-contact avec leurs noms.',
+  'Touch one picture, then another, to change their places.': 'Touchez une image, puis une autre, pour les échanger.',
+  'In a row': 'Par rangée',
+  'Space': 'Espace',
+  'Squares': 'Carrés',
+  'Names under them': 'Noms en dessous',
+  'Black behind': 'Fond noir',
+  'Add more': 'En ajouter',
+  'Choose pictures': 'Choisir des images',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -2888,4 +2900,5 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Looking at (\d+) of (\d+)…$/, 'Examen de $1 sur $2…'],
   [/^(\d+) cells? (?:is|are) not a number and left out$/, '$1 cellule(s) sans nombre laissée(s) de côté'],
   [/^(Sum|Average|Lowest|Highest) of (.+)$/, (_, way: string, what: string) => `${{ Sum: 'Somme', Average: 'Moyenne', Lowest: 'Le plus bas', Highest: 'Le plus haut' }[way]} : ${what}`],
+  [/^A collage holds (\d+) pictures at most\.$/, 'Un collage contient au plus $1 images.'],
 ]

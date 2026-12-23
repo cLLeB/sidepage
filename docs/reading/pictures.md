@@ -33,6 +33,10 @@ Click **Adjust and save** (the sliders) in the picture's bar:
 
 Click **Read codes** in the picture's bar. Every code found is listed with what it says: a link is shown whole and opens only if you click it, a Wi-Fi network shows its name and password, a book's barcode can be looked up. Any of them can be copied or put in your notes. The picture is read on your device; the reader is downloaded the first time.
 
+## Put several pictures on one
+
+Under **Keep**, click **Pictures on one sheet** and choose up to 60 pictures. Set how many go in a row and the space between them, show them whole or as **Squares**, and add **Names under them** for a contact sheet. Touch one picture and then another to change their places. **Save as JPEG** or **Save as PNG** saves the sheet; your pictures are not changed.
+
 ## Convert many pictures at once
 
 To turn a batch of pictures into JPEG or PNG (for example iPhone photos that another app cannot open), see [Convert pictures](/data/convert-and-lock#convert-many-pictures).

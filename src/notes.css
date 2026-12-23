@@ -277,3 +277,11 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 .copies-list { display: grid; gap: 10px; max-height: 44dvh; overflow: auto; }
 .copies-list section { display: grid; gap: 2px; }
 .copies-list button { padding: 6px 10px; border: 0; border-radius: 8px; background: var(--hover); color: inherit; font: inherit; font-size: 13px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+/* Several pictures on one sheet (notes/Collage.tsx). */
+.palette.shrink.collage { grid-template-columns: minmax(0, 1fr); width: min(620px, calc(100vw - 24px)); }
+.collage-view { display: grid; grid-template-columns: minmax(0, max-content); justify-content: center; justify-items: center; max-height: 42dvh; overflow: auto; }
+.collage-view > div { position: relative; line-height: 0; }
+.collage-view canvas { max-width: 100%; height: auto; border-radius: 6px; box-shadow: 0 0 0 1px var(--border); }
+.collage-view button { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; }
+.collage-view button:is(:hover, .on, :focus-visible) { box-shadow: inset 0 0 0 3px var(--accent); }
+.collage-ways { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13.5px; } .collage-ways label { display: inline-flex; gap: 6px; align-items: center; }
