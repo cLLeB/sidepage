@@ -241,6 +241,68 @@ export function SheetView({ file }: { file: File }) {
     }
   }, [range, html]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setRange(null), [html])
+  // Sorting and filtering from a column's letter, as Excel's AutoFilter does: A to Z, Z to A, or only the rows whose
+  // value is ticked. Only the view changes (formulas and the file stay as they are); a first row of names stays on top.
+  const [view, setView] = useState<{ sort?: { column: string; down: boolean }; only: Record<string, string[]> }>({ only: {} })
+  const [columnMenu, setColumnMenu] = useState<{ column: string; x: number; y: number; values: string[]; wanted: string } | null>(null)
+  useEffect(() => { setView({ only: {} }); setColumnMenu(null) }, [shown, names])
+  const dataRows = () => {
+    const host = sheetHost.current, XLSX = lib.current, read = book.current
+    if (!host || !XLSX || !read) return null
+    const ref = XLSX.utils.decode_range(read.Sheets[names[shown]]?.['!ref'] ?? 'A1:A1')
+    const rows = [...host.querySelectorAll<HTMLTableRowElement>('tr:not(.grid-letters)')]
+    const numberOf = (row: HTMLTableRowElement) => Number(row.querySelector('th.grid-number')?.textContent) - 1
+    const inData = rows.filter(row => numberOf(row) <= ref.e.r)
+    // A first row of words above a column of numbers or other words is the names of the columns.
+    const first = inData[0]
+    const header = inData.length > 1 && [...(first?.querySelectorAll('td') ?? [])].some(cell => cell.textContent?.trim()) && [...(first?.querySelectorAll('td') ?? [])].every(cell => !cell.textContent?.trim() || isNaN(Number(cell.textContent.trim().replace(/,/g, ''))))
+    return { rows: header ? inData.slice(1) : inData, all: rows, numberOf, ref }
+  }
+  const valueIn = (row: HTMLTableRowElement, column: string, numberOf: (row: HTMLTableRowElement) => number) =>
+    row.querySelector<HTMLElement>(`td[data-a="${column}${numberOf(row) + 1}"]`)?.textContent?.trim() ?? ''
+  useEffect(() => {
+    const found = dataRows()
+    if (!found) return
+    const { rows, numberOf, all, ref } = found
+    const body = rows[0]?.parentElement
+    if (!body) return
+    const sorted = [...rows].sort((a, b) => numberOf(a) - numberOf(b))
+    if (view.sort) {
+      const { column, down } = view.sort
+      const key = (row: HTMLTableRowElement) => { const text = valueIn(row, column, numberOf); const n = Number(text.replace(/[,\s%$€£]/g, '')); return { text, n: text && !isNaN(n) ? n : null } }
+      sorted.sort((a, b) => {
+        const x = key(a), y = key(b)
+        // Empty cells go last either way, as in Excel.
+        if (!x.text || !y.text) return !x.text && !y.text ? 0 : !x.text ? 1 : -1
+        const by = x.n !== null && y.n !== null ? x.n - y.n : x.n !== null ? -1 : y.n !== null ? 1 : x.text.localeCompare(y.text, undefined, { numeric: true, sensitivity: 'base' })
+        return down ? -by : by
+      })
+    }
+    // The empty rows drawn below the data never move: the data goes back in above them.
+    const anchor = all.find(row => numberOf(row) > ref.e.r) ?? null
+    for (const row of sorted) body.insertBefore(row, anchor)
+    for (const row of rows) row.hidden = Object.entries(view.only).some(([column, keep]) => !keep.includes(valueIn(row, column, numberOf)))
+    const host = sheetHost.current
+    host?.querySelectorAll('.grid-letters th[data-column]').forEach(th => {
+      const column = (th as HTMLElement).dataset.column!
+      th.classList.toggle('sorted', view.sort?.column === column)
+      th.classList.toggle('down', !!view.sort?.down && view.sort?.column === column)
+      th.classList.toggle('filtered', !!view.only[column])
+    })
+  }, [view, html]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    sheetHost.current?.querySelectorAll<HTMLElement>('.grid-letters th:not(.grid-corner)').forEach(th => { th.dataset.column = th.textContent ?? ''; th.title = 'Sort or filter by this column' })
+  }, [html])
+  // Worked out as the foot is drawn (after the sheet itself is known).
+  const rowsShown = () => { if (!Object.keys(view.only).length) return null; const found = dataRows(); return found ? { shown: found.rows.filter(row => !Object.entries(view.only).some(([column, keep]) => !keep.includes(valueIn(row, column, found.numberOf)))).length, of: found.rows.length } : null }
+  const openColumn = (th: HTMLElement) => {
+    const found = dataRows()
+    if (!found) return
+    const column = th.dataset.column!
+    const values = [...new Set(found.rows.map(row => valueIn(row, column, found.numberOf)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).slice(0, 1000)
+    const box = th.getBoundingClientRect()
+    setColumnMenu({ column, x: Math.min(box.left, innerWidth - 270), y: box.bottom + 4, values, wanted: '' })
+  }
   const tally = (() => {
     const XLSX = lib.current, read = book.current
     if (!range || range.from === range.to || !XLSX || !read) return null
@@ -259,6 +321,8 @@ export function SheetView({ file }: { file: File }) {
   })()
   const cellAt = (address: string) => sheetHost.current?.querySelector<HTMLElement>(`td[data-a="${address}"]`)
   const press = (e: React.PointerEvent) => {
+    const letter = (e.target as HTMLElement).closest?.('.grid-letters th[data-column]') as HTMLElement | null
+    if (letter && e.button === 0) { e.preventDefault(); openColumn(letter); return }
     if (editingCells || e.button !== 0) return
     const cell = (e.target as HTMLElement).closest?.('td[data-a]') as HTMLElement | null
     if (!cell) return
@@ -424,7 +488,34 @@ export function SheetView({ file }: { file: File }) {
         </Aside>
       </WithAside>
       {/* The sheets of the workbook, as tabs along the foot, where Excel, Numbers and Sheets keep them. */}
-      {(tally || said) && <div className="sheet-sums" aria-live="polite">{said && <span className="said">{said}</span>}{tally?.sums.map(part => <span key={part}>{part}</span>)}</div>}
+      {(() => { const hiddenRows = rowsShown(); return (tally || said || hiddenRows || view.sort) && <div className="sheet-sums" aria-live="polite">
+        {said ? <span className="said">{said}</span> : (hiddenRows || view.sort) && <span className="said">
+          {hiddenRows ? `${hiddenRows.shown} of ${hiddenRows.of} rows shown` : ''}{hiddenRows && view.sort ? ' · ' : ''}{view.sort ? `sorted by ${view.sort.column}, ${view.sort.down ? 'Z to A' : 'A to Z'}` : ''}
+          <button className="link-button" onClick={() => setView({ only: {} })}>Show as it is</button>
+        </span>}
+        {tally?.sums.map(part => <span key={part}>{part}</span>)}
+      </div> })()}
+      {columnMenu && <>
+        <div className="menu-backdrop" onClick={() => setColumnMenu(null)} />
+        <div className="menu sheet-column-menu" role="menu" style={{ left: columnMenu.x, top: columnMenu.y }} onKeyDown={e => { if (e.key === 'Escape') setColumnMenu(null) }}>
+          <button className="menu-item" onClick={() => { setView({ ...view, sort: { column: columnMenu.column, down: false } }); setColumnMenu(null) }}>Sort A to Z, smallest first</button>
+          <button className="menu-item" onClick={() => { setView({ ...view, sort: { column: columnMenu.column, down: true } }); setColumnMenu(null) }}>Sort Z to A, largest first</button>
+          {view.only[columnMenu.column] && <button className="menu-item" onClick={() => { const only = { ...view.only }; delete only[columnMenu.column]; setView({ ...view, only }); setColumnMenu(null) }}>Show every row again</button>}
+          <hr />
+          <input type="search" autoFocus placeholder={`Find in ${columnMenu.column}`} value={columnMenu.wanted} onChange={e => setColumnMenu({ ...columnMenu, wanted: e.target.value })} />
+          <div className="sheet-column-values">
+            {(() => {
+              const kept = view.only[columnMenu.column] ?? columnMenu.values
+              const list = columnMenu.values.filter(v => v.toLowerCase().includes(columnMenu.wanted.toLowerCase()))
+              const set = (next: string[]) => { const only = { ...view.only }; if (next.length === columnMenu.values.length) delete only[columnMenu.column]; else only[columnMenu.column] = next; setView({ ...view, only }) }
+              return <>
+                <label className="menu-row"><input type="checkbox" checked={list.every(v => kept.includes(v))} onChange={e => set(e.target.checked ? [...new Set([...kept, ...list])] : kept.filter(v => !list.includes(v)))} /><span>{columnMenu.wanted ? 'All of these' : 'All'}</span></label>
+                {list.slice(0, 300).map(v => <label key={v} className="menu-row"><input type="checkbox" checked={kept.includes(v)} onChange={e => set(e.target.checked ? [...kept, v] : kept.filter(k => k !== v))} /><span>{v || '(empty)'}</span></label>)}
+              </>
+            })()}
+          </div>
+        </div>
+      </>}
       {names.length > 1 && <div className="sheet-tabs" role="tablist">{names.map((name, i) => <button key={name} role="tab" aria-selected={i === shown} className={i === shown ? 'on' : ''} onClick={() => void keepEdits().then(() => setShown(i))}>{name}</button>)}</div>}
     </Frame>
   )

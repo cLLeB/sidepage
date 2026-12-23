@@ -2925,3 +2925,17 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .palette.diff-sheet { position: relative; width: min(1200px, calc(100vw - 32px)); height: calc(100dvh - 64px); max-height: none; }
 .palette.diff-sheet .diff-head { padding-right: 48px; }
 .diff-close { position: absolute; top: 6px; right: 8px; z-index: 2; }
+/* Sorting and filtering from a column's letter, as Excel's AutoFilter does. */
+.sheet-host .grid-letters th[data-column] { cursor: pointer; }
+.sheet-host .grid-letters th[data-column]:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 10%, var(--grid-head, var(--panel))); }
+.sheet-host .grid-letters th.sorted::after { content: ' ▲'; font-size: 9px; }
+.sheet-host .grid-letters th.sorted.down::after { content: ' ▼'; }
+.sheet-host .grid-letters th.filtered { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+.sheet-column-menu { position: fixed; z-index: var(--z-menu, 60); width: 260px; max-height: min(420px, 70vh); display: flex; flex-direction: column; padding: 6px; }
+.sheet-column-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--border); }
+.sheet-column-menu input[type='search'] { margin: 2px 4px 6px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+.sheet-column-values { flex: 1; min-height: 0; overflow: auto; }
+.sheet-column-values .menu-row { display: flex; gap: 8px; align-items: center; justify-content: flex-start; padding: 4px 8px; font-size: 13px; }
+.sheet-column-values .menu-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-sums .said .link-button { margin-left: 10px; }
+.sheet-column-menu { right: auto; bottom: auto; }
