@@ -17,6 +17,29 @@ const fontsFromCdn = {
   },
 }
 
+// Word 97 to 2003 files keep each colour twice: the nearest of 16 old ones, then the exact one (sprmCCv, 0x6870).
+// @file-viewer/doc reads only the first, so Word's blue headings came out bright cyan. The exact colour is read here
+// too, into the same property: whichever comes last in the file wins, as in Word. An unexpected new version of the
+// package stops the build instead of quietly losing the colours.
+const docExactColours = {
+  name: 'doc-exact-colours',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    const file = id.replace(/\\/g, '/').split('?')[0].split('/node_modules/@file-viewer/doc/dist/')[1]
+    const swap = (from: string, to: string) => {
+      if (!code.includes(from)) throw new Error(`@file-viewer/doc has changed (${file}): look again at doc-exact-colours in vite.config.ts`)
+      return code.replace(from, () => to)
+    }
+    // A colour is stored as red, green, blue and a last byte that is 0xff for "automatic". White
+    // stays number 8, which the package turns black where it could not be read.
+    if (file === 'msdoc/sprm.js') return swap('case SprmCodes.sprmCIco:', "case 0x6870: return setMeta('char', 'colorIndex', bytes[3] === 0xff ? 0 : bytes[0] + bytes[1] + bytes[2] === 765 ? 8 : '#' + [0, 1, 2].map(i => (bytes[i] ?? 0).toString(16).padStart(2, '0')).join(''), raw, bytes);\n        case SprmCodes.sprmCIco:")
+    if (file === 'render/html.js') return swap(
+      `if (styleState.colorIndex && COLOR_INDEX_MAP[styleState.colorIndex])\n        style.color = COLOR_INDEX_MAP[styleState.colorIndex];`,
+      `if (typeof styleState.colorIndex === 'string') style.color = styleState.colorIndex;\n    else if (styleState.colorIndex && COLOR_INDEX_MAP[styleState.colorIndex])\n        style.color = COLOR_INDEX_MAP[styleState.colorIndex];`)
+    return null
+  },
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // Relative paths, so the same build runs in Tauri, at a site root, or under a sub-path such as GitHub Pages.
@@ -26,6 +49,7 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? ''), __STORE__: JSON.stringify(process.env.SIDEPAGE_STORE ?? '') },
   plugins: [
     fontsFromCdn,
+    docExactColours,
     react(),
     // The AI models' engine (ONNX Runtime, about 40 MB) is not packed into the app: it is fetched the first time a
     // model runs (src/lib/addons.ts), so installing Sidepage stays light.
@@ -87,9 +111,10 @@ export default defineConfig({
       'pdfjs-dist/web/pdf_viewer.mjs', '@excalidraw/excalidraw', 'mind-elixir',
       'function-plot', 'mathjs', 'smiles-drawer', 'text-readability', 'crossword-layout-generator', 'text-vide', '@rsvp-engine/core', 'epub-gen-memory/bundle', 'sentiment', 'leaflet', 'diff', '@breezystack/lamejs', 'pdf-lib', 'nerdamer', 'abcjs', 'jsxgraph', 'katex', 'trystero', 'ai', '@ai-sdk/google', '@ai-sdk/anthropic', '@ai-sdk/openai', '@ai-sdk/openai-compatible',
       '@milkdown/crepe', '@milkdown/kit/utils', '@milkdown/kit/core', '@milkdown/kit/prose/state', '@milkdown/kit/component/image-block',
-      'idb-keyval', 'dockview-react', 'rtf.js', 'odf-kit/odt/to-html', 'dompurify', 'libarchive.js', '@file-viewer/doc', '@extend-ai/react-pptx', 'react-error-boundary', 'force-graph', 'ts-fsrs', 'lucide-react',
+      'idb-keyval', 'dockview-react', 'rtf.js', 'odf-kit/odt/to-html', 'dompurify', 'libarchive.js', '@extend-ai/react-pptx', 'react-error-boundary', 'force-graph', 'ts-fsrs', 'lucide-react',
     ],
     // ffmpeg.wasm starts its own worker, which a pre-bundle would break.
-    exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
+    // @file-viewer/doc is corrected as it is loaded (docExactColours), which a pre-bundle would skip.
+    exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util', '@file-viewer/doc'],
   },
 })
