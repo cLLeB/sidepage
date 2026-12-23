@@ -53,6 +53,10 @@ Under **Keep**, click **Pictures on one sheet** and choose up to 60 pictures. Se
 
 To turn a batch of pictures into JPEG or PNG (for example iPhone photos that another app cannot open), see [Convert pictures](/data/convert-and-lock#convert-many-pictures).
 
+## Mark it up
+
+Click **Mark up** in the picture's bar to draw on it: a **Pen**, a **Highlighter**, a **Line**, an **Arrow**, a **Box**, a **Ring**, **Text**, and **Blur** to hide a name or a number. **Numbered steps** puts down 1, 2, 3… where you click, for showing someone what to press. Choose a colour and a thickness; <kbd>Ctrl</kbd> <kbd>Z</kbd> takes the last mark back and <kbd>Ctrl</kbd> <kbd>Y</kbd> puts it on again. **Done** keeps the marks in the picture shown, to save, copy or put in your notes.
+
 ## Related
 
 - [Scanned pages and pictures](/reading/scanned-pages)

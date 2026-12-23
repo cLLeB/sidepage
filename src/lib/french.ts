@@ -353,6 +353,11 @@ export const FRENCH: Record<string, string> = {
   'An icon for Windows or a website': 'Une icône pour Windows ou un site web',
   'It cannot be made that light at this size.': 'Impossible de l’alléger autant à cette taille.',
   'This picture is too large to save on this device.': 'Cette image est trop grande pour être enregistrée sur cet appareil.',
+  // ── Marks on a picture ──
+  'Line': 'Ligne',
+  'Ring': 'Rond',
+  'Numbered steps': 'Étapes numérotées',
+  'Redo (Ctrl+Y)': 'Rétablir (Ctrl+Y)',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',

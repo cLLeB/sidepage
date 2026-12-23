@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, Check, Grid2x2, Highlighter, Pen, Square, Type, Undo2, X } from 'lucide-react'
+import { ArrowUpRight, Check, Grid2x2, Highlighter, Pen, Square, Type, Undo2, X , Slash, Circle, ListOrdered, Redo2 } from 'lucide-react'
 
 // Marking up a picture, as a phone's photo app or a screenshot tool does: pen, highlighter, arrow, box, text, and
 // blur to hide a name or a number. The marks are drawn over the picture and put into it when Done is pressed.
 
-type Kind = 'pen' | 'mark' | 'arrow' | 'box' | 'text' | 'blur'
+type Kind = 'pen' | 'mark' | 'line' | 'arrow' | 'box' | 'ring' | 'step' | 'text' | 'blur'
 type Mark = { kind: Kind; colour: string; size: number; points: { x: number; y: number }[]; text?: string }
 const COLOURS = ['#e5383b', '#f4a000', '#2a9d4b', '#1f6feb', '#111111', '#ffffff']
 const TOOLS: { kind: Kind; icon: typeof Pen; label: string }[] = [
-  { kind: 'pen', icon: Pen, label: 'Pen' }, { kind: 'mark', icon: Highlighter, label: 'Highlighter' }, { kind: 'arrow', icon: ArrowUpRight, label: 'Arrow' },
-  { kind: 'box', icon: Square, label: 'Box' }, { kind: 'text', icon: Type, label: 'Text' }, { kind: 'blur', icon: Grid2x2, label: 'Blur' },
+  { kind: 'pen', icon: Pen, label: 'Pen' }, { kind: 'mark', icon: Highlighter, label: 'Highlighter' }, { kind: 'line', icon: Slash, label: 'Line' }, { kind: 'arrow', icon: ArrowUpRight, label: 'Arrow' },
+  { kind: 'box', icon: Square, label: 'Box' }, { kind: 'ring', icon: Circle, label: 'Ring' }, { kind: 'step', icon: ListOrdered, label: 'Numbered steps' }, { kind: 'text', icon: Type, label: 'Text' }, { kind: 'blur', icon: Grid2x2, label: 'Blur' },
 ]
 
 function paint(ctx: CanvasRenderingContext2D, base: HTMLCanvasElement, marks: Mark[], unit: number) {
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+  let steps = 0
   for (const m of marks) {
     const w = m.size * unit
     ctx.save()
@@ -32,6 +33,17 @@ function paint(ctx: CanvasRenderingContext2D, base: HTMLCanvasElement, marks: Ma
       ctx.lineTo(b.x - head * Math.cos(angle - 0.45), b.y - head * Math.sin(angle - 0.45))
       ctx.lineTo(b.x - head * Math.cos(angle + 0.45), b.y - head * Math.sin(angle + 0.45))
       ctx.closePath(); ctx.fill()
+    } else if (m.kind === 'line' && a && b) {
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke()
+    } else if (m.kind === 'ring' && a && b) {
+      ctx.beginPath(); ctx.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(b.x - a.x) / 2, Math.abs(b.y - a.y) / 2, 0, 0, Math.PI * 2); ctx.stroke()
+    } else if (m.kind === 'step' && a) {
+      // Counted in the order they were put down, so taking one back never leaves a gap.
+      const r = 9 * unit + w * 2.5, light = m.colour === '#ffffff' || m.colour === '#f4a000'
+      ctx.beginPath(); ctx.arc(a.x, a.y, r, 0, Math.PI * 2); ctx.fill()
+      ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.strokeStyle = light ? '#111111' : '#ffffff'; ctx.stroke()
+      ctx.fillStyle = light ? '#111111' : '#ffffff'; ctx.font = `700 ${Math.round(r * 1.15)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.fillText(String(++steps), a.x, a.y + r * 0.06)
     } else if (m.kind === 'box' && a && b) {
       ctx.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y))
     } else if (m.kind === 'blur' && a && b) {
@@ -57,7 +69,12 @@ function paint(ctx: CanvasRenderingContext2D, base: HTMLCanvasElement, marks: Ma
 
 export default function PictureMarkup({ picture, onDone }: { picture: HTMLCanvasElement; onDone(result: Blob | null): void }) {
   const layer = useRef<HTMLCanvasElement>(null)
-  const [marks, setMarks] = useState<Mark[]>([])
+  const [marks, putMarks] = useState<Mark[]>([])
+  // What was taken back can be put on again, until something new is drawn.
+  const [undone, setUndone] = useState<Mark[]>([])
+  const setMarks = (next: Mark[]) => { putMarks(next); setUndone([]) }
+  const undo = () => { const last = marks.at(-1); if (last) { putMarks(marks.slice(0, -1)); setUndone([...undone, last]) } }
+  const redo = () => { const last = undone.at(-1); if (last) { putMarks([...marks, last]); setUndone(undone.slice(0, -1)) } }
   const [kind, setKind] = useState<Kind>('pen')
   const [colour, setColour] = useState(COLOURS[0])
   const [size, setSize] = useState(2)
@@ -90,6 +107,7 @@ export default function PictureMarkup({ picture, onDone }: { picture: HTMLCanvas
       setTyping({ ...at(e), left: e.clientX - r.left, top: e.clientY - r.top }); setWords('')
       return
     }
+    if (kind === 'step') { setMarks([...marks, { kind, colour, size, points: [at(e)] }]); return }
     e.currentTarget.setPointerCapture(e.pointerId)
     drawing.current = { kind, colour, size, points: [at(e)] }
   }
@@ -112,10 +130,10 @@ export default function PictureMarkup({ picture, onDone }: { picture: HTMLCanvas
     out.toBlob(b => onDone(b), 'image/png')
   }
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); setMarks(m => m.slice(0, -1)) } }
+    const key = (e: KeyboardEvent) => { const key = e.key.toLowerCase(); if (!(e.ctrlKey || e.metaKey) || typing) return; if (key === 'y' || (key === 'z' && e.shiftKey)) { e.preventDefault(); redo() } else if (key === 'z') { e.preventDefault(); undo() } }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
-  }, [typing])
+  })
   return (
     <div className="markup">
       <div className="markup-bar" role="toolbar" aria-label="Mark up">
@@ -127,7 +145,8 @@ export default function PictureMarkup({ picture, onDone }: { picture: HTMLCanvas
           <select className="small-pick" value={size} onChange={e => setSize(Number(e.target.value))} aria-label="Size"><option value={1}>Thin</option><option value={2}>Medium</option><option value={4}>Thick</option></select>
         </span>
         <span className="markup-sep" />
-        <button onClick={() => setMarks(marks.slice(0, -1))} disabled={!marks.length} title="Undo (Ctrl+Z)" aria-label="Undo"><Undo2 size={17} /></button>
+        <button onClick={undo} disabled={!marks.length} title="Undo (Ctrl+Z)" aria-label="Undo"><Undo2 size={17} /></button>
+        <button onClick={redo} disabled={!undone.length} title="Redo (Ctrl+Y)" aria-label="Redo"><Redo2 size={17} /></button>
         <span className="grow" />
         <button onClick={() => onDone(null)} title="Leave without the marks" aria-label="Cancel"><X size={17} /></button>
         <button className="primary" onClick={done} disabled={!marks.length}><Check size={16} /> Done</button>
