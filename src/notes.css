@@ -266,9 +266,14 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 .shrink-go button { display: inline-flex; align-items: center; gap: 6px; }
 .pack-password input { padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; min-width: 0; }
 
-/* The codes found in a picture, in a small window. */
+/* The codes found in a picture, and the files kept twice: lists in a small window. */
 .code-found { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
-.code-found small { color: var(--muted); font-size: 12px; }
+.code-found small, .copies-list small, .copies-sum small { color: var(--muted); font-size: 12px; }
 .code-found p { margin: 0; overflow-wrap: anywhere; user-select: text; max-height: 9em; overflow: auto; }
-.code-found-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.code-found-row, .copies-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .code-found-row button { display: inline-flex; align-items: center; gap: 6px; }
+.copies-row select { flex: 1 1 160px; min-width: 0; }
+.copies-sum { margin: 0; }
+.copies-list { display: grid; gap: 10px; max-height: 44dvh; overflow: auto; }
+.copies-list section { display: grid; gap: 2px; }
+.copies-list button { padding: 6px 10px; border: 0; border-radius: 8px; background: var(--hover); color: inherit; font: inherit; font-size: 13px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }

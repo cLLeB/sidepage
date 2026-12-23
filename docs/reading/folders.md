@@ -59,6 +59,10 @@ Folders on a computer or an Android device are read where they are. When you add
 
 In a browser, after the browser restarts, Sidepage may ask once more for leave to read the folder: click **Let Sidepage into "…" again**.
 
+## Find files kept twice
+
+Under **Keep**, click **Find files kept twice**, choose a folder and click **Look**. Files with the very same contents are listed together, whatever they are called, with the room the extra copies take. Click one to open it, or **Save the list** as a table. Sidepage deletes nothing: tidy up in your own file manager. Up to 5,000 files of a folder are looked at.
+
 ## Forget a folder
 
 1. Click the folder's name at the top of the Files panel.

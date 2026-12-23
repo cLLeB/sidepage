@@ -36,6 +36,11 @@ export const FRENCH: Record<string, string> = {
   'Open the link': 'Ouvrir le lien',
   'Find the book': 'Trouver le livre',
   'Copy the password': 'Copier le mot de passe',
+  'Find files kept twice': 'Trouver les fichiers en double',
+  'The files of a folder with the very same contents, whatever they are called, and the room they take': 'Les fichiers d’un dossier au contenu identique, quel que soit leur nom, et la place qu’ils prennent',
+  'Files with the very same contents, whatever they are called. Sidepage only shows them: nothing is deleted.': 'Les fichiers au contenu identique, quel que soit leur nom. Sidepage les montre seulement : rien n’est supprimé.',
+  'Another folder': 'Un autre dossier',
+  'Save the list': 'Enregistrer la liste',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -2840,4 +2845,7 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^(\d+)% of the book's key ideas on this, in your words\.$/, '$1 % des idées clés du livre sur ce point, dans vos mots.'],
   [/^Saved a copy to print on (\d+) sheets? of paper, both sides\.$/, 'Copie enregistrée, à imprimer sur $1 feuille(s), recto verso.'],
   [/^(\d+) codes in this picture$/, '$1 codes dans cette image'],
+  [/^(\d+) files? (?:is|are) kept more than once$/, '$1 fichier(s) en plusieurs exemplaires'],
+  [/^No file is kept twice among the (\d+) here\.$/, 'Aucun fichier en double parmi les $1 ici.'],
+  [/^Looking at (\d+) of (\d+)…$/, 'Examen de $1 sur $2…'],
 ]

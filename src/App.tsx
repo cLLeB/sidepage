@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import {
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags } from 'lucide-react'
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
 import { coverOf } from './lib/reading'
@@ -139,6 +139,7 @@ const ScanPages = lazy(() => import('./notes/ScanPages'))
 const BringIn = lazy(() => import('./notes/BringIn'))
 const Stitch = lazy(() => import('./notes/Stitch'))
 const ShrinkPictures = lazy(() => import('./notes/Shrink'))
+const Duplicates = lazy(() => import('./notes/Duplicates'))
 const PackFiles = lazy(() => import('./notes/Pack'))
 const DiffView = lazy(() => import('./viewers/DiffView').then(m => ({ default: m.DiffView })))
 const GitBackup = lazy(() => import('./notes/GitBackup'))
@@ -339,6 +340,7 @@ export default function App() {
   const [bringing, setBringing] = useState(false)
   const [stitching, setStitching] = useState<string[] | null>(null)
   const [shrinking, setShrinking] = useState(false)
+  const [doubles, setDoubles] = useState(false)
   const [packing, setPacking] = useState(false)
   const [diffing, setDiffing] = useState<{ older: string; newer: string; olderName: string; newerName: string } | null>(null)
   // A slim strip beside other apps (a computer only), and a note caught from one of them.
@@ -1294,6 +1296,7 @@ export default function App() {
     { id: 'pdf-protect', verb: 'keep', name: 'Lock a PDF with a password', does: 'A copy that asks for a password before it opens (AES-256)', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('protect') },
     { id: 'pdf-unprotect', verb: 'keep', name: 'Take a PDF’s password off', does: 'A copy that opens without one, if you know the password', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('unprotect') },
     { id: 'pdf-compress', verb: 'keep', name: 'Make a PDF smaller', does: 'Packed tighter, nothing taken out (QPDF)', icon: Package, kinds: PDF, fresh: true, run: pdfTool('compress') },
+    { id: 'duplicates', verb: 'keep', name: 'Find files kept twice', does: 'The files of a folder with the very same contents, whatever they are called, and the room they take', icon: CopyCheck, fresh: true, run: () => setDoubles(true) },
     { id: 'zip', verb: 'keep', name: 'Pack files into a zip or 7z', does: 'Pick files; they are packed together into one zip or 7z to send or keep, locked with a password if you like', icon: ArchiveIcon, fresh: true,
       run: () => setPacking(true) },
     { id: 'pictures-jpeg', verb: 'keep', name: 'Convert pictures to JPEG', does: 'Many at once: iPhone photos (HEIC), camera RAW, Photoshop, TIFF, PNG and more', icon: ImageIcon, fresh: true,
@@ -1466,6 +1469,7 @@ export default function App() {
         <Suspense fallback={null}><DiffView {...diffing} /></Suspense>
       </div></div>}
       {packing && <Suspense fallback={null}><PackFiles onClose={() => setPacking(false)} onGo={pack => { setPacking(false); void import('./lib/batch').then(({ zipFiles }) => zipFiles(setNotice, pack)).then(said => { if (said) setNotice(said) }, error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
+      {doubles && <Suspense fallback={null}><Duplicates onClose={() => setDoubles(false)} /></Suspense>}
       {shrinking && <Suspense fallback={null}><ShrinkPictures onClose={() => setShrinking(false)} onGo={shrink => { setShrinking(false); void import('./lib/batch').then(async ({ shrinkPictures }) => { const { pickFiles } = await import('./lib/pdfTools'); const files = await pickFiles(['*'], 'Pictures'); if (files.length) setNotice(await shrinkPictures(files, shrink, setNotice)) }).catch(error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
       {bringing && <Suspense fallback={null}><BringIn onClose={() => setBringing(false)} /></Suspense>}
       {gitting && <Suspense fallback={null}><GitBackup onClose={() => setGitting(false)} /></Suspense>}
