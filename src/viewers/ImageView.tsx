@@ -10,7 +10,7 @@ import { ColourTool, useColourPick } from './ColourPick'
 import { CodesFound } from './Codes'
 import type { Code } from '../lib/codes'
 import { baseName, saveFileAs, sendClip, sendQuote } from '../lib/platform'
-import { openPicture } from '../lib/pictures'
+import { iconBytes, openPicture, pictureBytes, toSize, underWeight } from '../lib/pictures'
 import { autoTone, sharpen, tiltClip, tilted } from '../lib/pictureTone'
 
 // A single picture (JPG, PNG, GIF, WebP, …), shown to fit the panel. Tap it to see it at full size and scroll.
@@ -147,10 +147,16 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
     const sheet = await drawn(1600, '#fff')
     sendClip({ image: sheet.toDataURL('image/jpeg', 0.9), source: baseName(file.name), book: file.name, place: 'page=1' })
   }
-  const saveAs = async (type: 'png' | 'jpeg' | 'webp') => {
-    const sheet = await drawn(Infinity, type === 'jpeg' ? '#fff' : '')
-    const blob = await new Promise<Blob>(resolve => sheet.toBlob(b => resolve(b!), `image/${type}`, 0.92))
-    await saveFileAs(`${baseName(file.name)}.${type === 'jpeg' ? 'jpg' : type}`, new Uint8Array(await blob.arrayBuffer()))
+  // The size it is saved at, when a form asks for one: across, down (either alone keeps its shape), and the most it may weigh.
+  const [wanted, setWanted] = useState({ w: '', h: '', kb: '' })
+  const saveAs = async (type: 'png' | 'jpeg' | 'webp' | 'ico') => {
+    try {
+      const whole = await drawn(Infinity, type === 'jpeg' ? '#fff' : ''), w = Math.min(20000, Number(wanted.w) || 0), h = Math.min(20000, Number(wanted.h) || 0)
+      const sheet = w || h ? toSize(whole, w || whole.width * h / whole.height, h || whole.height * w / whole.width) : whole
+      const most = Number(wanted.kb) * 1024
+      const bytes = type === 'ico' ? await iconBytes(sheet) : most > 0 && type !== 'png' ? await underWeight(sheet, type, most, !w && !h) : await pictureBytes(sheet, type)
+      await saveFileAs(`${baseName(file.name)}.${type === 'jpeg' ? 'jpg' : type}`, bytes)
+    } catch (error) { setBusy((await import('../lib/problems')).plainProblem(error)); setTimeout(() => setBusy(''), 6000) }
   }
   const copyPicture = async () => {
     const sheet = await drawn()
@@ -186,9 +192,15 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
             <button className={tone.colour === 0 ? 'stay on' : 'stay'} onClick={() => setTone({ ...tone, colour: tone.colour === 0 ? 100 : 0 })}><Contrast size={16} />Black and white</button>
             {changed && <button className="stay picture-reset" onClick={() => { setTone(PLAIN); setFlip({ x: false, y: false }); setTurn(0); setCrop(null) }}>Back to the original</button>}
             <hr />
-            <button onClick={() => void saveAs('png')}><Download size={16} />Save as PNG</button>
-            <button onClick={() => void saveAs('jpeg')}><Download size={16} />Save as JPEG</button>
-            <button onClick={() => void saveAs('webp')}><Download size={16} />Save as WebP</button>
+            <fieldset className="picture-size"><legend>Size when saved</legend>
+              <input type="number" min={1} aria-label="Pixels across" placeholder={size.split(' × ')[0] || 'across'} value={wanted.w} onChange={e => setWanted({ ...wanted, w: e.target.value })} /><span aria-hidden>×</span>
+              <input type="number" min={1} aria-label="Pixels down" placeholder={size.split(' × ')[1] || 'down'} value={wanted.h} onChange={e => setWanted({ ...wanted, h: e.target.value })} /><small>px</small>
+              <input type="number" min={1} aria-label="No heavier than, in KB" title="No heavier than this, for a JPEG or WebP" placeholder="any" value={wanted.kb} onChange={e => setWanted({ ...wanted, kb: e.target.value })} /><small>KB</small>
+            </fieldset>
+            <div className="picture-saves" role="group" aria-label="Save as"><span><Download size={16} />Save as</span>
+              <button onClick={() => void saveAs('png')}>PNG</button><button onClick={() => void saveAs('jpeg')}>JPEG</button><button onClick={() => void saveAs('webp')}>WebP</button>
+              <button title="An icon for Windows or a website" onClick={() => void saveAs('ico')}>ICO</button>
+            </div>
             <button onClick={() => void copyPicture()}><Copy size={16} />Copy the picture</button>
             <p className="menu-note">{size}{size ? ' · ' : ''}{(file.size / 1024 < 1024 ? `${Math.round(file.size / 1024)} KB` : `${(file.size / 1048576).toFixed(1)} MB`)}</p>
           </div>

@@ -17,6 +17,8 @@ Click **Adjust and save** (the sliders) in the picture's bar:
 - **Sharpen** makes edges crisper. **Black and white** takes the colour out.
 - **Straighten** turns the picture up to 15 degrees either way, with no empty corners.
 - **Back to the original** undoes them all.
+- **Size when saved** is for forms that ask for a size: pixels across and down (fill in one and the picture keeps its shape; fill in both and what does not fit is trimmed evenly), and the most it may weigh in **KB**, for a JPEG or WebP.
+- **Save as ICO** makes an icon for Windows or a website, with every size inside.
 - **Save as PNG**, **Save as JPEG** or **Save as WebP** saves a copy with your changes. The picture itself is never changed.
 - **Copy the picture** puts it on the clipboard, to paste anywhere.
 
