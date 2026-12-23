@@ -29,6 +29,32 @@ export function eventWords({ title, where, from, to }: Event, whole = false): st
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', ...(whole ? ['PRODID:-//Sidepage//EN'] : []), 'BEGIN:VEVENT', ...(whole ? [`UID:${crypto.randomUUID()}`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`] : []),
     `SUMMARY:${kept(title)}`, `DTSTART:${stamp(from)}`, `DTEND:${stamp(to > from ? to : later())}`, where.trim() && `LOCATION:${kept(where)}`, 'END:VEVENT', 'END:VCALENDAR', ''].filter((line, i, all) => line || i === all.length - 1).join('\r\n')
 }
+// A barcode as shops, libraries and warehouses read them (JsBarcode, MIT). A number a digit short gets its check digit;
+// a wrong one is said to be wrong and not drawn.
+export const BARS = { EAN13: 'A product or a book (EAN-13)', UPC: 'A product in North America (UPC)', EAN8: 'A small product (EAN-8)', CODE128: 'Any letters and numbers (Code 128)', CODE39: 'Capitals and numbers (Code 39)', ITF14: 'A carton (ITF-14)' } as const
+export type Bars = keyof typeof BARS
+const DIGITS: Partial<Record<Bars, number>> = { EAN13: 13, UPC: 12, EAN8: 8, ITF14: 14 }
+type Draw = (el: HTMLCanvasElement | SVGElement, text: string, options: Record<string, unknown>) => void
+export function barsWrong(kind: Bars, text: string): string {
+  const long = DIGITS[kind], value = barsText(kind, text)
+  if (long) {
+    if (!/^\d+$/.test(value) || (value.length !== long && value.length !== long - 1)) return `This kind takes ${long} digits, or ${long - 1} and the last is worked out.`
+    const sum = [...value.slice(0, long - 1)].reverse().reduce((n, d, i) => n + +d * (i % 2 ? 1 : 3), 0)
+    return value.length === long && (10 - sum % 10) % 10 !== +value[long - 1] ? 'The last digit does not go with the others: one of them is mistyped.' : ''
+  }
+  if (kind === 'CODE39') return /^[0-9A-Z\-. $/+%]+$/.test(value) ? '' : 'Code 39 has only capitals, numbers and - . $ / + %'
+  return /^[\x20-\x7e]+$/.test(value) ? value.length > 80 ? 'Too long for a barcode. A QR code holds more.' : '' : 'A barcode has no accents or other alphabets. A QR code does.'
+}
+const barsText = (kind: Bars, text: string) => DIGITS[kind] ? text.replace(/[\s-]/g, '') : kind === 'CODE39' ? text.trim().toUpperCase() : text.trim()
+export async function drawBars(el: HTMLCanvasElement | SVGElement, kind: Bars, text: string, scale: number) {
+  const draw = (await addon<{ default: Draw }>(fromNpm('jsbarcode@3.12.1'))).default
+  draw(el, barsText(kind, text), { format: kind, width: 2 * scale, height: 90 * scale, fontSize: 20 * scale, margin: 14 * scale, textMargin: 3 * scale, background: '#ffffff', lineColor: '#000000' })
+}
+export async function barsSvg(kind: Bars, text: string): Promise<string> {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  await drawBars(svg, kind, text, 1)
+  return new XMLSerializer().serializeToString(svg)
+}
 // How much one code holds at this strength, in bytes: 2331.
 export const tooLong = (text: string) => new TextEncoder().encode(text).length > 2331
 export async function drawQr(canvas: HTMLCanvasElement, text: string, width: number) { await (await maker()).toCanvas(canvas, text, { ...LOOK, width }) }

@@ -41,9 +41,11 @@ Click **Read codes** in the picture's bar. Every code found is listed with what 
 
 Under **Read**, click **Compare two files** and pick two pictures together. One lies over the other: drag the line across to see before and after. **Only what is different** shows the changes bright on black, and the top says how much of the picture they are. Two sizes of the same picture can be compared as well.
 
-## Make a QR code
+## Make a QR code or a barcode
 
-Under **Keep**, click **Make a QR code**. Write a link or any words, or choose **A Wi-Fi network** and give its name and password, so guests join by pointing their camera at it. **A contact** puts a person into the phone that reads it, and **An event** puts it into its calendar; **Save the contact** (.vcf) and **Save the event** (.ics) make files to send instead. The code is drawn as you type. **Save as PNG** suits screens and documents; **Save as SVG** stays sharp at any size, for a poster. It is made on your device and never expires.
+Under **Keep**, click **Make a QR code or a barcode**. Write a link or any words, or choose **A Wi-Fi network** and give its name and password, so guests join by pointing their camera at it. **A contact** puts a person into the phone that reads it, and **An event** puts it into its calendar; **Save the contact** (.vcf) and **Save the event** (.ics) make files to send instead. The code is drawn as you type. **Save as PNG** suits screens and documents; **Save as SVG** stays sharp at any size, for a poster. It is made on your device and never expires.
+
+For a product, a book, a library card or a carton, choose **A barcode**, the kind, and type its number. The last digit of an EAN, UPC or ITF number can be left out: Sidepage works it out, and tells you when a number is mistyped.
 
 ## Put several pictures on one
 

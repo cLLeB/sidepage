@@ -92,7 +92,7 @@ export const FRENCH: Record<string, string> = {
   'Add more': 'En ajouter',
   'Choose pictures': 'Choisir des images',
   // ── Make a QR code ──
-  'Make a QR code': 'Créer un code QR',
+  'Make a QR code or a barcode': 'Créer un code QR ou un code-barres',
   'Made on this device: what you write is not sent anywhere. The code never runs out.': 'Créé sur cet appareil : ce que vous écrivez n’est envoyé nulle part. Le code n’expire jamais.',
   'What it holds': 'Ce qu’il contient',
   'Words or a link': 'Un texte ou un lien',
@@ -463,7 +463,7 @@ export const FRENCH: Record<string, string> = {
   'Record': 'Enregistrer',
   'With my voice, from the microphone': 'Avec ma voix, par le micro',
   // ── A contact or an event as a QR code ──
-  'From a link, any words, your Wi-Fi network, a contact or an event, made on this device, to print or send': 'À partir d’un lien, de mots, de votre réseau Wi-Fi, d’un contact ou d’un événement, créé sur cet appareil, à imprimer ou envoyer',
+  'From a link, any words, your Wi-Fi network, a contact, an event or a product’s number, made on this device, to print or send': 'À partir d’un lien, de mots, de votre réseau Wi-Fi, d’un contact, d’un événement ou du numéro d’un produit, créé sur cet appareil, à imprimer ou envoyer',
   'A contact': 'Un contact',
   'An event': 'Un événement',
   'Name': 'Nom',
@@ -475,6 +475,21 @@ export const FRENCH: Record<string, string> = {
   'Save the event': 'Enregistrer l’événement',
   'A contact any phone or address book takes in': 'Un contact que tout téléphone ou carnet d’adresses accepte',
   'An event any calendar takes in': 'Un événement que tout agenda accepte',
+  // ── Barcodes ──
+  'A barcode': 'Un code-barres',
+  'The barcode': 'Le code-barres',
+  'Kind of barcode': 'Type de code-barres',
+  'The number or letters it holds': 'Le numéro ou les lettres qu’il contient',
+  'A product or a book (EAN-13)': 'Un produit ou un livre (EAN-13)',
+  'A product in North America (UPC)': 'Un produit en Amérique du Nord (UPC)',
+  'A small product (EAN-8)': 'Un petit produit (EAN-8)',
+  'Any letters and numbers (Code 128)': 'Lettres et chiffres (Code 128)',
+  'Capitals and numbers (Code 39)': 'Majuscules et chiffres (Code 39)',
+  'A carton (ITF-14)': 'Un carton (ITF-14)',
+  'The last digit does not go with the others: one of them is mistyped.': 'Le dernier chiffre ne correspond pas aux autres : l’un d’eux est mal saisi.',
+  'Code 39 has only capitals, numbers and - . $ / + %': 'Le Code 39 n’a que des majuscules, des chiffres et - . $ / + %',
+  'Too long for a barcode. A QR code holds more.': 'Trop long pour un code-barres. Un code QR contient plus.',
+  'A barcode has no accents or other alphabets. A QR code does.': 'Un code-barres n’a ni accents ni autres alphabets. Un code QR, si.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -3323,5 +3338,6 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Saved: (\d+) × (\d+) px\.$/, 'Enregistrée : $1 × $2 px.'],
   [/^Saved (\d+) photos on one sheet\. Print it at its own size \(100%\)\.$/, '$1 photos sur une planche. Imprimez-la à sa taille réelle (100 %).'],
   [/^Taking moment (\d+) of (\d+)…$/, 'Moment $1 sur $2…'],
+  [/^This kind takes (\d+) digits, or (\d+) and the last is worked out\.$/, 'Ce type prend $1 chiffres, ou $2 et le dernier est calculé.'],
   [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]
