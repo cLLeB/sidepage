@@ -2992,3 +2992,7 @@ body:has(.present) .first-tip { display: none; }
 .palette.epub-details .shrink-go { align-items: center; }
 .palette.epub-details .shrink-go .menu-note { margin-right: auto; }
 @media (max-width: 560px) { .epub-grid { grid-template-columns: 1fr; } .epub-row { grid-template-columns: 1fr 110px; } }
+/* A contact as a QR code (viewers/StructuredViews.tsx). */
+.contact-qr { display: grid; justify-items: center; gap: 6px; margin: 4px 0 12px; }
+.contact-qr canvas { border-radius: 10px; background: #fff; }
+.contact-actions button.on { background: var(--hover); }

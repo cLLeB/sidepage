@@ -1,13 +1,13 @@
 import { many } from '../lib/counts'
 import { uiLocale } from '../lib/language'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { CalendarDays, Copy, Download, Eye, EyeOff, Layers, ListTree, Mail, Maximize, Minus, Music, PenLine, Phone, Play, Plus, Quote, Square, StickyNote, Table2, TimerReset, Users } from 'lucide-react'
+import { CalendarDays, Copy, Download, QrCode, ExternalLink, Eye, EyeOff, Layers, ListTree, Mail, Maximize, Minus, Music, PenLine, Phone, Play, Plus, Quote, Square, StickyNote, Table2, TimerReset, Users } from 'lucide-react'
 import { Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen } from './Aside'
 import { Frame, sizeOf } from './MoreViews'
 import { SortableTable } from './SqlPane'
 import { addon, addonProblem, addonScript, fromNpm } from '../lib/addons'
-import { baseName, extensionOf, saveFileAs, sendClip, sendQuote, tellPlace } from '../lib/platform'
+import { baseName, extensionOf, openOutside, saveFileAs, sendClip, sendQuote, tellPlace } from '../lib/platform'
 import { openLink } from '../lib/links'
 import { currentTheme } from '../lib/theme'
 
@@ -374,7 +374,28 @@ function parseVcf(text: string): Contact[] {
   })
 }
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+// Contacts as a CSV that Google Contacts and Outlook both take in, with their own column names.
+function contactsCsv(contacts: Contact[]) {
+  const cell = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+  const most = (pick: (c: Contact) => unknown[]) => Math.max(1, ...contacts.map(c => pick(c).length))
+  const phones = Math.min(4, most(c => c.phones)), emails = Math.min(3, most(c => c.emails))
+  const head = ['Name', 'Organization 1 - Name', 'Organization 1 - Title', ...Array.from({ length: phones }, (_, i) => [`Phone ${i + 1} - Type`, `Phone ${i + 1} - Value`]).flat(), ...Array.from({ length: emails }, (_, i) => [`E-mail ${i + 1} - Type`, `E-mail ${i + 1} - Value`]).flat(), 'Address 1 - Formatted', 'Website 1 - Value', 'Birthday', 'Notes']
+  const rows = contacts.map(c => [c.name, c.org, c.title, ...Array.from({ length: phones }, (_, i) => [c.phones[i]?.[0] ?? '', c.phones[i]?.[1] ?? '']).flat(), ...Array.from({ length: emails }, (_, i) => [c.emails[i]?.[0] ?? '', c.emails[i]?.[1] ?? '']).flat(), c.addresses[0] ?? '', c.urls[0] ?? '', c.birthday, c.note])
+  return [head, ...rows].map(row => row.map(v => cell(String(v ?? ''))).join(',')).join('\r\n') + '\r\n'
+}
+// A contact as a QR code a phone's camera turns into a new contact (its vCard, without the photo, which would not fit).
+function ContactQr({ contact }: { contact: Contact }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [problem, setProblem] = useState('')
+  useEffect(() => {
+    const card = contact.raw.split(/\r?\n/).filter(line => !/^PHOTO/i.test(line)).join('\n')
+    void addon<{ toCanvas(el: HTMLCanvasElement, text: string, options: Record<string, unknown>): Promise<void> }>(fromNpm('qrcode@1.5.4'))
+      .then(qr => qr.toCanvas(canvas.current!, card, { width: 220, margin: 2, errorCorrectionLevel: 'L' })).catch(error => setProblem(addonProblem(error)))
+  }, [contact])
+  return <div className="contact-qr">{problem ? <p className="aside-note">{problem}</p> : <canvas ref={canvas} />}<p className="aside-note">Point a phone's camera at it to add {contact.name.split(' ')[0]} to its contacts.</p></div>
+}
 export function ContactsView({ file }: { file: File }) {
+  const [qr, setQr] = useState(false)
   const [contacts, setContacts] = useState<Contact[]>([])
   const [query, setQuery] = useState('')
   const [chosen, setChosen] = useState<Contact | null>(null)
@@ -392,7 +413,9 @@ export function ContactsView({ file }: { file: File }) {
         <button onClick={() => copy(asText(chosen))}><Copy size={16} />Copy</button>
         <button onClick={() => sendQuote({ text: asText(chosen), source: chosen.name })}><StickyNote size={16} />Notes</button>
         <button onClick={() => void saveFileAs(`${chosen.name}.vcf`, new TextEncoder().encode(chosen.raw + '\r\n'))}><Download size={16} />Save</button>
+        <button className={qr ? 'on' : ''} onClick={() => setQr(!qr)}><QrCode size={16} />QR code</button>
       </div>
+      {qr && <ContactQr contact={chosen} />}
       <dl className="facts-list">
         {chosen.phones.map(([l, v], i) => <div key={'p' + i}><dt>{l || 'phone'}</dt><dd><a href={`tel:${v.replace(/\s/g, '')}`}>{v}</a></dd></div>)}
         {chosen.emails.map(([l, v], i) => <div key={'e' + i}><dt>{l || 'email'}</dt><dd><a href={`mailto:${v}`}>{v}</a></dd></div>)}
@@ -408,6 +431,7 @@ export function ContactsView({ file }: { file: File }) {
       <span className="file-facts"><Users size={15} /><b>{baseName(file.name)}</b><span>{many(contacts.length, 'contact')}</span></span>
       <span className="grow" />
       <Tool quiet icon={Copy} label="Copy all" hint="Copy every contact as text" onClick={() => copy(contacts.map(asText).join('\n\n'))} />
+      <Tool quiet icon={Download} label="Save as CSV" hint="Every contact as a spreadsheet that Google Contacts and Outlook take in" onClick={() => void saveFileAs(`${baseName(file.name)}.csv`, new TextEncoder().encode('\ufeff' + contactsCsv(contacts)))} />
     </>}>
       {contacts.length === 1 ? <div className="aside-main contact-single">{card}</div> : contacts.length > 1 && <WithAside>
         <div className="aside-main contacts-main">
@@ -444,6 +468,16 @@ function parseIcs(text: string): Happening[] {
       where: field('LOCATION')?.value ?? '', about: field('DESCRIPTION')?.value ?? '', repeats: rule ? `Repeats ${(rule.match(/FREQ=(\w+)/)?.[1] ?? '').toLowerCase()}` : '', raw: `BEGIN:VEVENT${body}END:VEVENT` })
   }
   return out.sort((a, b) => +a.start - +b.start)
+}
+// An event put into Google Calendar or Outlook on the web through their own "add an event" pages, filled in.
+function onlineCalendar(where: 'google' | 'outlook', e: Happening) {
+  const end = e.end ?? new Date(+e.start + (e.allDay ? 86_400_000 : 3_600_000))
+  if (where === 'google') {
+    const at = (d: Date) => e.allDay ? `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}` : d.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
+    return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: `${at(e.start)}/${at(end)}`, details: e.about, location: e.where })}`
+  }
+  const at = (d: Date) => e.allDay ? d.toLocaleDateString('en-CA') : d.toISOString()
+  return `https://outlook.live.com/calendar/0/deeplink/compose?${new URLSearchParams({ path: '/calendar/action/compose', rru: 'addevent', subject: e.title, startdt: at(e.start), enddt: at(end), body: e.about, location: e.where, ...(e.allDay ? { allday: 'true' } : {}) })}`
 }
 export function CalendarView({ file }: { file: File }) {
   const [events, setEvents] = useState<Happening[]>([])
@@ -498,6 +532,8 @@ export function CalendarView({ file }: { file: File }) {
             </dl>
             <div className="facts-actions">
               <button className="primary" onClick={() => saveOne(chosen)}><CalendarDays size={15} /> Add to my calendar</button>
+              <button onClick={() => void openOutside(onlineCalendar('google', chosen))}><ExternalLink size={15} /> Google Calendar</button>
+              <button onClick={() => void openOutside(onlineCalendar('outlook', chosen))}><ExternalLink size={15} /> Outlook Calendar</button>
               <button onClick={() => sendQuote({ text: asText(chosen), source: baseName(file.name) })}><StickyNote size={15} /> Into notes</button>
               <button onClick={() => copy(asText(chosen))}><Copy size={15} /> Copy</button>
             </div>
