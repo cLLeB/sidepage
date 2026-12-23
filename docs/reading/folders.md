@@ -92,6 +92,16 @@ Each tile is as large as the file or folder it stands for, coloured by its kind.
 
 You see which files are **Not the same**, **Only in the first**, **Only in the second** and **Alike**, by what is in them and not by their dates. Click a file that is not the same to see what changed in it: a text line by line, a picture one over the other. **Save the list** keeps it all as a table.
 
+## Rename many files
+
+1. Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Rename many files**.
+2. Choose the files. Each new name shows beside the old one as you type.
+3. Click **Save the copies**. Several files are saved together in a zip; your own files stay as they are.
+
+- **Find** and **Replace with** change words in every name.
+- **New name** makes names from a pattern: **{name}** is the old name, **{n}** counts, **{n:3}** counts as 001, 002, and **{date}** and **{time}** are when a photo was taken, or when another file last changed. **Trip {date} {n}** gives *Trip 2026-08-14 1*.
+- **Letters** and **Ending** make capitals and endings the same everywhere.
+
 ## Related
 
 - [Open books and files](/reading/open-files)

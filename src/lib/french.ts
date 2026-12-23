@@ -245,6 +245,19 @@ export const FRENCH: Record<string, string> = {
   'Looking through the folders…': 'Parcours des dossiers…',
   'The two folders hold the very same files.': 'Les deux dossiers contiennent exactement les mêmes fichiers.',
   'The first 500 are shown. Save the list for all of them.': 'Les 500 premiers sont affichés. Enregistrez la liste pour les avoir tous.',
+  // ── Many files renamed ──
+  'Rename many files': 'Renommer plusieurs fichiers',
+  'Numbered, dated by the day a photo was taken, or with some words replaced: copies under their new names': 'Numérotés, datés du jour de la photo ou avec des mots remplacés : des copies sous leurs nouveaux noms',
+  'Copies under new names; your files stay as they are. In a name, {name} is the old one, {n} counts ({n:3} for 001), {date} and {time} are when a photo was taken or a file changed.': 'Des copies sous de nouveaux noms ; vos fichiers restent tels quels. Dans un nom, {name} est l’ancien, {n} compte ({n:3} pour 001), {date} et {time} disent quand la photo a été prise ou le fichier modifié.',
+  'Save the copies': 'Enregistrer les copies',
+  'Count from': 'Compter à partir de',
+  'As they are': 'Telles quelles',
+  'Ending': 'Extension',
+  'As it is': 'Telle quelle',
+  'In small letters (.jpg)': 'En minuscules (.jpg)',
+  'What to find is a pattern (regular expression)': 'Ce qu’il faut chercher est un motif (expression régulière)',
+  'Saved a copy under its new name.': 'Copie enregistrée sous son nouveau nom.',
+  'Choose files': 'Choisir des fichiers',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -3071,5 +3084,7 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Looking in (\d+) of (\d+)…$/, 'Recherche dans $1 sur $2…'],
   [/^([\d.,\s\u202f\u00a0]+) places? in ([\d.,\s\u202f\u00a0]+) files?, of (\d+) looked in\.(?: ([\d.,\s\u202f\u00a0]+) files? could not be read\.)?$/, (_, n: string, m: string, all: string, missed?: string) => `${n} endroit(s) dans ${m} fichier(s), sur ${all} parcourus.${missed ? ` ${missed} fichier(s) illisible(s).` : ''}`],
   [/^Not found in the (\d+) files looked in\.(?: ([\d.,\s\u202f\u00a0]+) files? could not be read\.)?$/, (_, all: string, missed?: string) => `Introuvable dans les ${all} fichiers parcourus.${missed ? ` ${missed} fichier(s) illisible(s).` : ''}`],
+  [/^Saved (\d+) copies under their new names, in a zip\.$/, '$1 copies enregistrées sous leurs nouveaux noms, dans un zip.'],
+  [/^Packing… (\d+)%$/, 'Compression… $1 %'],
   [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]

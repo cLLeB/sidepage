@@ -118,3 +118,8 @@ const join = (parts: Uint8Array[]) => {
   for (const p of parts) { out.set(p, at); at += p.length }
   return out
 }
+
+// Only when a photo was taken, for naming it by its day.
+export async function photoDay(file: File): Promise<Date | null> {
+  try { const { parse } = await exifr(); const tags = await parse(file, { pick: ['DateTimeOriginal', 'CreateDate'] } as never); const when = tags?.DateTimeOriginal ?? tags?.CreateDate; return when instanceof Date && !isNaN(+when) ? when : null } catch { return null }
+}
