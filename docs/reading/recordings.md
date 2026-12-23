@@ -41,6 +41,10 @@ With **A** and **B** set, only that stretch is kept. The converter (about 30 MB)
 
 In **Convert and cut**, click **Louder, faster, turned, faded…** and choose any of these together: how loud, how fast (voices keep their pitch), a **Fade in** and a **Fade out**, and for a video, a **Turn** and **Without its sound**. **Save the copy** makes an MP3 or an MP4; with **A** and **B** set, only of that stretch.
 
+### Subtitles inside the video
+
+Once a video has its subtitles (**Subtitles**, or a .srt file with the same name beside it), **Convert and cut** can put them into a copy: **to turn on and off**, for VLC, a television or a phone's player, or **drawn on the picture**, for WhatsApp, Instagram and others that show none. Drawn on, they can be in the Latin, Greek and Cyrillic writings.
+
 ### In the desktop app
 
 A recording opened from your computer plays straight from the disk, so even a film of many gigabytes starts at once.

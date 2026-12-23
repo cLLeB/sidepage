@@ -814,6 +814,8 @@ function Recording({ file }: { file: File }) {
   const [title, setTitle] = useState(baseName(file.name))
   const [chapters, setChapters] = useState<Chapter[]>([])
   const [subs, setSubs] = useState('')
+  // The same subtitles as they are written, to be put into a copy of the video.
+  const subsText = useRef('')
   const [speed, setSpeed] = useState(1)
   const [busy, setBusy] = useState('')
   const placeKey = `sidepage:media-at:${file.name}`
@@ -910,6 +912,7 @@ function Recording({ file }: { file: File }) {
     const picked = await pickFile()
     if (!picked) return
     const text = await textOf(picked)
+    subsText.current = /^WEBVTT/.test(text) ? text : toVtt(text)
     setSubs(URL.createObjectURL(new Blob([/^WEBVTT/.test(text) ? text : toVtt(text)], { type: 'text/vtt' })))
     remember(file.name, [text.replace(/^\d+\s*$|[\d:.,]+ --> [\d:.,]+/gm, '')])
   }
@@ -934,6 +937,7 @@ function Recording({ file }: { file: File }) {
         const bytes = await besideIt(file.name, ending)
         if (gone || !bytes) continue
         const { text } = decodeText(bytes)
+        subsText.current = /^\uFEFF?WEBVTT/.test(text) ? text : toVtt(text)
         setSubs(URL.createObjectURL(new Blob([/^\uFEFF?WEBVTT/.test(text) ? text : toVtt(text)], { type: 'text/vtt' })))
         return
       }
@@ -1039,6 +1043,7 @@ function Recording({ file }: { file: File }) {
   // Louder, faster, turned, muted, faded (lib/recordingChange.ts).
   const [changing, setChanging] = useState(false)
   const changeTo = (change: Change) => { const whole = player.current?.duration ?? 0, long = ab.a !== undefined && ab.b !== undefined ? ab.b - ab.a : whole; void import('../lib/recordingChange').then(({ changeJob }) => convertTo(changeJob(video, change, long))) }
+  const subtitled = async (drawn: boolean) => { try { await convertTo(await (await import('../lib/recordingChange')).subtitleJob(subsText.current, drawn)) } catch (error) { setBusy(addonProblem(error)); setTimeout(() => setBusy(''), 6000) } }
   // The sound as a waveform (wavesurfer.js, BSD-3-Clause), following the player: drag across it to mark a stretch,
   // then keep that stretch as a sound file of its own or note it with its times. Kept to files a device can hold
   // whole, as the waveform is drawn from the whole sound.
@@ -1092,6 +1097,10 @@ function Recording({ file }: { file: File }) {
           <p className="menu-note">{ab.a !== undefined && ab.b !== undefined ? `Only ${clock(ab.a)} to ${clock(ab.b)} (A to B)` : 'The whole recording. Set A and B (in Repeat) to cut a stretch.'}</p>
           {(video ? VIDEO_JOBS : SOUND_JOBS).map(job => <button key={job.id} onClick={() => void convertTo(job)}><Download size={16} />{job.name}</button>)}
           <button onClick={() => setChanging(true)}><SlidersHorizontal size={16} />Louder, faster, turned, faded…</button>
+          {video && subs && <>
+            <button title="Any player can show or hide them" onClick={() => void subtitled(false)}><Captions size={16} />With its subtitles, to turn on and off</button>
+            <button title="For WhatsApp, Instagram and others that show no subtitles" onClick={() => void subtitled(true)}><Captions size={16} />With its subtitles drawn on the picture</button>
+          </>}
           <p className="menu-note">Made on this device by FFmpeg, fetched once (about 30 MB).</p>
         </div>
       </Menu>

@@ -19,3 +19,18 @@ export function changeJob(video: boolean, change: Change, seconds: number): Job 
     // Only made silent: its pictures are left just as they are.
     ...(picture.length ? ['-vf', `${picture.join(',')},scale=trunc(iw/2)*2:trunc(ih/2)*2`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p'] : s.length > 2 ? ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p'] : ['-c:v', 'copy']), '-movflags', '+faststart'] }
 }
+
+// Subtitles into the video itself: as a track that can be turned on and off, or drawn on the picture for good, for the apps
+// that show no subtitles at all (WhatsApp, Instagram).
+const FONT = 'https://cdn.jsdelivr.net/gh/notofonts/notofonts.github.io@noto-monthly-release-24.7.1/fonts/NotoSans/hinted/ttf/NotoSans-SemiBold.ttf'
+export async function subtitleJob(vtt: string, drawn: boolean): Promise<Job> {
+  const files = [{ name: 'subs.vtt', bytes: new TextEncoder().encode(vtt) }]
+  if (!drawn) return { id: 'subtitled', name: '', ext: 'mp4', video: true, tag: 'subtitles', files, args: s => [...s, '-i', 'subs.vtt', '-map', '0:v:0', '-map', '0:a:0?', '-map', '1:0', ...(s.length > 2 ? ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21'] : ['-c:v', 'copy']), '-c:a', 'aac', '-c:s', 'mov_text', '-disposition:s:0', 'default', '-movflags', '+faststart'] }
+  // The letters drawn are Noto Sans, which has those of Europe; another writing would come out as empty boxes.
+  const words = vtt.replace(/^WEBVTT.*$/m, '')
+  if (/[^\P{L}\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u.test(words)) throw new Error('These subtitles are in a writing that cannot be drawn here. Save them as subtitles to turn on instead.')
+  const answer = await fetch(FONT)
+  if (!answer.ok) throw new Error('The letters could not be fetched. They need the internet the first time.')
+  files.push({ name: 'NotoSans-SemiBold.ttf', bytes: new Uint8Array(await answer.arrayBuffer()) as Uint8Array<ArrayBuffer> })
+  return { id: 'subtitled', name: '', ext: 'mp4', video: true, tag: 'subtitles drawn on', files, args: s => [...s, '-map', '0:v:0', '-map', '0:a:0?', '-vf', "subtitles=subs.vtt:fontsdir=/:force_style='FontName=Noto Sans SemiBold,FontSize=20,Outline=1.4,Shadow=0,MarginV=22'", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart'] }
+}

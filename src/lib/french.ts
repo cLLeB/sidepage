@@ -435,6 +435,13 @@ export const FRENCH: Record<string, string> = {
   'Upside down': 'À l’envers',
   'Mirrored': 'En miroir',
   'Without its sound': 'Sans le son',
+  // ── Subtitles in a video ──
+  'With its subtitles, to turn on and off': 'Avec ses sous-titres, à activer ou non',
+  'With its subtitles drawn on the picture': 'Avec ses sous-titres incrustés dans l’image',
+  'Any player can show or hide them': 'Tout lecteur peut les afficher ou les masquer',
+  'For WhatsApp, Instagram and others that show no subtitles': 'Pour WhatsApp, Instagram et d’autres qui n’affichent pas de sous-titres',
+  'These subtitles are in a writing that cannot be drawn here. Save them as subtitles to turn on instead.': 'Ces sous-titres sont dans une écriture qui ne peut pas être incrustée ici. Enregistrez-les plutôt comme sous-titres à activer.',
+  'The letters could not be fetched. They need the internet the first time.': 'Les caractères n’ont pas pu être téléchargés. Internet est nécessaire la première fois.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
