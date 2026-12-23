@@ -126,6 +126,14 @@ export const FRENCH: Record<string, string> = {
   'Joining them…': 'Assemblage…',
   'These recordings could not be joined.': 'Ces enregistrements n’ont pas pu être assemblés.',
   'Videos and sound alone cannot be joined together: pick only videos, or only sound.': 'Des vidéos et des sons seuls ne peuvent pas être assemblés : choisissez seulement des vidéos, ou seulement des sons.',
+  // ── Two pictures compared ──
+  'Two versions of a text, code or data file line by line, or two pictures one over the other: what changed': 'Deux versions d’un texte, d’un code ou de données ligne par ligne, ou deux images l’une sur l’autre : ce qui a changé',
+  'Compare two pictures': 'Comparer deux images',
+  'Reading the pictures…': 'Lecture des images…',
+  'What is different': 'Ce qui diffère',
+  'Only what is different': 'Seulement ce qui diffère',
+  'How much of each picture is shown': 'La part visible de chaque image',
+  'They look the same': 'Elles semblent identiques',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -2940,4 +2948,5 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Joined (\d+) recordings into one\.$/, '$1 enregistrements réunis en un seul.'],
   [/^Reading (\d+) of (\d+)…( \d+%)?$/, 'Lecture de $1 sur $2…$3'],
   [/^“(.+)” is not a recording that can be read\.$/, '« $1 » n’est pas un enregistrement lisible.'],
+  [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]

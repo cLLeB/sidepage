@@ -33,6 +33,10 @@ Click **Adjust and save** (the sliders) in the picture's bar:
 
 Click **Read codes** in the picture's bar. Every code found is listed with what it says: a link is shown whole and opens only if you click it, a Wi-Fi network shows its name and password, a book's barcode can be looked up. Any of them can be copied or put in your notes. The picture is read on your device; the reader is downloaded the first time.
 
+## Compare two pictures
+
+Under **Read**, click **Compare two files** and pick two pictures together. One lies over the other: drag the line across to see before and after. **Only what is different** shows the changes bright on black, and the top says how much of the picture they are. Two sizes of the same picture can be compared as well.
+
 ## Make a QR code
 
 Under **Keep**, click **Make a QR code**. Write a link or any words, or choose **A Wi-Fi network** and give its name and password, so guests join by pointing their camera at it. The code is drawn as you type. **Save as PNG** suits screens and documents; **Save as SVG** stays sharp at any size, for a poster. It is made on your device and never expires.

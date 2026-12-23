@@ -140,6 +140,7 @@ const BringIn = lazy(() => import('./notes/BringIn'))
 const Stitch = lazy(() => import('./notes/Stitch'))
 const ShrinkPictures = lazy(() => import('./notes/Shrink'))
 const Duplicates = lazy(() => import('./notes/Duplicates'))
+const PictureDiff = lazy(() => import('./viewers/PictureDiff').then(m => ({ default: m.PictureDiff })))
 const JoinRecordings = lazy(() => import('./notes/JoinRecordings'))
 const MakeQr = lazy(() => import('./notes/MakeQr'))
 const Collage = lazy(() => import('./notes/Collage'))
@@ -343,6 +344,7 @@ export default function App() {
   const [bringing, setBringing] = useState(false)
   const [stitching, setStitching] = useState<string[] | null>(null)
   const [shrinking, setShrinking] = useState(false)
+  const [picturing, setPicturing] = useState<[File, File] | null>(null)
   const [joining, setJoining] = useState(false)
   const [qring, setQring] = useState(false)
   const [collaging, setCollaging] = useState(false)
@@ -1250,11 +1252,13 @@ export default function App() {
     { id: 'study-pack', verb: 'study', name: 'Make a study pack', does: 'Notes, highlights, glossary and questions for this book, as one document to print', icon: BookMarked, needsBook: true, run: () => void makeStudyPack() },
     { id: 'timer', verb: 'study', name: 'Study timer', does: 'Study for a stretch, then take a break', icon: Timer, run: () => setTimeout(() => window.dispatchEvent(new Event('sidepage:timer')), 0) },
     { id: 'together', verb: 'study', name: 'Study together', does: 'A room for your study group: see where each is reading, follow someone, send a few words, play a quiz duel', icon: Users, run: openTogether },
-    { id: 'compare-files', verb: 'read', name: 'Compare two files', does: 'Two versions of a text, code or data file, line by line, what was taken out and what put in', icon: GitCompareArrows, fresh: true,
+    { id: 'compare-files', verb: 'read', name: 'Compare two files', does: 'Two versions of a text, code or data file line by line, or two pictures one over the other: what changed', icon: GitCompareArrows, fresh: true,
       run: () => void import('./lib/pdfTools').then(async ({ pickFiles }) => {
         const files = await pickFiles(['*'], 'Two files')
         if (files.length !== 2) { if (files.length) setNotice('Pick the two files to compare together, the older first by name.'); return }
         const [a, b] = [...files].sort((x, y) => x.lastModified - y.lastModified || x.name.localeCompare(y.name))
+        const picture = (file: File) => /^image\/(?!svg)/.test(file.type) || /^(png|jpe?g|gif|webp|bmp|avif)$/.test(extensionOf(file.name)) || (KINDS.picture as readonly string[]).includes(extensionOf(file.name))
+        if (picture(a) && picture(b)) { setPicturing([a, b]); return }
         setDiffing({ older: await a.text(), newer: await b.text(), olderName: a.name, newerName: b.name })
       }) },
     { id: 'compare', verb: 'study', name: 'Compare two books', does: 'What changed between two versions, word by word', icon: ArrowLeftRight, run: openCompare },
@@ -1480,6 +1484,10 @@ export default function App() {
       </div></div>}
       {packing && <Suspense fallback={null}><PackFiles onClose={() => setPacking(false)} onGo={pack => { setPacking(false); void import('./lib/batch').then(({ zipFiles }) => zipFiles(setNotice, pack)).then(said => { if (said) setNotice(said) }, error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
       {doubles && <Suspense fallback={null}><Duplicates onClose={() => setDoubles(false)} /></Suspense>}
+      {picturing && <div className="palette-shade" onClick={() => setPicturing(null)}><div className="palette diff-sheet" role="dialog" aria-label="Compare two pictures" onClick={e => e.stopPropagation()}>
+        <button className="menu-x diff-close" aria-label="Close" onClick={() => setPicturing(null)}><X size={16} aria-hidden /></button>
+        <Suspense fallback={null}><PictureDiff older={picturing[0]} newer={picturing[1]} /></Suspense>
+      </div></div>}
       {joining && <Suspense fallback={null}><JoinRecordings onClose={() => setJoining(false)} /></Suspense>}
       {qring && <Suspense fallback={null}><MakeQr onClose={() => setQring(false)} /></Suspense>}
       {collaging && <Suspense fallback={null}><Collage onClose={() => setCollaging(false)} /></Suspense>}
