@@ -106,6 +106,16 @@ export const FRENCH: Record<string, string> = {
   'The QR code': 'Le code QR',
   'Sharp at any size, for print': 'Net à toutes les tailles, pour l’impression',
   'This browser cannot copy a picture: save it instead.': 'Ce navigateur ne peut pas copier une image : enregistrez-la.',
+  // ── Double pages cut in two ──
+  'Cut double pages in two': 'Couper les doubles pages en deux',
+  'A book scanned open, two pages at a time, made into single pages in a copy': 'Un livre numérisé ouvert, deux pages à la fois, transformé en pages simples dans une copie',
+  'For a book scanned open: every page wider than it is tall is cut down the middle, in a copy. Upright pages stay as they are.': 'Pour un livre numérisé ouvert : chaque page plus large que haute est coupée au milieu, dans une copie. Les pages droites restent telles quelles.',
+  'Comes first': 'Vient en premier',
+  'The left page': 'La page de gauche',
+  'The right page (Arabic, Hebrew, manga)': 'La page de droite (arabe, hébreu, manga)',
+  'Leave the first page whole, as a cover': 'Laisser la première page entière, comme couverture',
+  'Cutting the pages…': 'Découpe des pages…',
+  'No page here is wider than it is tall: there is nothing to cut in two.': 'Aucune page n’est plus large que haute : il n’y a rien à couper en deux.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -2916,4 +2926,5 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^(\d+) cells? (?:is|are) not a number and left out$/, '$1 cellule(s) sans nombre laissée(s) de côté'],
   [/^(Sum|Average|Lowest|Highest) of (.+)$/, (_, way: string, what: string) => `${{ Sum: 'Somme', Average: 'Moyenne', Lowest: 'Le plus bas', Highest: 'Le plus haut' }[way]} : ${what}`],
   [/^A collage holds (\d+) pictures at most\.$/, 'Un collage contient au plus $1 images.'],
+  [/^Saved a copy: (\d+) double pages? cut, (\d+) pages in all\.$/, 'Copie enregistrée : $1 double(s) page(s) coupée(s), $2 pages en tout.'],
 ]

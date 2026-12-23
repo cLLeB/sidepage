@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReadyEvent, type IDockviewHeaderActionsProps, type IDockviewPanelProps } from 'dockview-react'
 import { ErrorBoundary } from 'react-error-boundary'
-import { QrCode,
+import { SquareSplitHorizontal, QrCode,
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
   Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
@@ -1295,6 +1295,7 @@ export default function App() {
     { id: 'pdf-stamp', verb: 'keep', name: 'Page numbers, header and watermark', does: 'Numbers, words at the top and foot, and DRAFT across every page, written into a copy', icon: Hash, kinds: PDF, fresh: true, run: pdfTool('stamp') },
     { id: 'pdf-crop', verb: 'keep', name: 'Crop the white margins', does: 'The words made to fill a phone or an e-reader, every page alike or each to its own (as Briss does)', icon: Crop, kinds: PDF, fresh: true, run: pdfTool('crop-margins') },
     { id: 'pdf-sheets', verb: 'keep', name: 'Booklet, or several pages on a sheet', does: 'A copy to print and fold into a booklet, or with 2, 4, 6 or 9 pages on each sheet of paper', icon: BookCopy, kinds: PDF, fresh: true, run: pdfTool('sheets') },
+    { id: 'pdf-halves', verb: 'keep', name: 'Cut double pages in two', does: 'A book scanned open, two pages at a time, made into single pages in a copy', icon: SquareSplitHorizontal, kinds: PDF, fresh: true, run: pdfTool('halves') },
     { id: 'pdf-details', verb: 'keep', name: 'Title, author and keywords', does: 'What the PDF says about itself, changed or emptied in a copy', icon: Tags, kinds: PDF, fresh: true, run: pdfTool('details') },
     { id: 'pdf-split', verb: 'keep', name: 'Split into pages', does: 'One PDF for every page, saved together in a zip', icon: Shapes, kinds: PDF, fresh: true, run: pdfTool('split') },
     { id: 'pdf-protect', verb: 'keep', name: 'Lock a PDF with a password', does: 'A copy that asks for a password before it opens (AES-256)', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('protect') },

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SHEETS, type PdfDetails, type Sheets } from '../lib/pdfSheets'
+import type { Halves } from '../lib/pdfHalves'
 
 // The card for several pages on a sheet, or a booklet (lib/pdfSheets.ts sheetsPdf), over the pages as the watermark
 // card is. What was chosen last time is offered again.
@@ -57,6 +58,25 @@ export function PdfDetailsCard({ file, onCancel, onSave, onProblem }: { file: Fi
       {row('subject', 'Subject', 'What it is about')}
       {row('keywords', 'Keywords', 'Words to find it by, with commas')}
       <span><button type="button" disabled={nothing} onClick={() => setDetails({ title: '', author: '', subject: '', keywords: '' })}>Empty all</button><button type="button" onClick={onCancel}>Cancel</button><button className="primary">Save a copy</button></span>
+    </form>
+  )
+}
+
+// Openings of a book cut into single pages (lib/pdfHalves.ts).
+export function PdfHalvesCard({ onCancel, onSave }: { onCancel(): void; onSave(halves: Halves): void }) {
+  const [halves, setHalves] = useState<Halves>({ rightFirst: false, keepFirst: false })
+  return (
+    <form className="pdf-lock-card pdf-stamp-card" onSubmit={e => { e.preventDefault(); onSave(halves) }}>
+      <b>Cut double pages in two</b>
+      <p>For a book scanned open: every page wider than it is tall is cut down the middle, in a copy. Upright pages stay as they are.</p>
+      <label>Comes first
+        <select value={halves.rightFirst ? 'right' : 'left'} onChange={e => setHalves({ ...halves, rightFirst: e.target.value === 'right' })}>
+          <option value="left">The left page</option>
+          <option value="right">The right page (Arabic, Hebrew, manga)</option>
+        </select>
+      </label>
+      <label className="pdf-stamp-check"><input type="checkbox" checked={halves.keepFirst} onChange={e => setHalves({ ...halves, keepFirst: e.target.checked })} /> Leave the first page whole, as a cover</label>
+      <span><button type="button" onClick={onCancel}>Cancel</button><button className="primary">Save a copy</button></span>
     </form>
   )
 }
