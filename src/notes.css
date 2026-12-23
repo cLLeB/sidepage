@@ -295,3 +295,13 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 .join-list li { display: flex; gap: 4px; align-items: center; padding: 4px 4px 4px 12px; border-radius: 10px; background: var(--hover); font-size: 13.5px; }
 .join-list span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .join-list button { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; } .join-list button:disabled { opacity: 0.3; } .join-list button:not(:disabled):hover { background: var(--panel); }
+/* ── Tools that work on files picked in them (notes/ToolSheet.tsx) ── */
+.palette.tool-sheet { grid-template-columns: minmax(0, 1fr); } .tool-sheet > .study-sheet-head, .tool-sheet > .menu-note { margin: 0; padding: 0; max-width: none; }
+.palette.tool-sheet.wide { width: min(760px, calc(100vw - 24px)); }
+.tool-checks { display: grid; gap: 8px; font-size: 13.5px; }
+.tool-checks label { display: flex; gap: 8px; align-items: flex-start; }
+.tool-checks input { margin: 2px 0 0; flex: none; }
+.tool-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+.tool-row label { display: grid; gap: 4px; flex: 1 1 130px; min-width: 0; color: var(--muted); font-size: 12.5px; }
+.tool-row :is(input:not([type='checkbox'], [type='range'], [type='color']), select), .tool-sheet textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: var(--sunken, var(--bg)); box-shadow: var(--ring); color: var(--text); font: inherit; font-size: 13.5px; }
+.tool-sheet textarea { min-height: 90px; resize: vertical; }

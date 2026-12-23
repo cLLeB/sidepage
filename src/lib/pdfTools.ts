@@ -1,6 +1,6 @@
 import { isMobile, isTauri, saveFileAs, baseName } from './platform'
 
-// PDF jobs that need no PDF open: several joined into one (pdf-lib, MIT).
+// Files picked, and what is written on or cut off the pages of a PDF (pdf-lib, MIT).
 
 // Several files picked at once.
 export async function pickFiles(extensions: string[], name = 'Files'): Promise<File[]> {
@@ -20,18 +20,6 @@ export async function pickFiles(extensions: string[], name = 'Files'): Promise<F
     input.oncancel = () => resolve([])
     input.click()
   })
-}
-
-// The files' pages one after another, in the order they were picked (by name when picked together).
-export async function mergePdfs(files: File[]) {
-  const { PDFDocument } = await import('pdf-lib')
-  const out = await PDFDocument.create()
-  for (const file of [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))) {
-    const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true })
-    for (const page of await out.copyPages(doc, doc.getPageIndices())) out.addPage(page)
-  }
-  await saveFileAs(`${baseName(files[0].name)} and ${files.length - 1} more.pdf`, await out.save())
-  return out.getPageCount()
 }
 
 // Page numbers, a header, a footer and a watermark written onto every page, as Acrobat's "Header & Footer" and

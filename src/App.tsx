@@ -141,6 +141,11 @@ const Stitch = lazy(() => import('./notes/Stitch'))
 const ShrinkPictures = lazy(() => import('./notes/Shrink'))
 const Duplicates = lazy(() => import('./notes/Duplicates'))
 const PictureDiff = lazy(() => import('./viewers/PictureDiff').then(m => ({ default: m.PictureDiff })))
+// The tools that open as a sheet over everything (notes/ToolSheet.tsx), by the name they are opened by.
+const TOOL_SHEETS = {
+  'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
+} satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
+type ToolSheetName = keyof typeof TOOL_SHEETS
 const JoinRecordings = lazy(() => import('./notes/JoinRecordings'))
 const MakeQr = lazy(() => import('./notes/MakeQr'))
 const Collage = lazy(() => import('./notes/Collage'))
@@ -345,6 +350,7 @@ export default function App() {
   const [stitching, setStitching] = useState<string[] | null>(null)
   const [shrinking, setShrinking] = useState(false)
   const [picturing, setPicturing] = useState<[File, File] | null>(null)
+  const [toolSheet, setToolSheet] = useState<ToolSheetName | null>(null)
   const [joining, setJoining] = useState(false)
   const [qring, setQring] = useState(false)
   const [collaging, setCollaging] = useState(false)
@@ -1322,8 +1328,7 @@ export default function App() {
     { id: 'pdf-pictures', verb: 'keep', name: 'Pages as pictures', does: 'Every page of the PDF as a JPEG, together in a zip', icon: FileImage, kinds: PDF, fresh: true, run: pdfTool('pictures') },
     { id: 'pictures-pdf', verb: 'keep', name: 'Pictures into one PDF', does: 'Photos, scans or screenshots as the pages of a single PDF, in name order', icon: Images, fresh: true,
       run: () => void import('./lib/batch').then(({ picturesToPdf }) => picturesToPdf(setNotice)).then(said => { if (said) setNotice(said) }) },
-    { id: 'pdf-merge', verb: 'keep', name: 'Join PDFs into one', does: 'Pick several PDFs: their pages one after another in a single PDF', icon: Package, fresh: true,
-      run: () => void import('./lib/pdfTools').then(async ({ pickFiles, mergePdfs }) => { const files = await pickFiles(['pdf'], 'PDF'); if (files.length > 1) setNotice(`Joined ${files.length} PDFs: ${await mergePdfs(files)} pages in all.`); else if (files.length === 1) setNotice('Pick two PDFs or more to join.') }) },
+    { id: 'pdf-merge', verb: 'keep', name: 'Join PDFs into one', does: 'In the order you put them, or the fronts and backs of a scanned pile shuffled into place', icon: Combine, fresh: true, run: () => setToolSheet('join-pdfs') },
     { id: 'join-recordings', verb: 'keep', name: 'Join recordings', does: 'Voice notes, lectures or videos put end to end in one MP3 or MP4', icon: ListMusic, fresh: true, run: () => setJoining(true) },
     { id: 'new-pdf', verb: 'keep', name: 'New PDF from some pages', does: 'Pick pages; save them as a PDF of their own', icon: FileText, kinds: PDF, run: pdfTool('new-pdf') },
     { id: 'searchable-copy', verb: 'keep', name: 'Save a searchable copy', does: 'A scanned PDF with its words laid invisibly under each page, so any reader can search and select them', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('searchable-copy') },
@@ -1490,6 +1495,7 @@ export default function App() {
         <button className="menu-x diff-close" aria-label="Close" onClick={() => setPicturing(null)}><X size={16} aria-hidden /></button>
         <Suspense fallback={null}><PictureDiff older={picturing[0]} newer={picturing[1]} /></Suspense>
       </div></div>}
+      {toolSheet && (() => { const Sheet = TOOL_SHEETS[toolSheet]; return <Suspense fallback={null}><Sheet onClose={() => setToolSheet(null)} /></Suspense> })()}
       {joining && <Suspense fallback={null}><JoinRecordings onClose={() => setJoining(false)} /></Suspense>}
       {qring && <Suspense fallback={null}><MakeQr onClose={() => setQring(false)} /></Suspense>}
       {collaging && <Suspense fallback={null}><Collage onClose={() => setCollaging(false)} /></Suspense>}

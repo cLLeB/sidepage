@@ -57,7 +57,7 @@ These are under **Write** and **Keep** in the tools, and in the viewer's own bar
 | **Arrange pages** | **Keep** | Move, turn, copy, take out or delete pages, and add blank ones |
 | **Add pages from another PDF** | **Keep** | Puts another PDF's pages into this one |
 | **Split into several PDFs** | **Keep** | At its chapters, every few pages, at the pages you name (such as **1-3, 4-10, 11-**), or into single pages; the parts come together in a zip |
-| **Join PDFs into one** | **Keep** | Pick several PDFs: their pages one after another, in one PDF |
+| **Join PDFs into one** | **Keep** | Pick several PDFs, put them in order with the arrows, and join them. For a pile scanned one side at a time, tick **Fronts and backs scanned apart**: the two PDFs are shuffled into the right order |
 | **Title, author and keywords** | **Keep** | What the PDF says about itself, changed or emptied in a copy |
 
 Save the changed PDF with **Save a copy with my marks** (**⋯ Tools**).
