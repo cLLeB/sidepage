@@ -2939,3 +2939,9 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .sheet-column-values .menu-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheet-sums .said .link-button { margin-left: 10px; }
 .sheet-column-menu { right: auto; bottom: auto; }
+/* A Markdown file's outline beside it (viewers/TextView.tsx), as Typora and Obsidian show it. */
+.viewer-body.md-with-outline { padding: 0; overflow: hidden; }
+.md-outline { display: grid; gap: 1px; padding: 2px 0 12px; }
+.md-outline button { display: block; width: 100%; padding: 5px 8px; border: 0; border-radius: 7px; background: none; color: var(--muted); font: inherit; font-size: 13px; text-align: left; line-height: 1.35; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-outline button:hover { background: var(--hover); color: var(--text); }
+.md-outline button.on { color: var(--text); font-weight: 600; background: color-mix(in srgb, var(--accent) 9%, transparent); }

@@ -3,7 +3,8 @@ import { onPinch, textPinch } from '../lib/pinch'
 import { FONTS, setTextStyle, textStyleNow, useTextStyle } from '../lib/reading'
 import { addReadingFonts } from '../lib/fonts'
 import { fixate, unfixate } from '../lib/fixation'
-import { GitCompareArrows, PenLine, TextQuote } from 'lucide-react'
+import { GitCompareArrows, ListTree, PenLine, TextQuote } from 'lucide-react'
+import { Aside, WithAside, useAsideOpen } from './Aside'
 import { DiffView } from './DiffView'
 import { Editor } from './Editor'
 import { HighlightsMenu, TextMenu } from './ReaderMenus'
@@ -73,6 +74,30 @@ export default function TextView({ file }: { file: File }) {
     if (selected) sendQuote({ text: selected, source: baseName(file.name) })
   }
 
+  // The headings as an outline beside the text, as Typora and Obsidian show it: a click goes there, and the heading
+  // being read is marked as the page scrolls.
+  const [outlined, setOutlined] = useAsideOpen('md-outline', false)
+  const [heads, setHeads] = useState<{ level: number; text: string; el: HTMLElement }[]>([])
+  const [current, setCurrent] = useState(-1)
+  useEffect(() => {
+    const el = host.current
+    if (!isMarkdown || !ready || !el) return
+    setHeads([...el.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')].map(h => ({ level: Number(h.tagName[1]), text: h.textContent?.trim() ?? '', el: h })).filter(h => h.text))
+  }, [isMarkdown, ready, text])
+  useEffect(() => {
+    const el = host.current
+    if (!el || !heads.length || !outlined) return
+    const look = () => {
+      const top = el.getBoundingClientRect().top + 24
+      let at = -1
+      heads.forEach((h, i) => { if (h.el.getBoundingClientRect().top <= top) at = i })
+      setCurrent(at)
+    }
+    look()
+    el.addEventListener('scroll', look, { passive: true })
+    return () => el.removeEventListener('scroll', look)
+  }, [heads, outlined])
+  const least = Math.min(...heads.map(h => h.level))
   // Compared with another file, line by line (viewers/DiffView.tsx).
   const [against, setAgainst] = useState<{ name: string; text: string } | null>(null)
   const compareWith = async () => {
@@ -87,6 +112,7 @@ export default function TextView({ file }: { file: File }) {
         {!isHtml && <TextMenu />}
         {!isHtml && <HighlightsMenu marks={marks.marks} notebook={baseName(file.name)} onHighlight={colour => void marks.highlight(colour)} onGo={marks.go} onChange={marks.change} onRemove={marks.remove} />}
         {!isHtml && <Tool icon={TextQuote} label="Quote" hint="Copy the selected text into your notes" onClick={quote} />}
+        {isMarkdown && heads.length > 1 && <Tool quiet icon={ListTree} label="Outline" hint="The headings beside the text, to go to any of them" on={outlined} onClick={() => setOutlined(!outlined)} />}
         {text !== null && <Tool quiet icon={GitCompareArrows} label="Compare" hint="Compare it line by line with another file" on={!!against} onClick={() => void compareWith()} />}
         {text !== null && <Tool icon={PenLine} label="Edit" hint="Change the text, and save it" on={editing} onClick={() => { setAgainst(null); setEditing(!editing) }} />}
       </div>
@@ -95,7 +121,12 @@ export default function TextView({ file }: { file: File }) {
       {editing || against ? null : isHtml
         ? <iframe className="viewer-body html-frame" sandbox="allow-same-origin" srcDoc={text ?? ''} title={file.name} />
         : isMarkdown
-          ? <div ref={host} className="viewer-body text-host markdown-host">{text !== null && <MarkdownBody text={text} onLink={openLink} />}</div>
+          ? <div className="viewer-body md-with-outline"><WithAside>
+            <div ref={host} className="aside-main text-host markdown-host">{text !== null && <MarkdownBody text={text} onLink={openLink} />}</div>
+            <Aside id="md-outline" title="Outline" open={outlined && heads.length > 1} onClose={() => setOutlined(false)}>
+              <nav className="md-outline">{heads.map((h, i) => <button key={i} className={i === current ? 'on' : ''} style={{ paddingLeft: 8 + (h.level - least) * 14 }} onClick={() => h.el.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{h.text}</button>)}</nav>
+            </Aside>
+          </WithAside></div>
           : <pre ref={pre} className="viewer-body text-host plain-text">{text}</pre>}
     </div>
   )
