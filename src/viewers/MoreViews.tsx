@@ -993,7 +993,7 @@ export function PictureView({ file }: { file: File }) {
     await saveFileAs(`${baseName(file.name)}.png`, new Uint8Array(await png.arrayBuffer()))
   }
   if (raw) return <Suspense fallback={null}><DevelopRaw file={file} preview={raw.preview} /></Suspense>
-  if (plain) return <Suspense fallback={null}><FullPicture file={plain} /></Suspense>
+  if (plain) return <Suspense fallback={null}><FullPicture file={plain} original={file} /></Suspense>
   return (
     <Frame state={state} bar={url ? <>
       <span className="file-facts"><ImageIcon size={15} /><b>{baseName(file.name)}</b><span>{facts[0]?.[1]}</span></span>

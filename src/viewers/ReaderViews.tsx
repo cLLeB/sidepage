@@ -889,7 +889,7 @@ export function RawView({ file, preview }: { file: File; preview: File | null })
   return (
     <WithAside>
       <div className="aside-main raw-main">
-        {shown ? <Suspense fallback={null}><FullPicture file={shown} extra={<Tool icon={Aperture} label="Develop" hint="Develop the RAW file: light, white balance, highlights, noise" on={open} onClick={() => setOpen(!open)} />} /></Suspense>
+        {shown ? <Suspense fallback={null}><FullPicture file={shown} original={file} extra={<Tool icon={Aperture} label="Develop" hint="Develop the RAW file: light, white balance, highlights, noise" on={open} onClick={() => setOpen(!open)} />} /></Suspense>
           : <Frame state={busy || 'Developing…'}><span /></Frame>}
       </div>
       <Aside id="raw" title="Develop" open={open} onClose={() => setOpen(false)}>

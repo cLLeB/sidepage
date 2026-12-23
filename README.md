@@ -77,6 +77,7 @@ Every kind of file Sidepage reads, each by the project that knows it best.
 | Files locked with OpenPGP (.gpg, .pgp) | [OpenPGP.js](https://github.com/openpgpjs/openpgpjs) | LGPL-3.0 |
 | Shapefiles | [shpjs](https://github.com/calvinmetcalf/shapefile-js) | MIT |
 | Help files (CHM), disk images and more archives | [7-Zip](https://www.7-zip.org) through [7z-wasm](https://github.com/use-strict/7z-wasm) | LGPL-2.1 with the unRAR restriction |
+| A photo's details and where it was taken | [exifr](https://github.com/MikeKovarik/exifr) | MIT |
 | Developing camera RAW | [LibRaw](https://www.libraw.org) through [LibRaw-Wasm](https://github.com/ybouane/LibRaw-Wasm) | LGPL-2.1 or CDDL, ISC |
 | Certificates | [@peculiar/x509](https://github.com/PeculiarVentures/x509) with [reflect-metadata](https://github.com/rbuckton/reflect-metadata) | MIT, Apache-2.0 |
 | YAML as a tree | [yaml](https://github.com/eemeli/yaml) | ISC |

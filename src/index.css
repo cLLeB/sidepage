@@ -2839,3 +2839,6 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .pdf-stamp-row > label:only-child { grid-column: 1 / -1; }
 .pdf-stamp-card .pdf-stamp-check { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; color: var(--text); }
 .pdf-stamp-card input[type='range'] { padding: 0; border: 0; background: none; }
+/* A photo's Info (viewers/PhotoInfo.tsx): where it was taken, on a small map. */
+.photo-map { height: 180px; margin: 0 4px 6px; border-radius: 12px; overflow: hidden; background: var(--surface, var(--bg)); }
+.photo-map-link { display: inline-flex; align-items: center; gap: 6px; margin: 0 4px 12px; font-size: 12.5px; }

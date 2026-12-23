@@ -1,21 +1,25 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
-import { Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download, Crop, PenTool } from 'lucide-react'
+import { Info, Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download, Crop, PenTool } from 'lucide-react'
 import { PictureCardMaker, addPictureCards } from '../notes/PictureCards'
 import { readText } from '../lib/ocr'
 import { Menu, Tool } from '../ui'
+import { WithAside, useAsideOpen } from './Aside'
+import { PhotoInfoAside } from './PhotoInfo'
 import { baseName, saveFileAs, sendClip, sendQuote } from '../lib/platform'
 
 // A single picture (JPG, PNG, GIF, WebP, …), shown to fit the panel. Tap it to see it at full size and scroll.
 // extra: a tool a viewer that shows its pictures here adds to the bar (developing a camera RAW file, say).
 const PictureMarkup = lazy(() => import('./PictureMarkup'))
-export default function ImageView({ file, extra }: { file: File; extra?: React.ReactNode }) {
+// original: the file as it came (an iPhone photo, a camera's RAW) when what is shown was made from it, for its Info.
+export default function ImageView({ file, extra, original }: { file: File; extra?: React.ReactNode; original?: File }) {
   // A picture marked up becomes the picture shown: crop, adjust and save then work on it, marks and all.
   const [edited, setEdited] = useState<File | null>(null)
   useEffect(() => setEdited(null), [file])
-  return <PicturePane key={edited ? edited.lastModified : 'first'} file={edited ?? file} extra={extra} onEdited={setEdited} />
+  return <PicturePane key={edited ? edited.lastModified : 'first'} file={edited ?? file} original={original ?? file} extra={extra} onEdited={setEdited} />
 }
-function PicturePane({ file, extra, onEdited }: { file: File; extra?: React.ReactNode; onEdited(next: File): void }) {
+function PicturePane({ file, original, extra, onEdited }: { file: File; original: File; extra?: React.ReactNode; onEdited(next: File): void }) {
+  const [info, setInfo] = useAsideOpen('photo-info', false)
   const [marking, setMarking] = useState<HTMLCanvasElement | null>(null)
   const [url, setUrl] = useState('')
   const zoomBody = useRef<HTMLDivElement>(null)
@@ -163,8 +167,10 @@ function PicturePane({ file, extra, onEdited }: { file: File; extra?: React.Reac
         <Tool icon={ScanText} label="Read text" hint="Put the words in this picture into your notes" onClick={() => void words()} />
         <Tool icon={Eraser} label="Remove background" hint="Take the background away, on this device (ISNet)" onClick={() => void removeBackground()} />
         <Tool icon={ImagePlus} label="Put in my notes" hint="Add this picture to the notes beside it" onClick={() => void intoNotes()} />
+        <Tool icon={Info} label="Info" hint="When, with what camera and where it was taken; a copy without any of it to share" on={info} onClick={() => setInfo(!info)} />
       </div>
-      <div ref={zoomBody} className={full ? 'viewer-body image-host full' : 'viewer-body image-host'}>
+      <div className="viewer-body"><WithAside>
+      <div ref={zoomBody} className={full ? 'aside-main image-host full' : 'aside-main image-host'}>
         {carding && url && (
           <PictureCardMaker
             image={url}
@@ -195,6 +201,8 @@ function PicturePane({ file, extra, onEdited }: { file: File; extra?: React.Reac
           </span>
         </span> : <img src={url} alt={file.name} style={{ transform: shownAs, filter: filter || undefined, clipPath: crop ? `inset(${crop.y * 100}% ${(1 - crop.x - crop.w) * 100}% ${(1 - crop.y - crop.h) * 100}% ${crop.x * 100}%)` : undefined }} onClick={() => setFull(!full)} />)}
       </div>
+      <PhotoInfoAside file={original} open={info} onClose={() => setInfo(false)} />
+      </WithAside></div>
     </div>
   )
 }
