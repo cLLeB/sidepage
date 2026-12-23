@@ -3042,3 +3042,11 @@ body:has(.present) .first-tip { display: none; }
 .picture-diff-view i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); box-shadow: 0 0 0 1px #fff; pointer-events: none; }
 .picture-diff-view input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; } .picture-diff-view > div:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .picture-diff-only { display: inline-flex; gap: 8px; align-items: center; justify-content: center; font-size: 13.5px; }
+/* Ways to choose between in a card over a PDF. */
+.pdf-ways { display: grid; gap: 6px; }
+.pdf-stamp-card .pdf-ways label { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 12px; border-radius: var(--r-sm); box-shadow: var(--ring); color: var(--text); font-size: 13px; cursor: pointer; }
+.pdf-stamp-card .pdf-ways label.on { background: var(--accent-soft); }
+.pdf-ways input { margin: 0; padding: 0; }
+.pdf-ways b { font-weight: 600; }
+.pdf-ways small { color: var(--muted); font-size: 12px; }
+@media (max-width: 480px) { .pdf-stamp-card .pdf-ways label { grid-template-columns: auto 1fr; } .pdf-ways small { grid-column: 2; } }

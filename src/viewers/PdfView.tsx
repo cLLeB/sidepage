@@ -3,6 +3,8 @@ import * as pdfjs from 'pdfjs-dist'
 import { PdfStampCard } from './PdfStamp'
 import { PdfDetailsCard, PdfHalvesCard, PdfSheetsCard } from './PdfSheets'
 import type { Halves } from '../lib/pdfHalves'
+import { PdfLighterCard } from './PdfParts'
+import type { Lighter } from '../lib/pdfPictures'
 import type { PdfDetails, Sheets } from '../lib/pdfSheets'
 import { plainProblem } from '../lib/problems'
 import type { Stamp } from '../lib/pdfTools'
@@ -639,6 +641,14 @@ export default function PdfView({ file }: { file: File }) {
     setBusy('Cutting the pages…')
     void import('../lib/pdfHalves').then(({ cutInHalves }) => cutInHalves(file, halves)).then(({ cut, pages }) => setBusy(`Saved a copy: ${cut} double ${cut === 1 ? 'page' : 'pages'} cut, ${pages} pages in all.`, 7000), error => setBusy(plainProblem(error), 7000))
   }
+  // Packed tighter, or its pictures made lighter as well (lib/qpdf.ts, lib/pdfPictures.ts).
+  const [lightening, setLightening] = useState(false)
+  const lightenNow = (how: 'nothing' | Lighter) => {
+    setLightening(false)
+    setBusy('Packing the PDF tighter…')
+    void (how === 'nothing' ? import('../lib/qpdf').then(({ compressPdf }) => compressPdf(file)) : import('../lib/pdfPictures').then(({ lighterPdf }) => lighterPdf(file, how, step => setBusy(step))))
+      .then(share => setBusy(share ? `Saved a copy ${Math.round(share * 100)}% smaller.` : how === 'nothing' ? 'This PDF is already packed as tightly as it can be without changing its pictures.' : 'Its pictures are already as light as that: a copy would be no smaller.', 7000), error => setBusy(plainProblem(error), 7000))
+  }
   const detailsNow = (details: PdfDetails) => {
     setDetailing(false)
     void import('../lib/pdfSheets').then(({ savePdfDetails }) => savePdfDetails(file, details)).then(() => setBusy('Saved a copy with these details.', 6000), error => setBusy(plainProblem(error), 7000))
@@ -679,7 +689,7 @@ export default function PdfView({ file }: { file: File }) {
     halves: () => setHalving(true), sheets: () => setSheeting(true), details: () => setDetailing(true),
     stamp: () => setStamping(true), 'crop-margins': () => setCropping({ alike: true, pad: 8 }),
     pictures: () => void import('../lib/pdfTools').then(({ pagesAsPictures }) => pagesAsPictures(file, step => setBusy(step))).then(n => setBusy(`Saved ${n} ${n === 1 ? 'page' : 'pages'} as pictures.`, 5000), error => setBusy(String((error as Error)?.message ?? error), 7000)), protect: () => setLocking('protect'), unprotect: () => setLocking('unprotect'),
-    compress: () => { setBusy('Packing the PDF tighter…'); void import('../lib/qpdf').then(({ compressPdf }) => compressPdf(file)).then(share => setBusy(share ? `Saved a copy ${Math.round(share * 100)}% smaller.` : 'This PDF is already packed as tightly as it can be without changing its pictures.', 7000), error => setBusy(String((error as Error)?.message ?? error), 7000)) },
+    compress: () => setLightening(true),
     'split': () => void import('../lib/pdfTools').then(({ splitPdf }) => splitPdf(file)).then(n => setBusy(`Saved ${n} PDFs, one for each page, in a zip.`, 5000)),
   }
   useEffect(() => {
@@ -805,6 +815,7 @@ export default function PdfView({ file }: { file: File }) {
         </label>
         <span><button type="button" onClick={() => setCropping(null)}>Cancel</button><button className="primary">Save a cropped copy</button></span>
       </form>}
+      {lightening && <PdfLighterCard onCancel={() => setLightening(false)} onSave={lightenNow} />}
       {halving && <PdfHalvesCard onCancel={() => setHalving(false)} onSave={halvesNow} />}
       {sheeting && <PdfSheetsCard onCancel={() => setSheeting(false)} onSave={sheetsNow} />}
       {detailing && <PdfDetailsCard file={file} onCancel={() => setDetailing(false)} onSave={detailsNow} onProblem={error => { setDetailing(false); setBusy(plainProblem(error), 7000) }} />}

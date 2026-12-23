@@ -77,9 +77,9 @@ Under **Keep**:
 
 - **Lock a PDF with a password**: type a password; a copy is saved that asks for it before it opens, in any PDF reader (AES-256). Keep it safe: it cannot be recovered.
 - **Take a PDF's password off**: type the password it has now; a copy is saved that opens without one.
-- **Make a PDF smaller**: a copy packed more tightly, with nothing taken out. A PDF already packed tightly says so rather than saving a copy no smaller.
+- **Make a PDF smaller**: choose how. **Nothing taken out** only packs the file more tightly. **Good for print**, **Good on a screen** and **As small as it reads** also make its photos and scans lighter, which is what makes most large PDFs large; the words stay sharp. A PDF that would come out no smaller says so rather than saving a copy.
 
-These are done on your device by QPDF, downloaded the first time (about 1.3 MB).
+These are done on your device. Passwords and tight packing use QPDF, downloaded the first time (about 1.3 MB).
 
 ## A searchable copy of a scanned PDF
 

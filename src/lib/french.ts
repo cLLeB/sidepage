@@ -134,6 +134,18 @@ export const FRENCH: Record<string, string> = {
   'Only what is different': 'Seulement ce qui diffère',
   'How much of each picture is shown': 'La part visible de chaque image',
   'They look the same': 'Elles semblent identiques',
+  // ── A PDF made smaller ──
+  'Packed tighter with nothing taken out, or its photos and scans made lighter, for print or for a screen': 'Compacté sans rien retirer, ou avec ses photos et numérisations allégées, pour l’impression ou l’écran',
+  'For a scan or a report full of photos, most of the size is its pictures. The words stay as sharp as they are.': 'Pour une numérisation ou un rapport plein de photos, ce sont les images qui pèsent. Les mots restent aussi nets.',
+  'Nothing taken out': 'Rien de retiré',
+  'Only packed tighter': 'Seulement compacté',
+  'Good for print': 'Bon pour l’impression',
+  'Pictures at 220 dots an inch': 'Images à 220 points par pouce',
+  'Good on a screen': 'Bon à l’écran',
+  'Pictures at 150 dots an inch': 'Images à 150 points par pouce',
+  'As small as it reads': 'Le plus petit lisible',
+  'Pictures at 96 dots an inch': 'Images à 96 points par pouce',
+  'Its pictures are already as light as that: a copy would be no smaller.': 'Ses images sont déjà aussi légères : une copie ne serait pas plus petite.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -2948,5 +2960,6 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Joined (\d+) recordings into one\.$/, '$1 enregistrements réunis en un seul.'],
   [/^Reading (\d+) of (\d+)…( \d+%)?$/, 'Lecture de $1 sur $2…$3'],
   [/^“(.+)” is not a recording that can be read\.$/, '« $1 » n’est pas un enregistrement lisible.'],
+  [/^Packing picture (\d+) of (\d+)…$/, 'Compression de l’image $1 sur $2…'],
   [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]
