@@ -61,6 +61,15 @@ These are under **Write** and **Keep** in the tools, and in the viewer's own bar
 
 Save the changed PDF with **Save a copy with my marks** (**⋯ Tools**).
 
+## Print a booklet, or several pages on a sheet
+
+**Keep**, **Booklet, or several pages on a sheet** saves a copy laid out for paper (A4, A3 or US Letter):
+
+- **A booklet to fold**: print the copy on both sides, turned on the **short edge**, then fold the pile down the middle. The pages come in order.
+- **2, 4, 6 or 9 pages on a sheet**: the pages side by side, to print on less paper, with a thin line around each if you like.
+
+What was typed in a form is kept; highlights and comments are not part of the copy.
+
 ## Passwords and smaller PDFs
 
 Under **Keep**:

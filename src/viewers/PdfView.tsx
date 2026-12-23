@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as pdfjs from 'pdfjs-dist'
 import { PdfStampCard } from './PdfStamp'
+import { PdfSheetsCard } from './PdfSheets'
+import type { Sheets } from '../lib/pdfSheets'
+import { plainProblem } from '../lib/problems'
 import type { Stamp } from '../lib/pdfTools'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { PDFViewer, type Layout, type Viewer, type CommandDefinition } from '@embedpdf/viewer-react'
@@ -620,6 +623,14 @@ export default function PdfView({ file }: { file: File }) {
     void import('../lib/pdfTools').then(({ cropMargins }) => cropMargins(file, how.alike, how.pad, step => setBusy(step)))
       .then(n => setBusy(n ? `Saved a copy with ${n} ${n === 1 ? 'page' : 'pages'} cropped to their words.` : 'These pages have no white margins to crop.', 6000), error => setBusy(String((error as Error)?.message ?? error), 7000))
   }
+  // Several pages on a sheet or a booklet (lib/pdfSheets.ts).
+  const [sheeting, setSheeting] = useState(false)
+  const sheetsNow = (sheets: Sheets) => {
+    setSheeting(false)
+    setBusy('Laying out the pages…')
+    void import('../lib/pdfSheets').then(({ sheetsPdf }) => sheetsPdf(file, sheets))
+      .then(({ papers }) => setBusy(`Saved a copy to print on ${papers} ${papers === 1 ? 'sheet' : 'sheets'} of paper, both sides.`, 7000), error => setBusy(plainProblem(error), 7000))
+  }
   const stampNow = (stamp: Stamp) => {
     setStamping(false)
     setBusy('Writing on the pages…')
@@ -653,6 +664,7 @@ export default function PdfView({ file }: { file: File }) {
     redact: () => void viewerRef.current?.commands.execute('mode:redact'), measure: () => void viewerRef.current?.commands.execute('mode:measure'),
     'insert-file': () => void viewerRef.current?.commands.execute('page:insert-file'), 'edit-pages': () => void viewerRef.current?.commands.execute('panel:thumbnails'),
     'add-text': () => void viewerRef.current?.commands.execute('tool:free-text'), 'add-image': () => void viewerRef.current?.commands.execute('tool:image'),
+    sheets: () => setSheeting(true),
     stamp: () => setStamping(true), 'crop-margins': () => setCropping({ alike: true, pad: 8 }),
     pictures: () => void import('../lib/pdfTools').then(({ pagesAsPictures }) => pagesAsPictures(file, step => setBusy(step))).then(n => setBusy(`Saved ${n} ${n === 1 ? 'page' : 'pages'} as pictures.`, 5000), error => setBusy(String((error as Error)?.message ?? error), 7000)), protect: () => setLocking('protect'), unprotect: () => setLocking('unprotect'),
     compress: () => { setBusy('Packing the PDF tighter…'); void import('../lib/qpdf').then(({ compressPdf }) => compressPdf(file)).then(share => setBusy(share ? `Saved a copy ${Math.round(share * 100)}% smaller.` : 'This PDF is already packed as tightly as it can be without changing its pictures.', 7000), error => setBusy(String((error as Error)?.message ?? error), 7000)) },
@@ -781,6 +793,7 @@ export default function PdfView({ file }: { file: File }) {
         </label>
         <span><button type="button" onClick={() => setCropping(null)}>Cancel</button><button className="primary">Save a cropped copy</button></span>
       </form>}
+      {sheeting && <PdfSheetsCard onCancel={() => setSheeting(false)} onSave={sheetsNow} />}
       {stamping && <PdfStampCard onCancel={() => setStamping(false)} onSave={stampNow} />}
       <div className="embed-status">
         {cameFrom > 0 && cameFrom !== page && <button className="viewer-pos" title="Return to the page you were on" onClick={() => go(cameFrom)}>↩ p. {cameFrom}</button>}

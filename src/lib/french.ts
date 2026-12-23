@@ -2,6 +2,21 @@
 // anything else the reader brought are never translated: see language.ts.)
 export const FRENCH: Record<string, string> = {
   'A private window can’t keep files. Open Sidepage in an ordinary window for this.': 'Une fenêtre privée ne peut pas garder de fichiers. Ouvrez Sidepage dans une fenêtre ordinaire pour cela.',
+  // ── PDF: sheets and booklets, details; codes in a picture; files kept twice ──
+  'Booklet, or several pages on a sheet': 'Livret, ou plusieurs pages par feuille',
+  'A copy to print and fold into a booklet, or with 2, 4, 6 or 9 pages on each sheet of paper': 'Une copie à imprimer et plier en livret, ou avec 2, 4, 6 ou 9 pages par feuille',
+  'Print the copy on both sides, turned on the short edge, then fold the pile down the middle: the pages come in order.': 'Imprimez la copie en recto verso, retournée sur le bord court, puis pliez le tout au milieu : les pages se suivent.',
+  'A copy with the pages side by side, to print on less paper.': 'Une copie avec les pages côte à côte, pour imprimer sur moins de papier.',
+  'Lay out as': 'Disposer en',
+  'A booklet to fold': 'Livret à plier',
+  '2 pages on a sheet': '2 pages par feuille',
+  '4 pages on a sheet': '4 pages par feuille',
+  '6 pages on a sheet': '6 pages par feuille',
+  '9 pages on a sheet': '9 pages par feuille',
+  'US Letter': 'Lettre US',
+  'A thin line around each page': 'Un trait fin autour de chaque page',
+  'Laying out the pages…': 'Mise en place des pages…',
+  'This PDF is locked. Take its password off first, then try again.': 'Ce PDF est verrouillé. Retirez d’abord son mot de passe, puis réessayez.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -2804,4 +2819,5 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Search (\d+) books$/, 'Chercher parmi $1 livres'],
   [/^Page (\d+): (.+)$/, 'Page $1 : $2'],
   [/^(\d+)% of the book's key ideas on this, in your words\.$/, '$1 % des idées clés du livre sur ce point, dans vos mots.'],
+  [/^Saved a copy to print on (\d+) sheets? of paper, both sides\.$/, 'Copie enregistrée, à imprimer sur $1 feuille(s), recto verso.'],
 ]
