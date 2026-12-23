@@ -61,6 +61,10 @@ Click **Mark up** in the picture's bar to draw on it: a **Pen**, a **Highlighter
 
 In **Adjust and save**, **Redraw as an SVG**, **In colour**, draws the picture again in shapes, so a logo or a drawing stays sharp at any size. **One colour** suits a signature or ink on paper. It works best on flat colours; a photo comes out like a poster. When the picture is an SVG already, **Save a lighter SVG** takes out what its editor left in it, and it looks just the same.
 
+## Make an animated GIF
+
+Under **Keep**, click **Make an animated GIF** and choose the pictures. They play one after another as you change the **seconds for each**; tap a picture to move it one place earlier. **There and back** plays them forwards, then backwards. For a GIF from a video, open the video and use **Convert and cut**.
+
 ## Related
 
 - [Scanned pages and pictures](/reading/scanned-pages)

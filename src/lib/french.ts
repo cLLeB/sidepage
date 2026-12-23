@@ -368,6 +368,15 @@ export const FRENCH: Record<string, string> = {
   'Making it lighter…': 'Allègement…',
   'Drawing it again in shapes…': 'Nouveau tracé en formes…',
   'This SVG is already as light as it can be.': 'Ce SVG est déjà aussi léger que possible.',
+  // ── An animated GIF ──
+  'Move it one place earlier': 'L’avancer d’une place',
+  'Make an animated GIF': 'Créer un GIF animé',
+  'From photos, drawings or screenshots one after another, at the speed you choose': 'À partir de photos, de dessins ou de captures l’un après l’autre, à la vitesse choisie',
+  'From photos, drawings or screenshots, one after another. Tap one to move it earlier.': 'À partir de photos, de dessins ou de captures, l’un après l’autre. Touchez-en un pour l’avancer.',
+  'Save the GIF': 'Enregistrer le GIF',
+  'Seconds for each': 'Secondes pour chacune',
+  'There and back': 'Aller et retour',
+  'Fill the frame, trimming what does not fit': 'Remplir le cadre, en rognant ce qui dépasse',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -3208,5 +3217,7 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^The letter has a name whose braces do not close: (.+)$/, 'La lettre a un nom dont les accolades ne se ferment pas : $1'],
   [/^Saved (\d+) rows in (\d+) columns\.$/, '$1 lignes enregistrées dans $2 colonnes.'],
   [/^Saved one workbook of (\d+) sheets\.$/, 'Un classeur de $1 feuilles enregistré.'],
+  [/^Only the first (\d+) are taken\.$/, 'Seules les $1 premières sont prises.'],
+  [/^Drawing (\d+) of (\d+)…$/, 'Dessin : $1 sur $2…'],
   [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]
