@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import SelectionBar from './SelectionBar'
 import 'foliate-js/view.js'
 import { Overlayer } from 'foliate-js/overlayer.js'
 import { useTheme, type Theme } from '../lib/theme'
 import SearchBox, { type SearchHit } from './SearchBox'
-import { BookA, Languages, Link2, MessageCircleQuestion, BookOpen, ChevronLeft, ChevronRight, ScrollText, Square, TextQuote, Volume2, Ellipsis, Pause, Play, Columns2, ArrowLeftRight } from 'lucide-react'
+import { BookA, Languages, Link2, MessageCircleQuestion, BookOpen, ChevronLeft, ChevronRight, ScrollText, Square, TextQuote, Volume2, Ellipsis, Pause, Play, Columns2, ArrowLeftRight, Info } from 'lucide-react'
+const EpubDetails = lazy(() => import('./EpubDetails'))
 import { lookUp, translate } from '../Extras'
 import { keepFacts, openCite } from './Cite'
 import { Tool, Menu } from '../ui'
@@ -81,6 +82,8 @@ export default function BookView({ file }: { file: File }) {
   const shownRange = useRef<Range | null>(null)
   const placeNow = useRef('')
   const voice = useReadAloud()
+  // The book's details, changed as in Calibre (viewers/EpubDetails.tsx).
+  const [details, setDetails] = useState(false)
   const theme = useTheme()
   const themeAtStart = useRef(theme)
   themeAtStart.current = theme
@@ -451,7 +454,12 @@ export default function BookView({ file }: { file: File }) {
           {comic && <Tool icon={ArrowLeftRight} label="Right to left (manga)" on={layout.rtl} onClick={() => changeLayout({ rtl: !layout.rtl })} />}
           {!turning && <Tool icon={ScrollText} label="Read as one long scroll" on={scrolled} onClick={() => setScrolled(s => !s)} />}
           {canCurl && <Tool icon={BookOpen} label="Turn pages like paper" on={curl} onClick={toggleCurl} />}
+          {/\.epub$/i.test(file.name) && <>
+            <p className="menu-head">Book</p>
+            <Tool icon={Info} label="Book details" hint="Change the title, authors, series, tags, description and cover, as Calibre does" onClick={() => setDetails(true)} />
+          </>}
         </Menu>
+        {details && <Suspense fallback={null}><EpubDetails file={file} onClose={() => setDetails(false)} /></Suspense>}
       </div>
       <div
         ref={body}

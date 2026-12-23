@@ -2979,3 +2979,16 @@ body:has(.present) .first-tip { display: none; }
 .sheet-host td.found { background: color-mix(in srgb, #f5c518 30%, transparent); }
 .sheet-find ~ .sheet-formula { top: 41px; }
 .aside-main:has(> .sheet-find) .sheet-host :is(.grid-letters th, th.grid-corner) { top: 71px; }
+/* An e-book's details (viewers/EpubDetails.tsx), as Calibre's Edit metadata lays them out. */
+.palette.epub-details { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); overflow: auto; display: grid; gap: 12px; padding: 16px; }
+.epub-grid { display: grid; grid-template-columns: 150px 1fr; gap: 16px; }
+.epub-cover { display: grid; gap: 8px; align-content: start; justify-items: center; }
+.epub-cover img, .epub-cover > span { width: 150px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); display: grid; place-items: center; background: var(--surface, var(--bg)); color: var(--muted); font-size: 12px; }
+.epub-cover button { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.epub-fields { display: grid; gap: 8px; }
+.epub-fields label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.epub-fields input, .epub-fields textarea { padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 13.5px; resize: vertical; min-width: 0; }
+.epub-row { display: grid; grid-template-columns: 1fr 130px; gap: 8px; }
+.palette.epub-details .shrink-go { align-items: center; }
+.palette.epub-details .shrink-go .menu-note { margin-right: auto; }
+@media (max-width: 560px) { .epub-grid { grid-template-columns: 1fr; } .epub-row { grid-template-columns: 1fr 110px; } }
