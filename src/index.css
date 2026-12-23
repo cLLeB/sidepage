@@ -1768,6 +1768,8 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .tex-page { background: #fff; }
 .tex-plain { padding: 16px; white-space: pre-wrap; font-size: 13px; }
 .music-host { padding: 8px; background: #fff; min-height: 100%; }
+/* What is being made of a recording, said over the player and not in its place. */
+.viewer-message:has(+ .media-host) { position: sticky; z-index: 6; top: 10px; height: auto; width: max-content; max-width: 90%; margin: 10px auto -46px; padding: 8px 16px; border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: 0 2px 14px rgb(0 0 0 / 0.18); font-size: 14px; line-height: 20px; }
 .media-host { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px 16px; }
 .media-host.video video { width: 100%; max-height: 72vh; background: #000; border-radius: 10px; }
 .media-host audio { width: min(560px, 100%); }
