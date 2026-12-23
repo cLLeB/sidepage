@@ -9,6 +9,7 @@ Sidepage opens Excel (.xlsx, .xlsm, .xlsb, .xls), OpenDocument (.ods), Numbers, 
 | **Into notes** | The sheet into your notes as a table |
 | **Chart** | Draws the sheet's columns of numbers as a chart; **Chart into my notes** keeps it |
 | **Pivot** | Sums the sheet up by one or two of its columns (below) |
+| **Tidy up** | Repeated rows, spaces, numbers kept as words and more, put right (below) |
 | **Edit cells** | Type into the cells. Click it again (**Done editing**) when you are finished |
 | **Save as** | Excel, OpenDocument, CSV or a web page. In the desktop app, **Save into** writes your changes back into the file you opened |
 | **Ask with SQL** | Questions about the sheet in SQL (below) |
@@ -42,6 +43,18 @@ The query engine (DuckDB) is downloaded the first time.
 ## SQLite databases
 
 A database (**.sqlite**, **.sqlite3**, **.db**) opens with its tables listed under **Tables**. Click a table to see its rows; sort and filter them, or ask in SQL. If you change the database with SQL (INSERT, UPDATE, DELETE…), **Save changes** saves a copy with your changes.
+
+## Tidy up a sheet
+
+Click **Tidy up** above the sheet, then what it needs:
+
+- **Remove repeated rows** keeps the first of each. **Remove empty rows and columns** takes out those with nothing in them.
+- **Trim spaces** takes off spaces at the ends of cells and doubled ones between words.
+- **Words into numbers** makes numbers that were kept as words count in sums, such as *1,250* or *12%*. A telephone number or a code that starts with 0 stays as it is.
+- **Turn rows into columns** turns the whole sheet.
+- Choose a **Column**, then **Fill the gaps from above**, or **Split it at** a comma, a space or another sign.
+
+**Put it back** undoes each step. The file itself changes only when you save it, with **Save as**. When rows or columns move, formulas are kept as their answers.
 
 ## Related
 

@@ -1,17 +1,20 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { artOf, MediaTransport } from './Transport'
-import { Search, ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Music, RotateCw, Square, ChartLine, ClipboardList, TableProperties, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
+import { Search, ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Music, RotateCw, Square, ChartLine, ClipboardList, TableProperties, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut , WandSparkles } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Menu, Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen } from './Aside'
 import { SqlPane } from './SqlPane'
 import { PivotCard } from './Pivot'
+import { SheetTidyCard } from './SheetTidy'
 import { Editor } from './Editor'
 import { SOUND_JOBS, VIDEO_JOBS, type Job } from '../lib/media'
 import MarkdownBody from './MarkdownBody'
 import { addon, addonProblem, addonScript, fromNpm } from '../lib/addons'
 import { keepWords } from '../lib/library'
 import { decodeText, encodeText, textOf, UTF8 } from '../lib/encoding'
+import { many } from '../lib/counts'
+import type { Tidy } from '../lib/sheetTidy'
 import { baseName, extensionOf, pickFile, saveFileAs, sendClip, sendQuote, tellPlace } from '../lib/platform'
 import { openLink } from '../lib/links'
 
@@ -455,6 +458,21 @@ export function SheetView({ file }: { file: File }) {
     const all = (raw: boolean) => XLSX.utils.sheet_to_json(sheet, { header: 1, raw, blankrows: true, defval: '' })
     return { words: all(false) as string[][], values: all(true) as unknown[][] }
   }, [pivoting, names, shown, worked]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The sheet put in order (lib/sheetTidy.ts): each step can be taken back.
+  const [tidying, setTidying] = useState(false)
+  const [tidied, setTidied] = useState('')
+  const before = useRef<{ name: string; sheet: O3D }[]>([])
+  const tidyHeads = () => { const XLSX = lib.current, sheet = book.current?.Sheets[names[shown]]; if (!XLSX || !sheet) return ['A']; const ref = XLSX.utils.decode_range(sheet['!ref'] ?? 'A1:A1'); return Array.from({ length: ref.e.c + 1 }, (_, c) => { const col = XLSX.utils.encode_col(c), cell = sheet[`${col}1`], head = String(cell?.w ?? cell?.v ?? '').trim(); return head ? `${col} · ${head.slice(0, 40)}` : col }) }
+  const tidy = async (how: Tidy, column: number, at: string) => {
+    await keepEdits()
+    const XLSX = lib.current, read = book.current, name = names[shown]
+    if (!XLSX || !read) return
+    const { tidySheet } = await import('../lib/sheetTidy')
+    const old = read.Sheets[name], { sheet, changed } = tidySheet(XLSX, old, how, column, at)
+    if (changed) { before.current.push({ name, sheet: old }); read.Sheets[name] = sheet; setWorked(n => n + 1) }
+    setTidied(!changed ? 'Nothing here needed it.' : how === 'turn' ? 'Rows and columns turned.' : how === 'repeats' ? `${many(changed, 'row')} taken out.` : how === 'empty' ? `${changed} empty rows and columns taken out.` : how === 'split' ? `${many(changed, 'cell')} split.` : `${many(changed, 'cell')} changed.`)
+  }
+  const untidy = () => { const last = before.current.pop(); if (!last || !book.current) return; book.current.Sheets[last.name] = last.sheet; setTidied(''); setWorked(n => n + 1) }
   const chartIntoNotes = async () => {
     const svg = chartHost.current?.querySelector('svg')
     if (!svg) return
@@ -505,6 +523,7 @@ export function SheetView({ file }: { file: File }) {
       <Tool quiet icon={ClipboardList} label="Into notes" hint="Put this sheet into your notes as a table" onClick={intoNotes} />
       <Tool quiet icon={ChartLine} label="Chart" hint="Chart this sheet's columns of numbers (Vega-Lite)" on={charted} onClick={() => charted ? setCharted(false) : void chart()} />
       {names.length > 0 && <Tool quiet icon={TableProperties} label="Pivot" hint="Sum this sheet up by one or two of its columns" on={pivoting} onClick={() => setPivoting(!pivoting)} />}
+      {names.length > 0 && <Tool quiet icon={WandSparkles} label="Tidy up" hint="Repeated rows, empty rows, spaces, numbers kept as words, a column split in two" on={tidying} onClick={() => setTidying(!tidying)} />}
       {names.length > 0 && <Tool quiet icon={PenLine} label={editingCells ? 'Done editing' : 'Edit cells'} hint="Type into the cells; Save as keeps the changes" on={editingCells} onClick={() => void keepEdits().then(() => setEditingCells(!editingCells))} />}
       {names.length > 0 && <Menu icon={Download} label="Save as" hint="Save as Excel, OpenDocument or CSV" quiet>
         <div className="picture-menu">
@@ -537,6 +556,7 @@ export function SheetView({ file }: { file: File }) {
         <div className="aside-main">
           {charted && <div className="sheet-chart"><div ref={chartHost} /><button className="soft" onClick={() => void chartIntoNotes()}>Chart into my notes</button></div>}
           {pivotOf && <PivotCard key={shown} {...pivotOf} name={baseName(file.name)} />}
+          {tidying && <SheetTidyCard heads={tidyHeads()} said={tidied} canUndo={before.current.length > 0} onDo={(how, column, at) => void tidy(how, column, at)} onUndo={untidy} />}
           {finding && <div className="sheet-find" onKeyDown={e => { if (e.key === 'Escape') { setFinding(null); sheetHost.current?.focus() } }}>
             <input autoFocus placeholder="Find in this sheet" value={finding.find} onChange={e => setFinding({ ...finding, find: e.target.value, at: -1 })} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); findNext(e.shiftKey) } }} />
             {finding.replacing && <input placeholder="Replace with" value={finding.replace} onChange={e => setFinding({ ...finding, replace: e.target.value })} />}
