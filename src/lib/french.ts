@@ -377,6 +377,16 @@ export const FRENCH: Record<string, string> = {
   'Seconds for each': 'Secondes pour chacune',
   'There and back': 'Aller et retour',
   'Fill the frame, trimming what does not fit': 'Remplir le cadre, en rognant ce qui dépasse',
+  // ── A mark on pictures ──
+  'Put your mark on pictures': 'Marquer vos images',
+  'Your name or your logo over many pictures at once, in the corner or all across': 'Votre nom ou votre logo sur plusieurs images à la fois, dans le coin ou partout',
+  'Your name or your logo over many pictures at once. Your pictures stay as they are; marked copies are saved.': 'Votre nom ou votre logo sur plusieurs images à la fois. Vos images restent telles quelles ; des copies marquées sont enregistrées.',
+  'Words instead': 'Plutôt des mots',
+  'A logo instead': 'Plutôt un logo',
+  'In the corner': 'Dans le coin',
+  'In the middle': 'Au milieu',
+  'All across': 'Partout',
+  'Strength': 'Intensité',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -3219,5 +3229,7 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Saved one workbook of (\d+) sheets\.$/, 'Un classeur de $1 feuilles enregistré.'],
   [/^Only the first (\d+) are taken\.$/, 'Seules les $1 premières sont prises.'],
   [/^Drawing (\d+) of (\d+)…$/, 'Dessin : $1 sur $2…'],
+  [/^Marking (\d+) of (\d+)…$/, 'Marquage : $1 sur $2…'],
+  [/^Saved (\d+) pictures, together in a zip\.$/, '$1 images enregistrées, ensemble dans un zip.'],
   [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]

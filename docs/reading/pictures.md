@@ -65,6 +65,10 @@ In **Adjust and save**, **Redraw as an SVG**, **In colour**, draws the picture a
 
 Under **Keep**, click **Make an animated GIF** and choose the pictures. They play one after another as you change the **seconds for each**; tap a picture to move it one place earlier. **There and back** plays them forwards, then backwards. For a GIF from a video, open the video and use **Convert and cut**.
 
+## Put your mark on pictures
+
+Under **Keep**, click **Put your mark on pictures**, choose them, and write your name or pick **A logo instead** (a PNG with a see-through background suits best). Place it in the corner, in the middle or all across, and set its size and strength on the first picture shown. **Save the copies** marks them all; your own pictures stay as they are. The words are remembered for next time.
+
 ## Related
 
 - [Scanned pages and pictures](/reading/scanned-pages)

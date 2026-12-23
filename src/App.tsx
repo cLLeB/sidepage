@@ -151,6 +151,7 @@ const TOOL_SHEETS = {
   'mail-merge': lazy(() => import('./notes/MailMerge')),
   'join-tables': lazy(() => import('./notes/JoinTables')),
   'make-gif': lazy(() => import('./notes/MakeGif')),
+  'watermark': lazy(() => import('./notes/WatermarkPictures')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1349,6 +1350,7 @@ export default function App() {
     { id: 'pictures-smaller', verb: 'keep', name: 'Make pictures smaller', does: 'Many at once, to send or to post: no side longer than you choose, packed tighter', icon: ImageDown, fresh: true, run: () => setShrinking(true) },
     { id: 'collage', verb: 'keep', name: 'Pictures on one sheet', does: 'A collage, a before and after, or a contact sheet with names, saved as one picture', icon: LayoutGrid, fresh: true, run: () => setCollaging(true) },
     { id: 'make-gif', verb: 'keep', name: 'Make an animated GIF', does: 'From photos, drawings or screenshots one after another, at the speed you choose', icon: Clapperboard, fresh: true, run: () => setToolSheet('make-gif') },
+    { id: 'watermark', verb: 'keep', name: 'Put your mark on pictures', does: 'Your name or your logo over many pictures at once, in the corner or all across', icon: Stamp, fresh: true, run: () => setToolSheet('watermark') },
     { id: 'make-qr', verb: 'keep', name: 'Make a QR code', does: 'From a link, any words or your Wi-Fi network, made on this device, to print or send', icon: QrCode, fresh: true, run: () => setQring(true) },
     { id: 'pdf-pictures', verb: 'keep', name: 'Pages as pictures', does: 'Every page of the PDF as a JPEG, together in a zip', icon: FileImage, kinds: PDF, fresh: true, run: pdfTool('pictures') },
     { id: 'pictures-pdf', verb: 'keep', name: 'Pictures into one PDF', does: 'Photos, scans or screenshots as the pages of a single PDF, in name order', icon: Images, fresh: true,
