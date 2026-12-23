@@ -2314,6 +2314,12 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 /* Subtitles */
 .subs { position: absolute; inset: 0; overflow: auto; padding: 14px clamp(14px, 4vw, 48px) 40px; }
 .subs-search { max-width: 420px; }
+.sub-points { display: grid; gap: 8px; max-width: 640px; margin: 10px 0 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); font-size: 13.5px; }
+.sub-points p { margin: 0; line-height: 1.5; } .sub-points small { color: var(--muted); }
+.sub-points > div { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.sub-points select { flex: 1 1 220px; min-width: 0; } .sub-points input { width: 96px; font-variant-numeric: tabular-nums; }
+.sub-points :is(select, input) { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+.sub-points input[aria-invalid='true'] { border-color: #c0392b; }
 .cue { display: flex; gap: 16px; margin: 0; padding: 6px 4px; border-radius: 8px; line-height: 1.55; }
 .cue:hover { background: var(--hover); }
 .cue time { flex: none; width: 64px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; padding-top: 3px; }

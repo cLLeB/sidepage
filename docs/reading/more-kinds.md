@@ -63,7 +63,7 @@ A font file (.ttf, .otf, .woff, .woff2) is shown as a font book: a large sample,
 
 ## Subtitles and reference lists
 
-- **Subtitles** (.srt, .vtt, .ass, .sbv): a transcript with its times. Search what is said, move every line earlier or later (seconds), and **Save as** SRT, VTT or plain text.
+- **Subtitles** (.srt, .vtt, .ass, .sbv): a transcript with its times. Search what is said, move every line earlier or later (seconds), and **Save as** SRT, VTT or plain text. If they start right and end up early or late, click **Fix drift**, choose a line near the start and one near the end, and type when each is really heard: every line is moved to fit.
 - **Reference lists** (.bib, .ris): every reference in APA, MLA, Chicago, IEEE, Harvard, Vancouver or Nature. **Open**, **Copy** or put each in your notes.
 
 ## Locked files

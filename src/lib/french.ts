@@ -53,6 +53,16 @@ export const FRENCH: Record<string, string> = {
   'Keeps the first of every line that comes more than once': 'Garde la première de chaque ligne présente plusieurs fois',
   'And those of spaces alone': 'Et celles qui n’ont que des espaces',
   'Spaces and tabs at the ends of lines': 'Espaces et tabulations en fin de ligne',
+  // ── Subtitles that drift ──
+  'SRT, VTT and ASS subtitles to read and search, shift in time or stop from drifting, and save again': 'Des sous-titres SRT, VTT et ASS à lire et à chercher, à décaler ou à recaler, et à enregistrer',
+  'Fix drift': 'Corriger la dérive',
+  'For subtitles that start right and end up early or late: say when two lines are heard': 'Pour des sous-titres justes au début puis en avance ou en retard : dites quand on entend deux lignes',
+  'Choose a line near the start and one near the end, and type when each is really heard in the film. Every line between is moved to fit.': 'Choisissez une ligne vers le début et une vers la fin, et tapez le moment où chacune est vraiment entendue dans le film. Toutes les autres sont recalées.',
+  'A line near the start': 'Une ligne vers le début',
+  'A line near the end': 'Une ligne vers la fin',
+  'is heard at': 'est entendue à',
+  'The times below are the new ones. Save as keeps them.': 'Les temps ci-dessous sont les nouveaux. Enregistrer sous les garde.',
+  'Two different lines, the later one heard later, with times such as 1:02:03.5': 'Deux lignes différentes, la seconde entendue après la première, avec des temps comme 1:02:03.5',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',

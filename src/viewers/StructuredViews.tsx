@@ -1,7 +1,7 @@
 import { many } from '../lib/counts'
 import { uiLocale } from '../lib/language'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { CalendarDays, Copy, Download, QrCode, ExternalLink, Eye, EyeOff, Layers, ListTree, Mail, Maximize, Minus, Music, PenLine, Phone, Play, Plus, Quote, Square, StickyNote, Table2, TimerReset, Users } from 'lucide-react'
+import { CalendarDays, Copy, Download, QrCode, ExternalLink, Eye, EyeOff, Layers, ListTree, Mail, Maximize, Minus, Music, PenLine, Phone, Play, Plus, Quote, Square, StickyNote, StretchHorizontal, Table2, TimerReset, Users } from 'lucide-react'
 import { Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen } from './Aside'
 import { Frame, sizeOf } from './MoreViews'
@@ -9,6 +9,7 @@ import { SortableTable } from './SqlPane'
 import { addon, addonProblem, addonScript, fromNpm } from '../lib/addons'
 import { baseName, extensionOf, openOutside, saveFileAs, sendClip, sendQuote, tellPlace } from '../lib/platform'
 import { openLink } from '../lib/links'
+import { moment, refit } from '../lib/subtitleTime'
 import { currentTheme } from '../lib/theme'
 
 // Files with a structure of their own (diagrams, drawings, MIDI, databases, contacts, calendars, subtitles,
@@ -582,30 +583,47 @@ export function SubtitleView({ file }: { file: File }) {
   const [cues, setCues] = useState<Cue[]>([])
   const [query, setQuery] = useState('')
   const [shift, setShift] = useState(0)
-  useEffect(() => { void file.text().then(text => setCues(parseCues(text, ext))) }, [file, ext])
+  // Two lines and when they are truly heard, for subtitles that drift from the film (lib/subtitleTime.ts).
+  const [points, setPoints] = useState<{ line: number; heard: string }[] | null>(null)
+  useEffect(() => { setPoints(null); void file.text().then(text => setCues(parseCues(text, ext))) }, [file, ext])
+  const heardAt = (line: number) => { const s = Math.max(0, Math.round((cues[line].start + shift) * 10) / 10), h = Math.floor(s / 3600); return `${h ? `${h}:` : ''}${String(Math.floor(s % 3600 / 60)).padStart(h ? 2 : 1, '0')}:${(s % 60).toFixed(1).padStart(4, '0')}` }
+  const fitted = points && cues.length > 1 ? refit({ was: cues[points[0].line].start, is: moment(points[0].heard) }, { was: cues[points[1].line].start, is: moment(points[1].heard) }) : null
+  const timed = (time: number) => fitted ? fitted(time) : Math.max(0, time + shift)
   const shown = query.trim() ? cues.filter(c => c.text.toLowerCase().includes(query.toLowerCase())) : cues
   const short = (s: number) => stamp(Math.max(0, s)).slice(s >= 3600 ? 0 : 3, -4)
   const save = (as: 'srt' | 'vtt' | 'txt') => {
-    const moved = cues.map(c => ({ ...c, start: Math.max(0, c.start + shift), end: Math.max(0, c.end + shift) }))
+    const moved = cues.map(c => ({ ...c, start: timed(c.start), end: timed(c.end) }))
     const text = as === 'txt' ? moved.map(c => c.text).join('\n') + '\n'
       : as === 'vtt' ? 'WEBVTT\n\n' + moved.map(c => `${stamp(c.start, false)} --> ${stamp(c.end, false)}\n${c.text}`).join('\n\n') + '\n'
         : moved.map((c, i) => `${i + 1}\n${stamp(c.start)} --> ${stamp(c.end)}\n${c.text}`).join('\n\n') + '\n'
-    void saveFileAs(`${baseName(file.name)}${shift ? ' (shifted)' : ''}.${as}`, new TextEncoder().encode(text))
+    void saveFileAs(`${baseName(file.name)}${fitted ? ' (retimed)' : shift ? ' (shifted)' : ''}.${as}`, new TextEncoder().encode(text))
   }
   return (
     <Frame state={cues.length ? '' : 'Reading the subtitles…'} bar={<>
       <span className="file-facts"><Quote size={15} /><b>{baseName(file.name)}</b><span>{`${many(cues.length, 'line')}${cues.length ? ` · ${short(cues[cues.length - 1].end)}` : ''}`}</span></span>
       <span className="grow" />
       <Spill>
-      <label className="sub-shift" title="Move every line earlier or later, for a video they run ahead of or behind"><TimerReset size={15} /><input type="number" step={0.1} value={shift} onChange={e => setShift(+e.target.value)} aria-label="Shift in seconds" /> s</label>
+      <label className="sub-shift" title="Move every line earlier or later, for a video they run ahead of or behind"><TimerReset size={15} /><input type="number" step={0.1} value={shift} disabled={!!points} onChange={e => setShift(+e.target.value)} aria-label="Shift in seconds" /> s</label>
+      {cues.length > 1 && <Tool quiet icon={StretchHorizontal} label="Fix drift" hint="For subtitles that start right and end up early or late: say when two lines are heard" on={!!points}
+        onClick={() => setPoints(points ? null : [0, cues.length - 1].map(line => ({ line, heard: heardAt(line) })))} />}
       <Tool quiet icon={StickyNote} label="Into notes" hint="The words, without times, into your notes" onClick={() => sendQuote({ text: shown.map(c => c.text.replace(/\n/g, ' ')).join(' '), source: baseName(file.name) })} />
       <span className="menu-anchor"><select className="sub-save" value="" aria-label="Save as" onChange={e => { if (e.target.value) save(e.target.value as 'srt'); e.target.value = '' }}>
         <option value="">Save as…</option><option value="srt">SubRip (.srt)</option><option value="vtt">WebVTT (.vtt)</option><option value="txt">Plain text</option></select></span>
       </Spill>
     </>}>
       <div className="subs">
+        {points && <div className="sub-points" role="group" aria-label="Fix drift">
+          <p>Choose a line near the start and one near the end, and type when each is really heard in the film. Every line between is moved to fit.</p>
+          {points.map((point, i) => <div key={i}>
+            <select translate="no" aria-label={i ? 'A line near the end' : 'A line near the start'} value={point.line} onChange={e => { const line = +e.target.value; setPoints(points.map((one, n) => n === i ? { line, heard: heardAt(line) } : one)) }}>
+              {cues.map((cue, n) => <option key={n} value={n}>{`${short(cue.start)}  ${cue.text.replace(/\n/g, ' ').slice(0, 60)}`}</option>)}
+            </select>
+            <label>is heard at <input value={point.heard} inputMode="text" aria-invalid={!Number.isFinite(moment(point.heard))} onChange={e => setPoints(points.map((one, n) => n === i ? { ...one, heard: e.target.value } : one))} /></label>
+          </div>)}
+          <small role="status">{fitted ? 'The times below are the new ones. Save as keeps them.' : 'Two different lines, the later one heard later, with times such as 1:02:03.5'}</small>
+        </div>}
         <input className="aside-search subs-search" placeholder="Search what is said" value={query} onChange={e => setQuery(e.target.value)} />
-        {shown.map((c, i) => <p key={i} className="cue"><time>{short(c.start + shift)}</time><span>{c.text}</span></p>)}
+        {shown.map((c, i) => <p key={i} className="cue"><time>{short(timed(c.start))}</time><span>{c.text}</span></p>)}
       </div>
     </Frame>
   )
