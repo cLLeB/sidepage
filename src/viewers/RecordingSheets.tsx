@@ -1,7 +1,10 @@
-import { useState } from 'react'
-import { Download } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Download, ImagePlus, Tags as TagsIcon } from 'lucide-react'
 import { ToolSheet } from '../notes/ToolSheet'
-import { isChanged, UNCHANGED, type Change } from '../lib/recordingChange'
+import { canCover, isChanged, NO_TAGS, UNCHANGED, type Change, type Tags } from '../lib/recordingChange'
+import { openPicture, pictureBytes } from '../lib/pictures'
+import { pickFiles } from '../lib/pdfTools'
+import { addonProblem } from '../lib/addons'
 
 // The changes a recording can have (lib/recordingChange.ts), chosen together and made in one go.
 export function ChangeSheet({ video, stretch, busy, onSave, onClose }: { video: boolean; stretch: string; busy: string; onSave(change: Change): void; onClose(): void }) {
@@ -22,6 +25,28 @@ export function ChangeSheet({ video, stretch, busy, onSave, onClose }: { video: 
       </div>
       {video && <div className="tool-row"><label>Turn<select value={change.turn} onChange={e => set('turn', e.target.value as Change['turn'])}><option value="">As it is</option><option value="right">A quarter to the right</option><option value="left">A quarter to the left</option><option value="half">Upside down</option><option value="mirror">Mirrored</option></select></label></div>}
       {video && <div className="tool-checks"><label><input type="checkbox" checked={change.mute} onChange={e => set('mute', e.target.checked)} /> Without its sound</label></div>}
+    </ToolSheet>
+  )
+}
+
+// What a player shows of a sound file, written into a copy of it.
+export function TagsSheet({ name, found, cover, busy, onSave, onClose }: { name: string; found: Partial<Tags>; cover: string; busy: string; onSave(tags: Tags, cover: Uint8Array | null): void; onClose(): void }) {
+  const [tags, setTags] = useState<Tags>({ ...NO_TAGS, ...found })
+  const [picture, setPicture] = useState<{ bytes: Uint8Array; url: string } | null>(null)
+  const [said, setSaid] = useState('')
+  useEffect(() => () => { if (picture) URL.revokeObjectURL(picture.url) }, [picture])
+  const pick = async () => { try { const [file] = await pickFiles(['*'], 'Pictures'); if (!file) return; const bytes = await pictureBytes(await openPicture(file, 1000), 'jpeg', 0.9); setPicture({ bytes, url: URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/jpeg' })) }) } catch (error) { setSaid(addonProblem(error)) } }
+  const field = (key: keyof Tags, label: string) => <label>{label}<input value={tags[key]} onChange={e => setTags({ ...tags, [key]: e.target.value })} /></label>
+  const working = !!busy && busy !== 'Saved.'
+  return (
+    <ToolSheet name="Title, artist and cover" note="What a phone or a car shows as it plays. A copy is saved; the sound in it is just the same." said={said || busy} busy={working} onClose={onClose} actions={
+      <button className="primary" disabled={working} onClick={() => onSave(tags, picture?.bytes ?? null)}><TagsIcon size={16} aria-hidden /> Save the copy</button>}>
+      <div className="tag-sheet">
+        {canCover(name) && <button className="tag-cover" disabled={working} aria-label="Choose a cover" title="Choose a cover" onClick={() => void pick()}>{picture || cover ? <img src={picture?.url ?? cover} alt="" /> : <ImagePlus size={26} aria-hidden />}</button>}
+        <div className="tag-fields"><div className="tool-row">{field('title', 'Title')}</div><div className="tool-row">{field('artist', 'Artist')}</div></div>
+      </div>
+      <div className="tool-row">{field('album', 'Album')}{field('genre', 'Genre')}</div>
+      <div className="tool-row">{field('year', 'Year')}{field('track', 'Track')}</div>
     </ToolSheet>
   )
 }

@@ -1,13 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { artOf, MediaTransport } from './Transport'
-import { Search, ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Music, RotateCw, Square, ChartLine, ClipboardList, TableProperties, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut , WandSparkles , SlidersHorizontal } from 'lucide-react'
+import { Search, ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Music, RotateCw, Square, ChartLine, ClipboardList, TableProperties, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut , WandSparkles , SlidersHorizontal , Tags as TagsIcon } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Menu, Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen } from './Aside'
 import { SqlPane } from './SqlPane'
 import { PivotCard } from './Pivot'
-import { ChangeSheet } from './RecordingSheets'
-import type { Change } from '../lib/recordingChange'
+import { ChangeSheet, TagsSheet } from './RecordingSheets'
+import { canTag, type Change, type Tags } from '../lib/recordingChange'
 import { SheetTidyCard } from './SheetTidy'
 import { Editor } from './Editor'
 import { SOUND_JOBS, VIDEO_JOBS, type Job } from '../lib/media'
@@ -876,6 +876,8 @@ function Recording({ file }: { file: File }) {
       const found = await mm.parseBlob(tagged, { includeChapters: true, duration: false })
       if (gone) return
       if (found.common?.title) setTitle([found.common.title, found.common.artist].filter(Boolean).join(', '))
+      const c = found.common ?? {}
+      setKnown({ title: c.title ?? '', artist: c.artist ?? '', album: c.album ?? '', year: String(c.year ?? ''), track: c.trackNumber ? `${c.trackNumber}${c.trackTotal ? `/${c.trackTotal}` : ''}` : '', genre: (c.genres ?? []).join('; ') })
       const picture = found.common?.picture?.[0]
       if (picture) { made = URL.createObjectURL(new Blob([picture.data], { type: picture.format })); setCover(made) }
       const rate = found.format?.sampleRate || 1
@@ -1029,14 +1031,14 @@ function Recording({ file }: { file: File }) {
   const frameToNotes = () => { const c = frame(); if (c) sendClip({ image: c.toDataURL('image/jpeg', 0.9), source: `${title} · ${clock(player.current?.currentTime ?? 0)}`, book: file.name, place: '' }) }
   const saveFrame = () => { const c = frame(); if (c) c.toBlob(b => { if (b) void b.arrayBuffer().then(bytes => saveFileAs(`${title} ${clock(player.current?.currentTime ?? 0).replace(/:/g, '.')}.png`, new Uint8Array(bytes))) }, 'image/png') }
   const now = () => player.current?.currentTime ?? 0
-  const convertTo = async (job: Job) => {
+  const convertTo = async (job: Job, whole = false) => {
     try {
       const disk = await import('../lib/disk')
       const size = disk.sizeOnDisk(file)
       if (size > 1.5 * 1024 ** 3) { setBusy('This recording is too large to convert here.'); return }
       const source = disk.onDisk(file) ? new Blob([await disk.sourceOf(file).read(0, size) as BlobPart]) : file
       const { convert } = await import('../lib/media')
-      await convert(source, file.name, job, ab.a !== undefined && ab.b !== undefined ? { from: ab.a, to: ab.b } : {}, setBusy)
+      await convert(source, file.name, job, !whole && ab.a !== undefined && ab.b !== undefined ? { from: ab.a, to: ab.b } : {}, setBusy)
       setBusy('Saved.'); setTimeout(() => setBusy(''), 3000)
     } catch (error) { setBusy(addonProblem(error)) }
   }
@@ -1044,6 +1046,10 @@ function Recording({ file }: { file: File }) {
   const [changing, setChanging] = useState(false)
   const changeTo = (change: Change) => { const whole = player.current?.duration ?? 0, long = ab.a !== undefined && ab.b !== undefined ? ab.b - ab.a : whole; void import('../lib/recordingChange').then(({ changeJob }) => convertTo(changeJob(video, change, long))) }
   const subtitled = async (drawn: boolean) => { try { await convertTo(await (await import('../lib/recordingChange')).subtitleJob(subsText.current, drawn)) } catch (error) { setBusy(addonProblem(error)); setTimeout(() => setBusy(''), 6000) } }
+  // Its title, artist, album and cover, as they are in the file, to change in a copy.
+  const [tagging, setTagging] = useState(false)
+  const [known, setKnown] = useState<Partial<Tags>>({})
+  const saveTags = (tags: Tags, picture: Uint8Array | null) => void import('../lib/recordingChange').then(({ tagJob }) => convertTo(tagJob(file.name, tags, picture), true))
   // The sound as a waveform (wavesurfer.js, BSD-3-Clause), following the player: drag across it to mark a stretch,
   // then keep that stretch as a sound file of its own or note it with its times. Kept to files a device can hold
   // whole, as the waveform is drawn from the whole sound.
@@ -1101,6 +1107,7 @@ function Recording({ file }: { file: File }) {
             <button title="Any player can show or hide them" onClick={() => void subtitled(false)}><Captions size={16} />With its subtitles, to turn on and off</button>
             <button title="For WhatsApp, Instagram and others that show no subtitles" onClick={() => void subtitled(true)}><Captions size={16} />With its subtitles drawn on the picture</button>
           </>}
+          {!video && canTag(file.name) && <button onClick={() => setTagging(true)}><TagsIcon size={16} />Title, artist and cover…</button>}
           <p className="menu-note">Made on this device by FFmpeg, fetched once (about 30 MB).</p>
         </div>
       </Menu>
@@ -1126,6 +1133,7 @@ function Recording({ file }: { file: File }) {
       </Menu>
     </>}>
       {changing && <ChangeSheet video={video} busy={busy} stretch={ab.a !== undefined && ab.b !== undefined ? `Only ${clock(ab.a)} to ${clock(ab.b)} (A to B)` : ''} onSave={changeTo} onClose={() => setChanging(false)} />}
+      {tagging && <TagsSheet name={file.name} found={known} cover={cover} busy={busy} onSave={saveTags} onClose={() => setTagging(false)} />}
       <div ref={host} className={video ? 'media-host video' : 'media-host audio'}>
         {flash && <div className="media-flash" role="status">{flash}</div>}
         {!video && (cover ? <img className="media-cover" src={cover} alt="" /> : <div className="media-cover blank" style={artOf(title)}><Music size={64} strokeWidth={1.5} aria-hidden /></div>)}

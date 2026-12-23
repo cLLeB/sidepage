@@ -45,6 +45,10 @@ In **Convert and cut**, click **Louder, faster, turned, faded…** and choose an
 
 Once a video has its subtitles (**Subtitles**, or a .srt file with the same name beside it), **Convert and cut** can put them into a copy: **to turn on and off**, for VLC, a television or a phone's player, or **drawn on the picture**, for WhatsApp, Instagram and others that show none. Drawn on, they can be in the Latin, Greek and Cyrillic writings.
 
+### Title, artist and cover
+
+For an MP3, M4A, FLAC or Ogg file, **Convert and cut**, **Title, artist and cover…** changes what a phone or a car shows as it plays: its title, artist, album, year, track and genre, and for MP3, M4A and FLAC its cover. A copy is saved, and the sound in it is just the same.
+
 ### In the desktop app
 
 A recording opened from your computer plays straight from the disk, so even a film of many gigabytes starts at once.

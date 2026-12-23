@@ -442,6 +442,14 @@ export const FRENCH: Record<string, string> = {
   'For WhatsApp, Instagram and others that show no subtitles': 'Pour WhatsApp, Instagram et d’autres qui n’affichent pas de sous-titres',
   'These subtitles are in a writing that cannot be drawn here. Save them as subtitles to turn on instead.': 'Ces sous-titres sont dans une écriture qui ne peut pas être incrustée ici. Enregistrez-les plutôt comme sous-titres à activer.',
   'The letters could not be fetched. They need the internet the first time.': 'Les caractères n’ont pas pu être téléchargés. Internet est nécessaire la première fois.',
+  // ── What a sound file says of itself ──
+  'Title, artist and cover…': 'Titre, artiste et pochette…',
+  'Title, artist and cover': 'Titre, artiste et pochette',
+  'What a phone or a car shows as it plays. A copy is saved; the sound in it is just the same.': 'Ce qu’un téléphone ou une voiture affiche à la lecture. Une copie est enregistrée ; le son y est exactement le même.',
+  'Choose a cover': 'Choisir une pochette',
+  'Artist': 'Artiste',
+  'Album': 'Album',
+  'Genre': 'Genre',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
