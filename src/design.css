@@ -623,7 +623,9 @@ pre.plain-text { padding: 32px max(28px, calc((100% - 72ch) / 2)) 96px; line-hei
 .app.phone .dv-tab .dv-default-tab-content { flex: 1 1 auto; min-width: 0; text-align: center; }
 .app.phone .dv-tabs-container { flex: 1 1 auto; min-width: 0; }
 .app.phone .dv-scrollable { flex: 1 1 auto; min-width: 0; }
-.app.phone .dv-tab { flex: 1 1 auto; max-width: none; }
+/* Many files open: each tab keeps room for its name and the row slides, as a phone browser's tabs do, where every
+   tab used to shrink until no name could be read. */
+.app.phone .dv-tab { flex: 1 0 auto; min-width: 104px; max-width: 58vw; }
 .ppt-host .rpv-root { border: 0 !important; border-radius: 0 !important; }
 
 /* A field with its icon beside it is one field: the row is the well, what is typed in it is bare. */
