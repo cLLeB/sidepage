@@ -27,6 +27,13 @@ export const extensionOf = (name: string) => name.split('.').pop()?.toLowerCase(
 // The name a book is known by: no folders before it (a Windows path is parted by backslashes), no ending after.
 export const baseName = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '')
 
+// The name of a file the device's own picker gave. On Android its "path" is an internal reference with no name in it:
+// the app's Android side knows the real one (see src-tauri/android/MainActivity.kt).
+export function pickedName(path: string, otherwise = 'book'): string {
+  const android = (window as unknown as { SidepageAndroid?: { nameOf(reference: string): string } }).SidepageAndroid
+  return android?.nameOf(path) || path.split(/[\\/]/).pop() || otherwise
+}
+
 // Only some kinds of file can be asked for (an Anki deck, say); otherwise every kind Sidepage opens.
 export async function pickFile(only?: { name: string; extensions: string[] }): Promise<File | null> {
   if (isTauri) {
@@ -34,10 +41,8 @@ export async function pickFile(only?: { name: string; extensions: string[] }): P
     // A phone's picker sorts by kind of file, not by ending, and would grey books out: there every file is offered.
     const path = await open({ multiple: false, filters: isMobile ? undefined : only ? [only] : [{ name: 'Every kind of file', extensions: ['*'] }, { name: 'Books and documents', extensions: BOOK_EXTENSIONS }] })
     if (!path) return null
-    // On Android the "path" is an internal reference with no name in it. The app's Android side knows the real
-    // name (see src-tauri/android/MainActivity.kt); failing that, openFile recognises the file by its contents.
-    const android = (window as unknown as { SidepageAndroid?: { nameOf(reference: string): string } }).SidepageAndroid
-    const name = android?.nameOf(path) || path.split(/[\\/]/).pop() || 'book'
+    // Where even Android knows no name, openFile recognises the file by its contents.
+    const name = pickedName(path)
     // On a computer the file is read where it lies (a very large one a stretch at a time), and can be saved back.
     if (!isMobile) { const { fileAt } = await import('./disk'); return fileAt(path, name) }
     const { readFile } = await import('@tauri-apps/plugin-fs')

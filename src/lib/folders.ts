@@ -1,4 +1,4 @@
-import { BOOK_EXTENSIONS, isMobile, isTauri } from './platform'
+import { BOOK_EXTENSIONS, isMobile, isTauri, pickedName } from './platform'
 import { getPref, setPref } from './prefs'
 
 // Folders of books and documents, opened once and gone back to whenever they are wanted.
@@ -80,10 +80,9 @@ async function pickMany(): Promise<File[]> {
     const picked = await open({ multiple: true, filters: isMobile ? undefined : [{ name: 'Every kind of file', extensions: ['*'] }, { name: 'Books and documents', extensions: KINDS }] })
     const paths = Array.isArray(picked) ? picked : picked ? [picked] : []
     const { readFile } = await import('@tauri-apps/plugin-fs')
-    const android = (window as unknown as { SidepageAndroid?: { nameOf(reference: string): string } }).SidepageAndroid
     const files: File[] = []
     for (const path of paths) {
-      try { files.push(isMobile ? new File([await readFile(path)], android?.nameOf(path) || path.split(/[\\/]/).pop() || 'book') : await (await import('./disk')).fileAt(path)) } catch { /* unreadable */ }
+      try { files.push(isMobile ? new File([await readFile(path)], pickedName(path)) : await (await import('./disk')).fileAt(path)) } catch { /* unreadable */ }
     }
     return files
   }

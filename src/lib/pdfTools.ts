@@ -1,4 +1,4 @@
-import { isMobile, isTauri, saveFileAs, baseName } from './platform'
+import { isMobile, isTauri, saveFileAs, baseName, pickedName } from './platform'
 
 // Files picked, and what is written on or cut off the pages of a PDF (pdf-lib, MIT).
 
@@ -9,7 +9,7 @@ export async function pickFiles(extensions: string[], name = 'Files'): Promise<F
     const paths = await open({ multiple: true, filters: isMobile ? undefined : [{ name, extensions }] })
     if (!paths) return []
     const { readFile } = await import('@tauri-apps/plugin-fs')
-    return Promise.all((Array.isArray(paths) ? paths : [paths]).map(async path => new File([await readFile(path)], path.split(/[\\/]/).pop() || 'file.pdf')))
+    return Promise.all((Array.isArray(paths) ? paths : [paths]).map(async path => new File([await readFile(path)], pickedName(path, 'file.pdf'))))
   }
   return new Promise(resolve => {
     const input = document.createElement('input')
