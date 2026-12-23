@@ -1847,6 +1847,16 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .code-host pre { font-size: 13px; line-height: 1.5; tab-size: 4; }
 .sheet-chart { padding: 12px 12px 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .sheet-chart > div { width: 100%; }
+.sheet-pivot { position: sticky; left: 0; display: grid; gap: 10px; padding: 12px; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.pivot-by { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; } .pivot-by small { color: var(--muted); }
+.pivot-by label { display: inline-flex; gap: 6px; align-items: center; min-width: 0; }
+.pivot-by select { max-width: 180px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+.pivot-table { max-height: 46vh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; width: fit-content; max-width: 100%; }
+.pivot-table table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.pivot-table :is(td, th) { padding: 5px 12px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; font-weight: 400; }
+.pivot-table th:first-child { position: sticky; left: 0; text-align: left; background: var(--panel); max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
+.pivot-table thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); font-weight: 600; } .pivot-table thead th:first-child { z-index: 2; }
+.pivot-table tfoot :is(td, th) { position: sticky; bottom: 0; border-bottom: 0; background: var(--panel); font-weight: 600; }
 .library-map-svg { width: 100%; height: auto; }
 .library-map-spot { cursor: pointer; }
 .library-map-spot text { font-size: 11px; fill: var(--text); }

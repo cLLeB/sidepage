@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { artOf, MediaTransport } from './Transport'
-import { Search, ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Music, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
+import { Search, ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Music, RotateCw, Square, ChartLine, ClipboardList, TableProperties, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Menu, Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen } from './Aside'
 import { SqlPane } from './SqlPane'
+import { PivotCard } from './Pivot'
 import { Editor } from './Editor'
 import { SOUND_JOBS, VIDEO_JOBS, type Job } from '../lib/media'
 import MarkdownBody from './MarkdownBody'
@@ -442,6 +443,14 @@ export function SheetView({ file }: { file: File }) {
       }, { actions: { export: true, source: false, compiled: false, editor: false }, theme: isDark() ? 'dark' : undefined, renderer: 'svg' })
     } catch (error) { setState(addonProblem(error)) }
   }
+  // The sheet summed up by one or two of its columns (viewers/Pivot.tsx).
+  const [pivoting, setPivoting] = useState(false)
+  const pivotOf = useMemo(() => {
+    const XLSX = lib.current, sheet = pivoting ? book.current?.Sheets[names[shown]] : null
+    if (!XLSX || !sheet) return null
+    const all = (raw: boolean) => XLSX.utils.sheet_to_json(sheet, { header: 1, raw, blankrows: true, defval: '' })
+    return { words: all(false) as string[][], values: all(true) as unknown[][] }
+  }, [pivoting, names, shown, worked]) // eslint-disable-line react-hooks/exhaustive-deps
   const chartIntoNotes = async () => {
     const svg = chartHost.current?.querySelector('svg')
     if (!svg) return
@@ -491,6 +500,7 @@ export function SheetView({ file }: { file: File }) {
     <Frame state={state} bar={<>
       <Tool quiet icon={ClipboardList} label="Into notes" hint="Put this sheet into your notes as a table" onClick={intoNotes} />
       <Tool quiet icon={ChartLine} label="Chart" hint="Chart this sheet's columns of numbers (Vega-Lite)" on={charted} onClick={() => charted ? setCharted(false) : void chart()} />
+      {names.length > 0 && <Tool quiet icon={TableProperties} label="Pivot" hint="Sum this sheet up by one or two of its columns" on={pivoting} onClick={() => setPivoting(!pivoting)} />}
       {names.length > 0 && <Tool quiet icon={PenLine} label={editingCells ? 'Done editing' : 'Edit cells'} hint="Type into the cells; Save as keeps the changes" on={editingCells} onClick={() => void keepEdits().then(() => setEditingCells(!editingCells))} />}
       {names.length > 0 && <Menu icon={Download} label="Save as" hint="Save as Excel, OpenDocument or CSV" quiet>
         <div className="picture-menu">
@@ -522,6 +532,7 @@ export function SheetView({ file }: { file: File }) {
       <WithAside>
         <div className="aside-main">
           {charted && <div className="sheet-chart"><div ref={chartHost} /><button className="soft" onClick={() => void chartIntoNotes()}>Chart into my notes</button></div>}
+          {pivotOf && <PivotCard key={shown} {...pivotOf} name={baseName(file.name)} />}
           {finding && <div className="sheet-find" onKeyDown={e => { if (e.key === 'Escape') { setFinding(null); sheetHost.current?.focus() } }}>
             <input autoFocus placeholder="Find in this sheet" value={finding.find} onChange={e => setFinding({ ...finding, find: e.target.value, at: -1 })} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); findNext(e.shiftKey) } }} />
             {finding.replacing && <input placeholder="Replace with" value={finding.replace} onChange={e => setFinding({ ...finding, replace: e.target.value })} />}

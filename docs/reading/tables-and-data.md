@@ -8,9 +8,16 @@ Sidepage opens Excel (.xlsx, .xlsm, .xlsb, .xls), OpenDocument (.ods), Numbers, 
 | --- | --- |
 | **Into notes** | The sheet into your notes as a table |
 | **Chart** | Draws the sheet's columns of numbers as a chart; **Chart into my notes** keeps it |
+| **Pivot** | Sums the sheet up by one or two of its columns (below) |
 | **Edit cells** | Type into the cells. Click it again (**Done editing**) when you are finished |
 | **Save as** | Excel, OpenDocument, CSV or a web page. In the desktop app, **Save into** writes your changes back into the file you opened |
 | **Ask with SQL** | Questions about the sheet in SQL (below) |
+
+## Sum a sheet up
+
+Click **Pivot** for a pivot table above the sheet. Choose what makes the rows, what makes the columns (or **nothing**), and what to show: the sum, how many, the average, the lowest or the highest. For example, a row for each subject, a column for each term, showing the average of the score. **Into notes** keeps it in your notes; **Save as CSV** saves it.
+
+The first line of the sheet names its columns. Cells that are not numbers are left out of the sums, and the table says how many there were.
 
 ## Ask a table with SQL
 
