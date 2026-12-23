@@ -11,6 +11,20 @@ pub struct Before(Mutex<Option<Was>>);
 
 const WIDE: f64 = 430.0;
 
+// In front of the other windows, or among them again. On Windows the web view's own process ties a small typing window
+// to Sidepage's, and Windows then drops the usual request without an error: asked to leave the tied windows where they
+// are, it does as told.
+fn keep_on_top(window: &tauri::Window, on: bool) -> tauri::Result<()> {
+  window.set_always_on_top(on)?;
+  #[cfg(windows)]
+  {
+    use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::{SetWindowPos, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE}};
+    let place = if on { HWND_TOPMOST } else { HWND_NOTOPMOST };
+    unsafe { let _ = SetWindowPos(HWND(window.hwnd()?.0), Some(place), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER); }
+  }
+  Ok(())
+}
+
 #[tauri::command]
 pub fn beside(app: AppHandle, on: bool) -> Result<(), String> {
   let window = app.get_window("main").ok_or("no window")?;
@@ -31,10 +45,10 @@ pub fn beside(app: AppHandle, on: bool) -> Result<(), String> {
     let wide = ((WIDE * monitor.scale_factor()) as u32).min(area.size.width.saturating_sub(frame_wide));
     window.set_size(PhysicalSize::new(wide, area.size.height.saturating_sub(frame_tall))).map_err(say)?;
     window.set_position(PhysicalPosition::new(area.position.x + area.size.width as i32 - (wide + frame_wide) as i32, area.position.y)).map_err(say)?;
-    window.set_always_on_top(true).map_err(say)
+    keep_on_top(&window, true).map_err(say)
   } else {
     let Some(was) = before.take() else { return Ok(()) };
-    window.set_always_on_top(false).map_err(say)?;
+    keep_on_top(&window, false).map_err(say)?;
     window.set_size(was.size).map_err(say)?;
     window.set_position(was.place).map_err(say)?;
     if was.whole { window.maximize().map_err(say)?; }
