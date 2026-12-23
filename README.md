@@ -222,6 +222,12 @@ Finding something to read, and reading the web.
 | Others' notes on web pages | [Hypothesis API](https://h.readthedocs.io/en/latest/api/) | |
 | Saved copies of web pages | [Wayback Machine availability API](https://archive.org/help/wayback_api.php) | |
 | QR codes | [node-qrcode](https://github.com/soldair/node-qrcode) | MIT |
+| Barcodes | [JsBarcode](https://github.com/lindell/JsBarcode) | MIT |
+| Letters from a list | [docxtemplater](https://github.com/open-xml-templating/docxtemplater) with [PizZip](https://github.com/open-xml-templating/pizzip) | MIT |
+| YAML, TOML and XML as data | [js-yaml](https://github.com/nodeca/js-yaml), [smol-toml](https://github.com/squirrelchat/smol-toml), [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser) | MIT, BSD-3-Clause, MIT |
+| Animated GIFs | [gifenc](https://github.com/mattdesl/gifenc) | MIT |
+| Pictures redrawn as SVG, and lighter SVGs | [imagetracerjs](https://github.com/jankovicsandras/imagetracerjs), [SVGO](https://github.com/svg/svgo) | Unlicense, MIT |
+| Letters of subtitles drawn on a video | [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) | OFL-1.1 |
 
 ### AI
 

@@ -79,6 +79,12 @@ Sidepage is free and open source under the GPL-3.0 licence. Its source is at [gi
 | Others' notes on web pages | [Hypothesis API](https://h.readthedocs.io/en/latest/api/) | |
 | Saved copies of web pages | [Wayback Machine availability API](https://archive.org/help/wayback_api.php) | |
 | QR codes | [node-qrcode](https://github.com/soldair/node-qrcode) | MIT |
+| Barcodes | [JsBarcode](https://github.com/lindell/JsBarcode) | MIT |
+| Letters from a list | [docxtemplater](https://github.com/open-xml-templating/docxtemplater) with [PizZip](https://github.com/open-xml-templating/pizzip) | MIT |
+| YAML, TOML and XML as data | [js-yaml](https://github.com/nodeca/js-yaml), [smol-toml](https://github.com/squirrelchat/smol-toml), [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser) | MIT, BSD-3-Clause, MIT |
+| Animated GIFs | [gifenc](https://github.com/mattdesl/gifenc) | MIT |
+| Pictures redrawn as SVG, and lighter SVGs | [imagetracerjs](https://github.com/jankovicsandras/imagetracerjs), [SVGO](https://github.com/svg/svgo) | Unlicense, MIT |
+| Letters of subtitles drawn on a video | [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) | OFL-1.1 |
 | Library catalogues (OPDS) | [foliate-js](https://github.com/johnfactotum/foliate-js)'s OPDS reader | MIT |
 | Map files (GPX, KML, TCX) | [togeojson](https://github.com/placemark/togeojson), [TopoJSON client](https://github.com/topojson/topojson-client), [Leaflet](https://github.com/Leaflet/Leaflet) with [OpenStreetMap](https://www.openstreetmap.org) and [OpenTopoMap](https://opentopomap.org) | BSD-2-Clause, ISC, BSD-2-Clause; map data ODbL, CC BY-SA |
 | 3D models from Blender, games and older programs | [assimpjs](https://github.com/kovacsv/assimpjs) on [assimp](https://github.com/assimp/assimp) | MIT, BSD-3-Clause |
