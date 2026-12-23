@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReadyEvent, type IDockviewHeaderActionsProps, type IDockviewPanelProps } from 'dockview-react'
 import { ErrorBoundary } from 'react-error-boundary'
-import {
+import { QrCode,
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
   Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
@@ -140,6 +140,7 @@ const BringIn = lazy(() => import('./notes/BringIn'))
 const Stitch = lazy(() => import('./notes/Stitch'))
 const ShrinkPictures = lazy(() => import('./notes/Shrink'))
 const Duplicates = lazy(() => import('./notes/Duplicates'))
+const MakeQr = lazy(() => import('./notes/MakeQr'))
 const Collage = lazy(() => import('./notes/Collage'))
 const PackFiles = lazy(() => import('./notes/Pack'))
 const DiffView = lazy(() => import('./viewers/DiffView').then(m => ({ default: m.DiffView })))
@@ -341,6 +342,7 @@ export default function App() {
   const [bringing, setBringing] = useState(false)
   const [stitching, setStitching] = useState<string[] | null>(null)
   const [shrinking, setShrinking] = useState(false)
+  const [qring, setQring] = useState(false)
   const [collaging, setCollaging] = useState(false)
   const [doubles, setDoubles] = useState(false)
   const [packing, setPacking] = useState(false)
@@ -1307,6 +1309,7 @@ export default function App() {
       run: () => void import('./lib/batch').then(({ convertPictures }) => convertPictures('png', setNotice)).then(said => { if (said) setNotice(said) }) },
     { id: 'pictures-smaller', verb: 'keep', name: 'Make pictures smaller', does: 'Many at once, to send or to post: no side longer than you choose, packed tighter', icon: ImageDown, fresh: true, run: () => setShrinking(true) },
     { id: 'collage', verb: 'keep', name: 'Pictures on one sheet', does: 'A collage, a before and after, or a contact sheet with names, saved as one picture', icon: LayoutGrid, fresh: true, run: () => setCollaging(true) },
+    { id: 'make-qr', verb: 'keep', name: 'Make a QR code', does: 'From a link, any words or your Wi-Fi network, made on this device, to print or send', icon: QrCode, fresh: true, run: () => setQring(true) },
     { id: 'pdf-pictures', verb: 'keep', name: 'Pages as pictures', does: 'Every page of the PDF as a JPEG, together in a zip', icon: FileImage, kinds: PDF, fresh: true, run: pdfTool('pictures') },
     { id: 'pictures-pdf', verb: 'keep', name: 'Pictures into one PDF', does: 'Photos, scans or screenshots as the pages of a single PDF, in name order', icon: Images, fresh: true,
       run: () => void import('./lib/batch').then(({ picturesToPdf }) => picturesToPdf(setNotice)).then(said => { if (said) setNotice(said) }) },
@@ -1473,6 +1476,7 @@ export default function App() {
       </div></div>}
       {packing && <Suspense fallback={null}><PackFiles onClose={() => setPacking(false)} onGo={pack => { setPacking(false); void import('./lib/batch').then(({ zipFiles }) => zipFiles(setNotice, pack)).then(said => { if (said) setNotice(said) }, error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
       {doubles && <Suspense fallback={null}><Duplicates onClose={() => setDoubles(false)} /></Suspense>}
+      {qring && <Suspense fallback={null}><MakeQr onClose={() => setQring(false)} /></Suspense>}
       {collaging && <Suspense fallback={null}><Collage onClose={() => setCollaging(false)} /></Suspense>}
       {shrinking && <Suspense fallback={null}><ShrinkPictures onClose={() => setShrinking(false)} onGo={shrink => { setShrinking(false); void import('./lib/batch').then(async ({ shrinkPictures }) => { const { pickFiles } = await import('./lib/pdfTools'); const files = await pickFiles(['*'], 'Pictures'); if (files.length) setNotice(await shrinkPictures(files, shrink, setNotice)) }).catch(error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
       {bringing && <Suspense fallback={null}><BringIn onClose={() => setBringing(false)} /></Suspense>}

@@ -1,0 +1,59 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Copy, Download, X } from 'lucide-react'
+import { drawQr, qrSvg, tooLong, wifiWords } from '../lib/makeQr'
+import { saveFileAs } from '../lib/platform'
+import { addonProblem } from '../lib/addons'
+import '../notes.css'
+
+// A QR code made from words, a link or a Wi-Fi network (lib/makeQr.ts), drawn as it is typed.
+export default function MakeQr({ onClose }: { onClose(): void }) {
+  const [wifi, setWifi] = useState(false)
+  const [words, setWords] = useState('')
+  const [network, setNetwork] = useState({ name: '', password: '', hidden: false })
+  const [said, setSaid] = useState('')
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    addEventListener('keydown', esc)
+    return () => removeEventListener('keydown', esc)
+  }, [onClose])
+  const text = wifi ? network.name.trim() ? wifiWords(network) : '' : words.trim()
+  const long = tooLong(text), ready = !!text && !long
+  useEffect(() => { if (ready && canvas.current) drawQr(canvas.current, text, 240).then(() => setSaid(''), error => setSaid(addonProblem(error))) }, [text, ready])
+  const name = `QR code ${(wifi ? network.name : words.trim().replace(/^https?:\/\//, '')).slice(0, 30).replace(/[^\p{L}\p{N} .-]+/gu, ' ').trim()}`.trim()
+  const picture = async () => {
+    const big = document.createElement('canvas')
+    await drawQr(big, text, 1024)
+    return new Promise<Blob>((resolve, reject) => big.toBlob(made => made ? resolve(made) : reject(new Error('empty')), 'image/png'))
+  }
+  const save = async (type: 'png' | 'svg') => {
+    try { await saveFileAs(`${name}.${type}`, type === 'svg' ? new TextEncoder().encode(await qrSvg(text)) : new Uint8Array(await (await picture()).arrayBuffer())) } catch (error) { setSaid(addonProblem(error)) }
+  }
+  // Safari only takes the picture as a promise, made within the click itself.
+  const copy = () => navigator.clipboard.write([new ClipboardItem({ 'image/png': picture() })]).then(() => setSaid('Copied'), () => setSaid('This browser cannot copy a picture: save it instead.'))
+  return createPortal(
+    <div className="palette-shade" onClick={onClose}>
+      <div className="palette shrink" role="dialog" aria-label="Make a QR code" onClick={e => e.stopPropagation()}>
+        <div className="study-sheet-head"><b>Make a QR code</b><button className="menu-x" aria-label="Close" onClick={onClose}><X size={16} aria-hidden /></button></div>
+        <p className="menu-note">Made on this device: what you write is not sent anywhere. The code never runs out.</p>
+        <div className="shrink-sizes qr-kinds" role="radiogroup" aria-label="What it holds">
+          <label className={wifi ? '' : 'on'}><input type="radio" name="qr-kind" checked={!wifi} onChange={() => setWifi(false)} /> Words or a link</label>
+          <label className={wifi ? 'on' : ''}><input type="radio" name="qr-kind" checked={wifi} onChange={() => setWifi(true)} /> A Wi-Fi network</label>
+        </div>
+        {wifi ? <div className="qr-fields">
+          <input autoFocus placeholder="Name of the network" aria-label="Name of the network" autoCapitalize="off" value={network.name} onChange={e => setNetwork({ ...network, name: e.target.value })} />
+          <input placeholder="Password (none if it is open)" aria-label="Password" autoCapitalize="off" autoComplete="off" value={network.password} onChange={e => setNetwork({ ...network, password: e.target.value })} />
+          <label><input type="checkbox" checked={network.hidden} onChange={e => setNetwork({ ...network, hidden: e.target.checked })} /> The network hides its name</label>
+        </div> : <div className="qr-fields"><textarea autoFocus rows={3} placeholder="https://… or any words" aria-label="Words or a link" value={words} onChange={e => setWords(e.target.value)} /></div>}
+        {long && <p className="menu-note" role="status">Too much for one code. A link to it works better.</p>}
+        <div className="qr-shown" hidden={!ready}><canvas ref={canvas} aria-label="The QR code" /></div>
+        {said && <p className="menu-note" role="status">{said}</p>}
+        <div className="shrink-go">
+          <button className="soft" disabled={!ready} onClick={() => void copy()}><Copy size={15} aria-hidden /> Copy</button>
+          <button className="soft" disabled={!ready} title="Sharp at any size, for print" onClick={() => void save('svg')}>Save as SVG</button>
+          <button className="primary" disabled={!ready} onClick={() => void save('png')}><Download size={16} aria-hidden /> Save as PNG</button>
+        </div>
+      </div>
+    </div>, document.body)
+}

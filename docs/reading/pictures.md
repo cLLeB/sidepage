@@ -33,6 +33,10 @@ Click **Adjust and save** (the sliders) in the picture's bar:
 
 Click **Read codes** in the picture's bar. Every code found is listed with what it says: a link is shown whole and opens only if you click it, a Wi-Fi network shows its name and password, a book's barcode can be looked up. Any of them can be copied or put in your notes. The picture is read on your device; the reader is downloaded the first time.
 
+## Make a QR code
+
+Under **Keep**, click **Make a QR code**. Write a link or any words, or choose **A Wi-Fi network** and give its name and password, so guests join by pointing their camera at it. The code is drawn as you type. **Save as PNG** suits screens and documents; **Save as SVG** stays sharp at any size, for a poster. It is made on your device and never expires.
+
 ## Put several pictures on one
 
 Under **Keep**, click **Pictures on one sheet** and choose up to 60 pictures. Set how many go in a row and the space between them, show them whole or as **Squares**, and add **Names under them** for a contact sheet. Touch one picture and then another to change their places. **Save as JPEG** or **Save as PNG** saves the sheet; your pictures are not changed.
