@@ -265,3 +265,10 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 .shrink-go { display: flex; justify-content: flex-end; gap: 8px; }
 .shrink-go button { display: inline-flex; align-items: center; gap: 6px; }
 .pack-password input { padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; min-width: 0; }
+
+/* The codes found in a picture, in a small window. */
+.code-found { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.code-found small { color: var(--muted); font-size: 12px; }
+.code-found p { margin: 0; overflow-wrap: anywhere; user-select: text; max-height: 9em; overflow: auto; }
+.code-found-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.code-found-row button { display: inline-flex; align-items: center; gap: 6px; }

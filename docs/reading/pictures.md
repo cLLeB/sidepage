@@ -29,6 +29,10 @@ Click **Adjust and save** (the sliders) in the picture's bar:
 | **Remove background** | Takes the background away, on your device, and lets you keep the result as a PNG |
 | **Picture cards** | Cover the labels on a diagram; each becomes a flashcard |
 
+## Read a QR code or a barcode
+
+Click **Read codes** in the picture's bar. Every code found is listed with what it says: a link is shown whole and opens only if you click it, a Wi-Fi network shows its name and password, a book's barcode can be looked up. Any of them can be copied or put in your notes. The picture is read on your device; the reader is downloaded the first time.
+
 ## Convert many pictures at once
 
 To turn a batch of pictures into JPEG or PNG (for example iPhone photos that another app cannot open), see [Convert pictures](/data/convert-and-lock#convert-many-pictures).

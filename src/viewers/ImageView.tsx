@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
-import { Info, Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download, Crop, PenTool } from 'lucide-react'
+import { Info, Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, QrCode, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download, Crop, PenTool } from 'lucide-react'
 import { PictureCardMaker, addPictureCards } from '../notes/PictureCards'
 import { readText } from '../lib/ocr'
 import { Menu, Tool } from '../ui'
 import { WithAside, useAsideOpen } from './Aside'
 import { PhotoInfoAside } from './PhotoInfo'
 import { ColourTool, useColourPick } from './ColourPick'
+import { CodesFound } from './Codes'
+import type { Code } from '../lib/codes'
 import { baseName, saveFileAs, sendClip, sendQuote } from '../lib/platform'
 
 // A single picture (JPG, PNG, GIF, WebP, …), shown to fit the panel. Tap it to see it at full size and scroll.
@@ -39,6 +41,18 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
     } catch {
       setBusy('The text reader could not be fetched. It needs the internet the first time.')
     }
+    setTimeout(() => setBusy(''), 6000)
+  }
+
+  // QR codes and barcodes in the picture (lib/codes.ts), as Google Lens reads them.
+  const [codes, setCodes] = useState<Code[] | null>(null)
+  const findCodes = async () => {
+    setBusy('Looking for codes…')
+    try {
+      const found = await (await import('../lib/codes')).readCodes(await drawn(3000, '#fff'))
+      setCodes(found.length ? found : null)
+      setBusy(found.length ? '' : 'No QR code or barcode found in this picture')
+    } catch (error) { setBusy((await import('../lib/problems')).plainProblem(error)) }
     setTimeout(() => setBusy(''), 6000)
   }
 
@@ -168,6 +182,7 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
         <ColourTool pick={colour} />
         <Tool icon={SquareDashed} label="Picture cards" hint="Cover the labels on this picture: each one becomes a flashcard" on={carding} onClick={() => setCarding(true)} />
         <Tool icon={ScanText} label="Read text" hint="Put the words in this picture into your notes" onClick={() => void words()} />
+        <Tool icon={QrCode} label="Read codes" hint="What a QR code or a barcode in this picture says" onClick={() => void findCodes()} />
         <Tool icon={Eraser} label="Remove background" hint="Take the background away, on this device (ISNet)" onClick={() => void removeBackground()} />
         <Tool icon={ImagePlus} label="Put in my notes" hint="Add this picture to the notes beside it" onClick={() => void intoNotes()} />
         <Tool icon={Info} label="Info" hint="When, with what camera and where it was taken; a copy without any of it to share" on={info} onClick={() => setInfo(!info)} />
@@ -204,6 +219,7 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
           </span>
         </span> : <img src={url} alt={file.name} onClick={e => { if (!colour.pickAt(e)) setFull(!full) }} style={{ transform: shownAs, filter: filter || undefined, clipPath: crop ? `inset(${crop.y * 100}% ${(1 - crop.x - crop.w) * 100}% ${(1 - crop.y - crop.h) * 100}% ${crop.x * 100}%)` : undefined, cursor: colour.aiming ? 'crosshair' : undefined }} />)}
       </div>
+      {codes && <CodesFound codes={codes} source={baseName(file.name)} onClose={() => setCodes(null)} />}
       <PhotoInfoAside file={original} open={info} onClose={() => setInfo(false)} />
       </WithAside></div>
     </div>

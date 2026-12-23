@@ -123,6 +123,7 @@ Help for reading the page in front of you.
 | Reading text in pictures | [Tesseract.js](https://github.com/naptha/tesseract.js) | Apache-2.0 |
 | Page scanner | [jscanify](https://github.com/puffinsoft/jscanify) on [OpenCV.js](https://github.com/opencv/opencv) | MIT, Apache-2.0 |
 | Barcode scanner | [ZXing for JavaScript](https://github.com/zxing-js/browser) | MIT |
+| Codes in a picture | [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) on [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) | MIT, Apache-2.0 |
 | Background removal | [ISNet](https://github.com/xuebinqin/DIS) (ONNX build on Hugging Face) | AGPL-3.0 |
 
 ### Languages

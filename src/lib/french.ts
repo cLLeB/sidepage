@@ -27,6 +27,15 @@ export const FRENCH: Record<string, string> = {
   'Words to find it by, with commas': 'Des mots pour le retrouver, séparés par des virgules',
   'Empty all': 'Tout vider',
   'Saved a copy with these details.': 'Copie enregistrée avec ces informations.',
+  'Read codes': 'Lire les codes',
+  'What a QR code or a barcode in this picture says': 'Ce que dit un code QR ou un code-barres de cette image',
+  'Looking for codes…': 'Recherche de codes…',
+  'No QR code or barcode found in this picture': 'Aucun code QR ni code-barres dans cette image',
+  'A code in this picture': 'Un code dans cette image',
+  'Codes in this picture': 'Codes dans cette image',
+  'Open the link': 'Ouvrir le lien',
+  'Find the book': 'Trouver le livre',
+  'Copy the password': 'Copier le mot de passe',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -2830,4 +2839,5 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Page (\d+): (.+)$/, 'Page $1 : $2'],
   [/^(\d+)% of the book's key ideas on this, in your words\.$/, '$1 % des idées clés du livre sur ce point, dans vos mots.'],
   [/^Saved a copy to print on (\d+) sheets? of paper, both sides\.$/, 'Copie enregistrée, à imprimer sur $1 feuille(s), recto verso.'],
+  [/^(\d+) codes in this picture$/, '$1 codes dans cette image'],
 ]
