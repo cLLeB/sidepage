@@ -122,3 +122,32 @@ export async function stampPdf(file: File, stamp: Stamp) {
   return pages.length
 }
 
+// Every page as a picture, as iLovePDF's "PDF to JPG" makes them: JPEG at 150 dots an inch, in a zip (PDF.js draws them).
+export async function pagesAsPictures(file: File, onStep: (step: string) => void, dpi = 150) {
+  const [pdfjs, { default: JSZip }] = await Promise.all([import('pdfjs-dist'), import('jszip')])
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
+  const pdf = await task.promise
+  const zip = new JSZip()
+  const width = String(pdf.numPages).length
+  let last: Uint8Array = new Uint8Array()
+  for (let n = 1; n <= pdf.numPages; n++) {
+    onStep(`Drawing page ${n} of ${pdf.numPages}…`)
+    const page = await pdf.getPage(n)
+    const viewport = page.getViewport({ scale: dpi / 72 })
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height)
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height)
+    await page.render({ canvas, canvasContext: ctx, viewport }).promise
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('This page could not be drawn.')), 'image/jpeg', 0.9))
+    last = new Uint8Array(await blob.arrayBuffer())
+    zip.file(`${baseName(file.name)} p${String(n).padStart(width, '0')}.jpg`, last)
+    page.cleanup()
+    canvas.width = canvas.height = 0
+  }
+  if (pdf.numPages === 1) await saveFileAs(`${baseName(file.name)}.jpg`, last)
+  else await saveFileAs(`${baseName(file.name)} (pictures).zip`, await zip.generateAsync({ type: 'uint8array' }))
+  const count = pdf.numPages
+  void task.destroy()
+  return count
+}

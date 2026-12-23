@@ -645,6 +645,7 @@ export default function PdfView({ file }: { file: File }) {
     'insert-file': () => void viewerRef.current?.commands.execute('page:insert-file'), 'edit-pages': () => void viewerRef.current?.commands.execute('panel:thumbnails'),
     'add-text': () => void viewerRef.current?.commands.execute('tool:free-text'), 'add-image': () => void viewerRef.current?.commands.execute('tool:image'),
     stamp: () => setStamping(true),
+    pictures: () => void import('../lib/pdfTools').then(({ pagesAsPictures }) => pagesAsPictures(file, step => setBusy(step))).then(n => setBusy(`Saved ${n} ${n === 1 ? 'page' : 'pages'} as pictures.`, 5000), error => setBusy(String((error as Error)?.message ?? error), 7000)), protect: () => setLocking('protect'), unprotect: () => setLocking('unprotect'),
     compress: () => { setBusy('Packing the PDF tighter…'); void import('../lib/qpdf').then(({ compressPdf }) => compressPdf(file)).then(share => setBusy(share ? `Saved a copy ${Math.round(share * 100)}% smaller.` : 'This PDF is already packed as tightly as it can be without changing its pictures.', 7000), error => setBusy(String((error as Error)?.message ?? error), 7000)) },
     'split': () => void import('../lib/pdfTools').then(({ splitPdf }) => splitPdf(file)).then(n => setBusy(`Saved ${n} PDFs, one for each page, in a zip.`, 5000)),
   }
