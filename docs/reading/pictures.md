@@ -73,6 +73,15 @@ Under **Keep**, click **Put your mark on pictures**, choose them, and write your
 
 To keep a whole page, a chat or a receipt as one picture, scroll and take screenshots that overlap a little. Then, under **Keep**, click **Join screenshots into a long one** and choose them. Sidepage finds where they meet, and keeps the bars that stay on the screen only once. If two have nothing in common, it says so and puts one under the other; tap a picture to move it earlier.
 
+## Make a passport or ID photo
+
+1. Under **Keep**, click **Passport or ID photo** and choose a photo taken from the front, in even light.
+2. Choose the size asked for. Drag the photo and move **Enlarge** until the face fills the oval.
+3. If the background is not plain, click **White background** (done on your device; the tool is downloaded the first time).
+4. **Save one** for a form on the web; if it has a limit, write it under **One no heavier than (KB)**. **Save a sheet to print** puts as many as fit on photo paper or A4, with lines to cut along. Print it at its own size (100%), not fitted to the page.
+
+Each country has its own rules for the face and the background: check them before you send it.
+
 ## Related
 
 - [Scanned pages and pictures](/reading/scanned-pages)

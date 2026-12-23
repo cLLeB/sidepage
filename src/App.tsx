@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import { ListMusic, SquareSplitHorizontal, QrCode,
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical } from 'lucide-react'
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
 import { coverOf } from './lib/reading'
@@ -153,6 +153,7 @@ const TOOL_SHEETS = {
   'make-gif': lazy(() => import('./notes/MakeGif')),
   'watermark': lazy(() => import('./notes/WatermarkPictures')),
   'long-picture': lazy(() => import('./notes/LongPicture')),
+  'id-photo': lazy(() => import('./notes/IdPhoto')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1353,6 +1354,7 @@ export default function App() {
     { id: 'make-gif', verb: 'keep', name: 'Make an animated GIF', does: 'From photos, drawings or screenshots one after another, at the speed you choose', icon: Clapperboard, fresh: true, run: () => setToolSheet('make-gif') },
     { id: 'watermark', verb: 'keep', name: 'Put your mark on pictures', does: 'Your name or your logo over many pictures at once, in the corner or all across', icon: Stamp, fresh: true, run: () => setToolSheet('watermark') },
     { id: 'long-picture', verb: 'keep', name: 'Join screenshots into a long one', does: 'A whole page or chat from screenshots that overlap, joined where they meet', icon: GalleryVertical, fresh: true, run: () => setToolSheet('long-picture') },
+    { id: 'id-photo', verb: 'keep', name: 'Passport or ID photo', does: 'Your photo at the exact size a passport, a visa or a form asks for, alone or as a sheet to print', icon: IdCard, fresh: true, run: () => setToolSheet('id-photo') },
     { id: 'make-qr', verb: 'keep', name: 'Make a QR code', does: 'From a link, any words or your Wi-Fi network, made on this device, to print or send', icon: QrCode, fresh: true, run: () => setQring(true) },
     { id: 'pdf-pictures', verb: 'keep', name: 'Pages as pictures', does: 'Every page of the PDF as a JPEG, together in a zip', icon: FileImage, kinds: PDF, fresh: true, run: pdfTool('pictures') },
     { id: 'pictures-pdf', verb: 'keep', name: 'Pictures into one PDF', does: 'Photos, scans or screenshots as the pages of a single PDF, in name order', icon: Images, fresh: true,

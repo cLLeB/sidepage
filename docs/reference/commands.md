@@ -97,6 +97,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Make an animated GIF | Pictures one after another |
 | Put your mark on pictures | A name or a logo over many pictures at once |
 | Join screenshots into a long one | A whole page or chat in one picture |
+| Passport or ID photo | A photo at the exact size asked for, or a sheet of them to print |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |
 | Bring in notes from another app | Obsidian, Notion, Google Keep, Evernote or plain files |

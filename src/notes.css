@@ -332,3 +332,4 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 .tool-preview { max-height: 30dvh; margin: 0 auto; width: auto; max-width: 100%; overflow: hidden; border-radius: 10px; background: #fff; box-shadow: var(--ring); } .tool-preview img { display: block; width: 100%; height: 100%; }
 .tool-canvas { display: block; max-width: 100%; max-height: 34dvh; margin: 0 auto; border-radius: 10px; }
 .long-preview { max-height: 42dvh; overflow: auto; border-radius: 10px; background: var(--hover); text-align: center; } .long-preview img { display: block; width: min(100%, 300px); margin: 0 auto; }
+.id-photo { position: relative; justify-self: center; line-height: 0; } .id-photo canvas { height: min(320px, 40dvh); border-radius: 6px; box-shadow: var(--ring); cursor: grab; touch-action: none; } .id-photo i { position: absolute; left: 50%; translate: -50% 0; border: 2px dashed rgb(31 111 235 / 0.85); border-radius: 50%; pointer-events: none; }
