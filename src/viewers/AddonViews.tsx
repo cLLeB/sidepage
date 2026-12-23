@@ -911,7 +911,20 @@ function Recording({ file }: { file: File }) {
     el.addEventListener('timeupdate', watch)
     return () => el.removeEventListener('timeupdate', watch)
   }, [ab, url])
-  useEffect(() => { if (!sleep) return; const t = setTimeout(() => { player.current?.pause(); setSleep(0) }, sleep * 60000); return () => clearTimeout(t) }, [sleep])
+  useEffect(() => { if (sleep <= 0) return; const t = setTimeout(() => { player.current?.pause(); setSleep(0) }, sleep * 60000); return () => clearTimeout(t) }, [sleep])
+  // Or at the end of the chapter playing now, as Audible and Apple Books offer (-1).
+  useEffect(() => {
+    const el = player.current
+    if (sleep !== -1 || !el) return
+    const from = el.currentTime
+    const next = chapters.find(c => c.from > from + 0.5)
+    const end = next ? next.from : Infinity
+    const watch = () => { if (el.currentTime >= end - 0.25) { el.pause(); setSleep(0) } }
+    const ended = () => setSleep(0)
+    el.addEventListener('timeupdate', watch)
+    el.addEventListener('ended', ended)
+    return () => { el.removeEventListener('timeupdate', watch); el.removeEventListener('ended', ended) }
+  }, [sleep, chapters])
   const frame = () => {
     const el = player.current as HTMLVideoElement | null
     if (!el?.videoWidth) return null
@@ -999,7 +1012,8 @@ function Recording({ file }: { file: File }) {
           {ab.a !== undefined && <button className="stay picture-reset" onClick={() => setAb({})}>Stop repeating A to B</button>}
           <p className="menu-note">Set A and B to play that stretch over and over.</p>
           <label className="picture-slider"><span>Sleep</span><select value={sleep} onChange={e => setSleep(+e.target.value)}>
-            {[0, 5, 15, 30, 45, 60, 90].map(m => <option key={m} value={m}>{m ? `Stop in ${m} min` : 'Off'}</option>)}</select><small /></label>
+            {[0, 5, 15, 30, 45, 60, 90].map(m => <option key={m} value={m}>{m ? `Stop in ${m} min` : 'Off'}</option>)}
+            <option value={-1}>{chapters.length ? 'At the end of this chapter' : 'At the end'}</option></select><small /></label>
           {video && <>
             <hr />
             {'pictureInPictureEnabled' in document && <button onClick={() => void (player.current as HTMLVideoElement | null)?.requestPictureInPicture?.()}><PictureInPicture2 size={16} />Float over other windows</button>}
