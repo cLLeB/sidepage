@@ -13,7 +13,9 @@ Click **Adjust and save** (the sliders) in the picture's bar:
 
 - **Crop**: drag a box over the part to keep (the grid helps line it up), then click **Crop**.
 - **Mirror** and **Flip**.
-- **Light**, **Contrast** and **Colour**.
+- **Light and contrast by itself** finds both from the picture, as a phone's Auto button does. Then change **Light**, **Contrast** and **Colour** as you like.
+- **Sharpen** makes edges crisper. **Black and white** takes the colour out.
+- **Straighten** turns the picture up to 15 degrees either way, with no empty corners.
 - **Back to the original** undoes them all.
 - **Save as PNG**, **Save as JPEG** or **Save as WebP** saves a copy with your changes. The picture itself is never changed.
 - **Copy the picture** puts it on the clipboard, to paste anywhere.

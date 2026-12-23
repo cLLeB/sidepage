@@ -334,6 +334,12 @@ export const FRENCH: Record<string, string> = {
   'A sheet for each': 'Une feuille pour chacun',
   'A first column saying which file each row came from': 'Une première colonne disant de quel fichier vient chaque ligne',
   'There are no rows in these tables.': 'Ces tableaux n’ont aucune ligne.',
+  // ── A picture straightened ──
+  'Light and contrast by itself': 'Lumière et contraste automatiques',
+  'Sharpen': 'Netteté',
+  'Straighten': 'Redresser',
+  'Black and white': 'Noir et blanc',
+  'Crop, straighten, light, colour and sharpness; save as PNG, JPEG or WebP; copy': 'Rogner, redresser, lumière, couleur et netteté ; enregistrer en PNG, JPEG ou WebP ; copier',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',

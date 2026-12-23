@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
-import { Info, Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, QrCode, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download, Crop, PenTool } from 'lucide-react'
+import { Info, Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, QrCode, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download, Crop, PenTool , WandSparkles, Contrast } from 'lucide-react'
 import { PictureCardMaker, addPictureCards } from '../notes/PictureCards'
 import { readText } from '../lib/ocr'
 import { Menu, Tool } from '../ui'
@@ -10,9 +10,12 @@ import { ColourTool, useColourPick } from './ColourPick'
 import { CodesFound } from './Codes'
 import type { Code } from '../lib/codes'
 import { baseName, saveFileAs, sendClip, sendQuote } from '../lib/platform'
+import { openPicture } from '../lib/pictures'
+import { autoTone, sharpen, tiltClip, tilted } from '../lib/pictureTone'
 
 // A single picture (JPG, PNG, GIF, WebP, …), shown to fit the panel. Tap it to see it at full size and scroll.
 // extra: a tool a viewer that shows its pictures here adds to the bar (developing a camera RAW file, say).
+const PLAIN = { light: 100, contrast: 100, colour: 100, crisp: 0, tilt: 0 }
 const PictureMarkup = lazy(() => import('./PictureMarkup'))
 // original: the file as it came (an iPhone photo, a camera's RAW) when what is shown was made from it, for its Info.
 export default function ImageView({ file, extra, original }: { file: File; extra?: React.ReactNode; original?: File }) {
@@ -98,11 +101,15 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
   // A photo app's everyday changes: mirrored, flipped, lighter or darker, more or less contrast and colour. They are
   // drawn over the picture as it is shown, and put into it when it is saved, copied or sent to the notes.
   const [flip, setFlip] = useState({ x: false, y: false })
-  const [tone, setTone] = useState({ light: 100, contrast: 100, colour: 100 })
+  const [tone, setTone] = useState(PLAIN)
+  const setTo = (key: keyof typeof PLAIN) => (e: React.ChangeEvent<HTMLInputElement>) => setTone({ ...tone, [key]: +e.target.value })
   const [size, setSize] = useState('')
+  const [shape, setShape] = useState({ w: 1, h: 1 })
+  const crispId = useId().replace(/[^a-zA-Z0-9]/g, '')
   const filter = tone.light === 100 && tone.contrast === 100 && tone.colour === 100 ? '' : `brightness(${tone.light}%) contrast(${tone.contrast}%) saturate(${tone.colour}%)`
+  const crisp = tone.crisp > 0 ? ` url(#${crispId})` : ''
   const shownAs = [turn && `rotate(${turn}deg)`, flip.x && 'scaleX(-1)', flip.y && 'scaleY(-1)'].filter(Boolean).join(' ') || undefined
-  useEffect(() => { void createImageBitmap(file).then(p => setSize(`${p.width} × ${p.height}`)).catch(() => {}) }, [file])
+  useEffect(() => { void createImageBitmap(file).then(p => { setSize(`${p.width} × ${p.height}`); setShape({ w: p.width, h: p.height }); p.close() }).catch(() => {}) }, [file])
   // The picture as it is shown (turned, flipped, toned), as a canvas.
   // Cropped, as a photo app crops: a box dragged over the picture, kept as fractions of it.
   const [crop, setCrop] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
@@ -118,19 +125,21 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
   }
   const drawn = async (most = Infinity, background = '') => {
     const whole = await createImageBitmap(file)
-    const picture = crop ? await createImageBitmap(whole, Math.round(crop.x * whole.width), Math.round(crop.y * whole.height), Math.max(1, Math.round(crop.w * whole.width)), Math.max(1, Math.round(crop.h * whole.height))) : whole
+    let picture: ImageBitmap | HTMLCanvasElement = crop ? await createImageBitmap(whole, Math.round(crop.x * whole.width), Math.round(crop.y * whole.height), Math.max(1, Math.round(crop.w * whole.width)), Math.max(1, Math.round(crop.h * whole.height))) : whole
     const sideways = turn % 180 !== 0
     const scale = Math.min(1, most / Math.max(picture.width, picture.height))
     const sheet = document.createElement('canvas')
     sheet.width = (sideways ? picture.height : picture.width) * scale
     sheet.height = (sideways ? picture.width : picture.height) * scale
     const ctx = sheet.getContext('2d')!
+    if (tone.tilt) picture = tilted(picture, tone.tilt * (flip.x !== flip.y ? -1 : 1))
     if (background) { ctx.fillStyle = background; ctx.fillRect(0, 0, sheet.width, sheet.height) }
     ctx.translate(sheet.width / 2, sheet.height / 2)
     ctx.rotate((turn * Math.PI) / 180)
     ctx.scale(flip.x ? -1 : 1, flip.y ? -1 : 1)
     if (filter) ctx.filter = filter
     ctx.drawImage(picture, (-picture.width * scale) / 2, (-picture.height * scale) / 2, picture.width * scale, picture.height * scale)
+    sharpen(sheet, tone.crisp)
     return sheet
   }
   // Sent to the notes like a clip from a page.
@@ -149,7 +158,10 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
     try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); setBusy('Copied: paste it anywhere'); } catch { setBusy('This device would not take a picture to paste') }
     setTimeout(() => setBusy(''), 3000)
   }
-  const changed = !!filter || flip.x || flip.y || turn !== 0 || !!crop
+  // Light and contrast found from the picture, as a phone's Auto button does it.
+  const auto = async () => { const plain = await openPicture(file, 400); setTone({ ...tone, ...autoTone(plain) }) }
+  const tilt = tone.tilt ? tiltClip(shape.w, shape.h, crop ?? { x: 0, y: 0, w: 1, h: 1 }, tone.tilt * (flip.x !== flip.y ? -1 : 1)) : null
+  const changed = !!filter || tone.crisp > 0 || tone.tilt !== 0 || flip.x || flip.y || turn !== 0 || !!crop
 
   if (marking) return <Suspense fallback={null}><PictureMarkup picture={marking} onDone={blob => { setMarking(null); if (blob) onEdited(new File([blob], file.name, { type: 'image/png', lastModified: Date.now() })) }} /></Suspense>
   return (
@@ -159,16 +171,20 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
         <Tool icon={RotateCw} label="Turn" hint="Turn the picture a quarter" onClick={() => setTurn((turn + 90) % 360)} />
         {extra}
         <Tool icon={PenTool} label="Mark up" hint="Draw, highlight, point, box, write on it, or blur a part" onClick={() => void drawn().then(setMarking)} />
-        <Menu icon={SlidersHorizontal} label="Adjust and save" hint="Mirror, flip, light, contrast and colour; save as PNG, JPEG or WebP; copy" on={changed}>
+        <Menu icon={SlidersHorizontal} label="Adjust and save" hint="Crop, straighten, light, colour and sharpness; save as PNG, JPEG or WebP; copy" on={changed}>
           <div className="picture-menu">
             <button onClick={() => { setTurn(0); setFlip({ x: false, y: false }); setCropping(crop ?? { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }); setCrop(null) }}><Crop size={16} />Crop</button>
             <div className="picture-menu-row">
               <button className={flip.x ? 'stay on' : 'stay'} onClick={() => setFlip({ ...flip, x: !flip.x })}><FlipHorizontal2 size={16} />Mirror</button>
               <button className={flip.y ? 'stay on' : 'stay'} onClick={() => setFlip({ ...flip, y: !flip.y })}><FlipVertical2 size={16} />Flip</button>
             </div>
+            <button className="stay" onClick={() => void auto()}><WandSparkles size={16} />Light and contrast by itself</button>
             {(['light', 'contrast', 'colour'] as const).map(key => <label key={key} className="picture-slider"><span>{key === 'light' ? 'Light' : key === 'contrast' ? 'Contrast' : 'Colour'}</span>
               <input type="range" min={0} max={200} value={tone[key]} onChange={e => setTone({ ...tone, [key]: +e.target.value })} /><small>{tone[key] - 100 > 0 ? '+' : ''}{tone[key] - 100}</small></label>)}
-            {changed && <button className="stay picture-reset" onClick={() => { setTone({ light: 100, contrast: 100, colour: 100 }); setFlip({ x: false, y: false }); setTurn(0); setCrop(null) }}>Back to the original</button>}
+            <label className="picture-slider"><span>Sharpen</span><input type="range" min={0} max={100} value={tone.crisp} onChange={setTo('crisp')} /><small>{tone.crisp}</small></label>
+            <label className="picture-slider"><span>Straighten</span><input type="range" min={-15} max={15} step={0.5} value={tone.tilt} onChange={setTo('tilt')} /><small>{tone.tilt}°</small></label>
+            <button className={tone.colour === 0 ? 'stay on' : 'stay'} onClick={() => setTone({ ...tone, colour: tone.colour === 0 ? 100 : 0 })}><Contrast size={16} />Black and white</button>
+            {changed && <button className="stay picture-reset" onClick={() => { setTone(PLAIN); setFlip({ x: false, y: false }); setTurn(0); setCrop(null) }}>Back to the original</button>}
             <hr />
             <button onClick={() => void saveAs('png')}><Download size={16} />Save as PNG</button>
             <button onClick={() => void saveAs('jpeg')}><Download size={16} />Save as JPEG</button>
@@ -187,6 +203,7 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
         <Tool icon={ImagePlus} label="Put in my notes" hint="Add this picture to the notes beside it" onClick={() => void intoNotes()} />
         <Tool icon={Info} label="Info" hint="When, with what camera and where it was taken; a copy without any of it to share" on={info} onClick={() => setInfo(!info)} />
       </div>
+      {tone.crisp > 0 && <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden><filter id={crispId} colorInterpolationFilters="sRGB"><feGaussianBlur stdDeviation="0.9" result="soft" /><feComposite in="SourceGraphic" in2="soft" operator="arithmetic" k1="0" k2={1 + tone.crisp / 100 * 1.4} k3={-tone.crisp / 100 * 1.4} k4="0" /></filter></svg>}
       <div className="viewer-body"><WithAside>
       <div ref={zoomBody} className={full ? 'aside-main image-host full' : 'aside-main image-host'}>
         {carding && url && (
@@ -217,7 +234,7 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
             <button className="soft" onClick={() => setCropping(null)}>Cancel</button>
             <button className="primary" disabled={cropping.w < 0.02 || cropping.h < 0.02} onClick={() => { setCrop(cropping); setCropping(null) }}>Crop</button>
           </span>
-        </span> : <img src={url} alt={file.name} onClick={e => { if (!colour.pickAt(e)) setFull(!full) }} style={{ transform: shownAs, filter: filter || undefined, clipPath: crop ? `inset(${crop.y * 100}% ${(1 - crop.x - crop.w) * 100}% ${(1 - crop.y - crop.h) * 100}% ${crop.x * 100}%)` : undefined, cursor: colour.aiming ? 'crosshair' : undefined }} />)}
+        </span> : <img src={url} alt={file.name} onClick={e => { if (!colour.pickAt(e)) setFull(!full) }} style={{ transform: tilt ? `${shownAs ?? ''} rotate(${tone.tilt * (flip.x !== flip.y ? -1 : 1)}deg) scale(${tilt.scale})` : shownAs, transformOrigin: tilt?.transformOrigin, filter: (filter + crisp).trim() || undefined, clipPath: tilt ? tilt.clipPath : crop ? `inset(${crop.y * 100}% ${(1 - crop.x - crop.w) * 100}% ${(1 - crop.y - crop.h) * 100}% ${crop.x * 100}%)` : undefined, cursor: colour.aiming ? 'crosshair' : undefined }} />)}
       </div>
       {codes && <CodesFound codes={codes} source={baseName(file.name)} onClose={() => setCodes(null)} />}
       <PhotoInfoAside file={original} open={info} onClose={() => setInfo(false)} />
