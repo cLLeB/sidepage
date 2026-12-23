@@ -73,6 +73,10 @@ New episodes appear with your other feeds. Click **Listen** to play an episode i
 
 Under **Keep**, click **Join recordings** and choose two or more. Put them in order with the arrows and click **Join**: sound becomes one MP3, videos one MP4 (up to 1280 pixels, in the shape of the first). Voice notes, lectures in parts and clips from different phones all work. It is done on your device, so long videos take a while.
 
+## Record the screen
+
+On a computer, press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Record the screen**. Leave **With my voice** ticked to explain as you go, click **Record**, and pick the screen, a window or a browser tab. A small clock shows while it records; click **Stop** when you are done, then **Save** it or **Open it here** to cut it, add notes or make it smaller. It never leaves your device.
+
 ## Related
 
 - [Record sound and write it out](/notes/sound)

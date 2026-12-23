@@ -453,6 +453,16 @@ export const FRENCH: Record<string, string> = {
   // ── Moments of a video ──
   'Moments of it on one picture': 'Des moments réunis sur une image',
   'This video could not be read frame by frame.': 'Cette vidéo n’a pas pu être lue image par image.',
+  // ── The screen recorded ──
+  'Record the screen': 'Enregistrer l’écran',
+  'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
+  'The whole screen, one window or a browser tab. It stays on this device.': 'Tout l’écran, une fenêtre ou un onglet du navigateur. Cela reste sur cet appareil.',
+  'This device does not let an app record its screen. Its own screen recorder can: open what it makes here.': 'Cet appareil ne laisse pas une application enregistrer son écran. Son propre enregistreur le peut : ouvrez ici ce qu’il produit.',
+  'The microphone was not allowed: recorded without your voice.': 'Le micro n’a pas été autorisé : enregistré sans votre voix.',
+  'Nothing was recorded.': 'Rien n’a été enregistré.',
+  'Open it here': 'L’ouvrir ici',
+  'Record': 'Enregistrer',
+  'With my voice, from the microphone': 'Avec ma voix, par le micro',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
