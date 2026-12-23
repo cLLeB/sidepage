@@ -9,6 +9,8 @@ import { canSpeak } from '../lib/speech'
 import { Aside, WithAside, useAsideOpen } from './Aside'
 import { DiffView } from './DiffView'
 import { Editor } from './Editor'
+import { ReadAs } from './ReadAs'
+import { decodeText, textOf, UTF8 } from '../lib/encoding'
 import { HighlightsMenu, TextMenu } from './ReaderMenus'
 import { useTextHighlights } from './TextHighlights'
 import { Tool } from '../ui'
@@ -21,6 +23,9 @@ import { keepWords } from '../lib/library'
 export default function TextView({ file }: { file: File }) {
   const host = useRef<HTMLDivElement>(null)
   const [text, setText] = useState<string | null>(null)
+  // The way its letters are written, found in the file or chosen when some come out wrong (lib/encoding.ts).
+  const [form, setForm] = useState(UTF8)
+  const [readAs, setReadAs] = useState<string | undefined>(undefined)
   const kind = extensionOf(file.name)
   const isMarkdown = kind === 'md' || kind === 'markdown'
   const isHtml = kind === 'html' || kind === 'htm'
@@ -47,8 +52,10 @@ export default function TextView({ file }: { file: File }) {
 
   useEffect(() => {
     let cancelled = false
-    file.text().then(t => {
+    void file.arrayBuffer().then(bytes => {
       if (cancelled) return
+      const found = decodeText(new Uint8Array(bytes), readAs), t = found.text.replace(/\r\n/g, '\n')
+      setForm(found.form)
       setText(t)
       if (!isMarkdown) setTimeout(() => setReady(true), 50)
       // Its words, in parts of a few thousand letters cut between paragraphs.
@@ -61,7 +68,7 @@ export default function TextView({ file }: { file: File }) {
       void keepWords(file.name, parts.filter(part => part.trim()).map((part, i) => ({ place: `section=${i}`, text: part })))
     })
     return () => { cancelled = true }
-  }, [file])
+  }, [file, readAs])
 
   // The Markdown is laid out once its text is in; highlights and the reader's typeface are put on it after.
   useEffect(() => {
@@ -107,12 +114,13 @@ export default function TextView({ file }: { file: File }) {
   const compareWith = async () => {
     if (against) return setAgainst(null)
     const other = await pickFile()
-    if (other) { setEditing(false); setAgainst({ name: other.name, text: await other.text() }) }
+    if (other) { setEditing(false); setAgainst({ name: other.name, text: await textOf(other) }) }
   }
   return (
     <div className="viewer">
       <div className="viewer-bar">
         <span className="spacer" />
+        {text !== null && !editing && <ReadAs form={form} text={text} onChoose={setReadAs} />}
         {!isHtml && <TextMenu />}
         {!isHtml && <HighlightsMenu marks={marks.marks} notebook={baseName(file.name)} onHighlight={colour => void marks.highlight(colour)} onGo={marks.go} onChange={marks.change} onRemove={marks.remove} />}
         {!isHtml && <Tool icon={TextQuote} label="Quote" hint="Copy the selected text into your notes" onClick={quote} />}
@@ -123,7 +131,7 @@ export default function TextView({ file }: { file: File }) {
         {text !== null && <Tool icon={PenLine} label="Edit" hint="Change the text, and save it" on={editing} onClick={() => { setAgainst(null); setEditing(!editing) }} />}
       </div>
       {against && text !== null && !editing && <div className="viewer-body diff-host"><DiffView older={against.text} newer={text} olderName={against.name} newerName={file.name} /></div>}
-      {editing && text !== null && <Editor name={file.name} text={text} mono={!isMarkdown} preview={isMarkdown ? value => <MarkdownBody text={value} onLink={openLink} /> : undefined} onDone={next => { setText(next); setEditing(false) }} />}
+      {editing && text !== null && <Editor name={file.name} form={form} onForm={setForm} text={text} mono={!isMarkdown} preview={isMarkdown ? value => <MarkdownBody text={value} onLink={openLink} /> : undefined} onDone={next => { setText(next); setEditing(false) }} />}
       {editing || against ? null : isHtml
         ? <iframe className="viewer-body html-frame" sandbox="allow-same-origin" srcDoc={text ?? ''} title={file.name} />
         : isMarkdown

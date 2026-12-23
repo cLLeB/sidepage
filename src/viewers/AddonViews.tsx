@@ -11,6 +11,7 @@ import { SOUND_JOBS, VIDEO_JOBS, type Job } from '../lib/media'
 import MarkdownBody from './MarkdownBody'
 import { addon, addonProblem, addonScript, fromNpm } from '../lib/addons'
 import { keepWords } from '../lib/library'
+import { decodeText, encodeText, textOf, UTF8 } from '../lib/encoding'
 import { baseName, extensionOf, pickFile, saveFileAs, sendClip, sendQuote, tellPlace } from '../lib/platform'
 import { openLink } from '../lib/links'
 
@@ -164,6 +165,7 @@ export function SheetView({ file }: { file: File }) {
   // Numbers '09 kept its sheets in a form no reader here knows: the preview it saved inside is shown instead.
   const [olderNumbers, setOlderNumbers] = useState(false)
   const book = useRef<O3D | null>(null)
+  const written = useRef(UTF8)
   const lib = useRef<O3D | null>(null)
   useEffect(() => {
     let gone = false
@@ -171,9 +173,11 @@ export function SheetView({ file }: { file: File }) {
       if (gone) return
       lib.current = XLSX
       const ext = extensionOf(file.name)
+      // A table written as text by an older Excel keeps its accents, and is saved back the way it came (lib/encoding.ts).
+      const plain = async () => { const { text, form } = decodeText(new Uint8Array(await file.arrayBuffer())); written.current = form; return text }
       const read = ext === 'csv' || ext === 'tsv'
-        ? XLSX.read(await file.text(), { type: 'string', FS: ext === 'tsv' ? '\t' : undefined })
-        : ext === 'prn' ? fixedWidth(XLSX, await file.text())
+        ? XLSX.read(await plain(), { type: 'string', FS: ext === 'tsv' ? '\t' : undefined })
+        : ext === 'prn' ? fixedWidth(XLSX, await plain())
         : XLSX.read(await file.arrayBuffer(), { cellDates: true, sheetStubs: true })
       if (!read.SheetNames.length) throw new Error('This spreadsheet could not be read.')
       // A date an old program wrote badly (dBase, Lotus) is left empty rather than stopping the whole sheet.
@@ -510,7 +514,7 @@ export function SheetView({ file }: { file: File }) {
             if (!XLSX || !read) return
             // A CSV keeps its own shape: plain text, no byte-order mark, a line break at the end, as it came.
             const bytes = type === 'csv' || type === 'tsv'
-              ? new TextEncoder().encode(XLSX.utils.sheet_to_csv(read.Sheets[names[shown]], { FS: type === 'tsv' ? '\t' : ',' }) + '\n')
+              ? encodeText(XLSX.utils.sheet_to_csv(read.Sheets[names[shown]], { FS: type === 'tsv' ? '\t' : ',' }) + '\n', written.current).bytes
               : new Uint8Array(XLSX.write(read, { bookType: type, type: 'array' }) as ArrayBuffer)
             void import('../lib/disk').then(({ saveBack }) => saveBack(file.name, bytes)).then(done => { setState(done ? 'Saved.' : 'Could not save it there.'); setTimeout(() => setState(''), 3000) }, error => setState(String(error)))
           }}><Download size={16} />Save into {file.name}</button>}
@@ -883,7 +887,7 @@ function Recording({ file }: { file: File }) {
   const addSubtitles = async () => {
     const picked = await pickFile()
     if (!picked) return
-    const text = await picked.text()
+    const text = await textOf(picked)
     setSubs(URL.createObjectURL(new Blob([/^WEBVTT/.test(text) ? text : toVtt(text)], { type: 'text/vtt' })))
     remember(file.name, [text.replace(/^\d+\s*$|[\d:.,]+ --> [\d:.,]+/gm, '')])
   }
@@ -907,7 +911,7 @@ function Recording({ file }: { file: File }) {
       for (const ending of ['srt', 'vtt']) {
         const bytes = await besideIt(file.name, ending)
         if (gone || !bytes) continue
-        const text = new TextDecoder().decode(bytes)
+        const { text } = decodeText(bytes)
         setSubs(URL.createObjectURL(new Blob([/^\uFEFF?WEBVTT/.test(text) ? text : toVtt(text)], { type: 'text/vtt' })))
         return
       }

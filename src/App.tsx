@@ -1265,7 +1265,8 @@ export default function App() {
         const [a, b] = [...files].sort((x, y) => x.lastModified - y.lastModified || x.name.localeCompare(y.name))
         const picture = (file: File) => /^image\/(?!svg)/.test(file.type) || /^(png|jpe?g|gif|webp|bmp|avif)$/.test(extensionOf(file.name)) || (KINDS.picture as readonly string[]).includes(extensionOf(file.name))
         if (picture(a) && picture(b)) { setPicturing([a, b]); return }
-        setDiffing({ older: await a.text(), newer: await b.text(), olderName: a.name, newerName: b.name })
+        const { textOf } = await import('./lib/encoding')
+        setDiffing({ older: await textOf(a), newer: await textOf(b), olderName: a.name, newerName: b.name })
       }) },
     { id: 'compare', verb: 'study', name: 'Compare two books', does: 'What changed between two versions, word by word', icon: ArrowLeftRight, run: openCompare },
     // Find

@@ -4,6 +4,7 @@ import { Check, Eye, ListOrdered, Save, Search } from 'lucide-react'
 import { useSurface } from './Aside'
 import { extensionOf, saveFileAs } from '../lib/platform'
 import { languageOf } from '../lib/languages'
+import { encodeText, ENCODINGS, UTF8, type TextForm } from '../lib/encoding'
 import { changeLines, LINE_JOBS, type LineJob } from '../lib/lines'
 
 // Plain text, Markdown, HTML and code edited in place, as a text editor does: the words as they are, the count of
@@ -12,12 +13,14 @@ import { changeLines, LINE_JOBS, type LineJob } from '../lib/lines'
 // Shift+Alt+↓ copy them, Ctrl+/ comments them in the file's own language, Ctrl+G goes to a line; find and replace
 // (Ctrl+F, Ctrl+H) can match case, whole words or a pattern. Every change can be undone with Ctrl+Z.
 // A Markdown file shows itself as it will look, beside the text on a computer or a tablet, in its place on a phone.
+// form: how the file writes its letters and ends its lines; kept when it is saved, unless changed at the foot.
 // unsaved: the text given differs from the file already (laid out again, say), so it says so until saved.
-export function Editor({ name, text, onDone, mono = true, preview, unsaved }: { name: string; text: string; onDone(text: string): void; mono?: boolean; preview?: (text: string) => ReactNode; unsaved?: boolean }) {
+export function Editor({ name, text, onDone, mono = true, preview, unsaved, form = UTF8, onForm }: { name: string; text: string; form?: TextForm; onForm?(form: TextForm): void; onDone(text: string): void; mono?: boolean; preview?: (text: string) => ReactNode; unsaved?: boolean }) {
   const phone = useSurface() === 'sheet'
   const [showing, setShowing] = useState(false)
   const [value, setValue] = useState(text)
   const [saved, setSaved] = useState(!unsaved)
+  const [lacking, setLacking] = useState<string[]>([])
   const [finding, setFinding] = useState(false)
   const [find, setFind] = useState('')
   const [replace, setReplace] = useState('')
@@ -25,7 +28,10 @@ export function Editor({ name, text, onDone, mono = true, preview, unsaved }: { 
   useEffect(() => { area.current?.focus() }, [])
   // Saved back into the file it was opened from, on a computer; elsewhere (or for a file from an archive) as a copy.
   const save = async () => {
-    const bytes = new TextEncoder().encode(value)
+    const { bytes, lost } = encodeText(value, form)
+    // Letters the old way of writing does not have would be lost: said before anything is written.
+    if (lost.length) { setLacking(lost); return }
+    setLacking([])
     const { saveBack } = await import('../lib/disk')
     if (!(await saveBack(name, bytes).catch(() => false))) await saveFileAs(name, bytes)
     setSaved(true)
@@ -207,11 +213,19 @@ export function Editor({ name, text, onDone, mono = true, preview, unsaved }: { 
         <input autoFocus name="line" type="number" min={1} max={value.split('\n').length} placeholder={`Line (1 to ${value.split('\n').length})`} onKeyDown={e => { if (e.key === 'Escape') setGoing(false) }} />
         <button>Go</button>
       </form>}
+      {lacking.length > 0 && <div className="editor-find" role="alert">
+        <span>{`This way of writing has no ${lacking.slice(0, 6).join(' ')}${lacking.length > 6 ? ' …' : ''}`}</span>
+        <button className="primary" onClick={() => { onForm?.({ ...form, encoding: 'utf-8' }); setLacking([]); setSaved(false) }}>Use UTF-8 instead</button>
+      </div>}
       <div className={preview && !phone ? 'editor-split' : 'editor-one'}>
         {!(preview && phone && showing) && <textarea ref={area} className={mono ? 'editor-area mono' : 'editor-area'} value={value} spellCheck={!mono} onKeyDown={keys}
           onChange={e => { setValue(e.target.value); setSaved(false) }} aria-label={`Edit ${name}`} />}
         {preview && (!phone || showing) && <div className="editor-preview" aria-label="Preview">{preview(value)}</div>}
       </div>
+      {onForm && <div className="editor-foot">
+        <select aria-label="How its letters are written" title="How its letters are written: kept as the file has it unless you change it" value={form.encoding} onChange={e => { onForm({ ...form, encoding: e.target.value }); setLacking([]); setSaved(false) }}>{ENCODINGS.map(([id, called]) => <option key={id} value={id}>{called}</option>)}</select>
+        <select aria-label="How its lines end" title="How its lines end: CRLF on Windows, LF on a Mac and Linux" value={form.crlf ? 'crlf' : 'lf'} onChange={e => { onForm({ ...form, crlf: e.target.value === 'crlf' }); setSaved(false) }}><option value="lf">LF</option><option value="crlf">CRLF</option></select>
+      </div>}
     </div>
   )
 }

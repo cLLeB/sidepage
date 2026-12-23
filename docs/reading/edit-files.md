@@ -29,6 +29,12 @@ The file's **⋯** menu says which: **Edits are saved back into this file when y
 
 In the desktop app, the file's **⋯** menu has **Show in its folder**.
 
+## Files from older programs and other countries
+
+Sidepage finds out how a text file writes its letters (UTF-8, UTF-16, the older Windows ways, Japanese, Chinese, Korean and more), so accents come out right. If some letters still look wrong, open **Read as** in the file's bar and choose another way.
+
+When you edit, the foot of the editor shows how the file is written and how its lines end (**LF** or **CRLF**). Both are kept when you save. To change one, choose another there, then save. If you type a letter the old way does not have, Sidepage says so before saving, and offers UTF-8.
+
 ## Related
 
 - [Converting, packing and locking files](/data/convert-and-lock)

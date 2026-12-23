@@ -6,6 +6,8 @@ import { canCompact, canTidy } from '../lib/format'
 import { hasSymbols, symbolsOf } from '../lib/symbols'
 import { Aside, WithAside, useAsideOpen } from './Aside'
 import { Editor } from './Editor'
+import { ReadAs } from './ReadAs'
+import { decodeText, encodingName, textOf, UTF8 } from '../lib/encoding'
 import { keepWords } from '../lib/library'
 import { baseName, pickFile, sendQuote } from '../lib/platform'
 import { DiffView } from './DiffView'
@@ -64,6 +66,9 @@ const ValueTree = lazy(() => import('./SmallViews').then(m => ({ default: m.Valu
 const TREE_LANGUAGES = ['json', 'yaml', 'xml']
 export default function CodeView({ file }: { file: File }) {
   const [text, setText] = useState<string | null>(null)
+  // The way its letters are written, found in the file or chosen when some come out wrong (lib/encoding.ts).
+  const [form, setForm] = useState(UTF8)
+  const [readAs, setReadAs] = useState<string | undefined>(undefined)
   const [coloured, setColoured] = useState<string[] | null>(null)
   const [editing, setEditing] = useState(false)
   // Laid out again (VS Code's Format Document) or squeezed small: shown in the editor, to look over and save.
@@ -77,7 +82,7 @@ export default function CodeView({ file }: { file: File }) {
   const compareWith = async () => {
     if (against) return setAgainst(null)
     const other = await pickFile()
-    if (other) setAgainst({ name: other.name, text: await other.text() })
+    if (other) setAgainst({ name: other.name, text: await textOf(other) })
   }
   const [tree, setTree] = useState(false)
   const [wrap, setWrap] = useState(() => localStorage.getItem('sidepage:code-wrap') === '1')
@@ -96,16 +101,18 @@ export default function CodeView({ file }: { file: File }) {
   useEffect(() => {
     let gone = false
     setColoured(null)
-    void file.text().then(content => {
+    void file.arrayBuffer().then(bytes => {
       if (gone) return
-      setText(content)
+      const { text: content, form } = decodeText(new Uint8Array(bytes), readAs)
+      setForm(form)
+      setText(content.replace(/\r\n/g, '\n'))
       // Its words are kept for search and Ask AI, in pieces (a long log only up to its first two million letters).
       const parts: { place: string; text: string }[] = []
       for (let i = 0; i < Math.min(content.length, 2_000_000); i += 4000) parts.push({ place: `section=${parts.length}`, text: content.slice(i, i + 4000) })
       if (parts.length) void keepWords(file.name, parts)
     })
     return () => { gone = true }
-  }, [file])
+  }, [file, readAs])
   useEffect(() => {
     if (text === null || language === 'plaintext' || text.length > COLOUR_UP_TO) return
     let gone = false
@@ -182,9 +189,10 @@ export default function CodeView({ file }: { file: File }) {
   return (
     <div className="viewer code-viewer">
       <div className="viewer-bar">
-        <span className="viewer-pos">{`${many(count, 'line')} · ${language === 'plaintext' ? 'text' : language}${text.length > COLOUR_UP_TO && language !== 'plaintext' ? ' (too long to colour)' : ''}`}</span>
+        <span className="viewer-pos">{`${many(count, 'line')} · ${language === 'plaintext' ? 'text' : language}${text.length > COLOUR_UP_TO && language !== 'plaintext' ? ' (too long to colour)' : ''}${form.encoding !== 'utf-8' ? ` · ${encodingName(form.encoding)}` : ''}`}</span>
         {busy && <span className="viewer-pos">{busy}</span>}
         <span className="spacer" />
+        {!editing && <ReadAs form={form} text={text} onChoose={setReadAs} />}
         <Tool quiet icon={WrapText} label={wrap ? 'One line each' : 'Wrap lines'} on={wrap} onClick={() => { localStorage.setItem('sidepage:code-wrap', wrap ? '0' : '1'); setWrap(!wrap) }} />
         <Tool quiet icon={Copy} label="Copy" hint="Copy the picked lines, or all of it" onClick={() => void navigator.clipboard?.writeText(pick() || text)} />
         <Tool quiet icon={StickyNote} label="Into notes" hint="The picked lines into your notes, as code" onClick={() => sendQuote({ text: '```' + language + '\n' + (pick() || text.slice(0, 6000)) + '\n```', source: baseName(file.name), book: file.name })} />
@@ -204,7 +212,7 @@ export default function CodeView({ file }: { file: File }) {
       </div>
       {against && !editing ? <DiffView older={against.text} newer={text} olderName={against.name} newerName={file.name} />
         : tree && !editing ? <div className="code-tree"><Suspense fallback={null}><ValueTree text={text} language={language} /></Suspense></div>
-        : editing ? <Editor key={reshaped ?? ''} name={file.name} text={reshaped ?? text} unsaved={reshaped !== null} onDone={next => { setText(next); setEditing(false); setReshaped(null) }} />
+        : editing ? <Editor key={reshaped ?? ''} name={file.name} form={form} onForm={setForm} text={reshaped ?? text} unsaved={reshaped !== null} onDone={next => { setText(next); setEditing(false); setReshaped(null) }} />
         : <div className="code-outlined"><WithAside>
           <div ref={scroller} className={wrapping ? 'aside-main code-scroll wrap hljs' : 'aside-main code-scroll hljs'} style={{ ['--code-digits' as string]: digits }}>
             <div className="code-sheet" style={wrapping ? undefined : { height: count * LINE }}>

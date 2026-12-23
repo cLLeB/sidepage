@@ -8,6 +8,7 @@ import { Frame, sizeOf } from './MoreViews'
 import { SortableTable } from './SqlPane'
 import { addon, addonProblem, addonScript, fromNpm } from '../lib/addons'
 import { baseName, extensionOf, openOutside, saveFileAs, sendClip, sendQuote, tellPlace } from '../lib/platform'
+import { textOf } from '../lib/encoding'
 import { openLink } from '../lib/links'
 import { moment, refit } from '../lib/subtitleTime'
 import { currentTheme } from '../lib/theme'
@@ -400,7 +401,7 @@ export function ContactsView({ file }: { file: File }) {
   const [contacts, setContacts] = useState<Contact[]>([])
   const [query, setQuery] = useState('')
   const [chosen, setChosen] = useState<Contact | null>(null)
-  useEffect(() => { void file.text().then(text => { const found = parseVcf(text).sort((a, b) => a.name.localeCompare(b.name)); setContacts(found); setChosen(found.length === 1 ? found[0] : null) }) }, [file])
+  useEffect(() => { void textOf(file).then(text => { const found = parseVcf(text).sort((a, b) => a.name.localeCompare(b.name)); setContacts(found); setChosen(found.length === 1 ? found[0] : null) }) }, [file])
   const shown = query.trim() ? contacts.filter(c => [c.name, c.org, ...c.emails.map(e => e[1]), ...c.phones.map(p => p[1])].join(' ').toLowerCase().includes(query.toLowerCase())) : contacts
   const asText = (c: Contact) => [c.name, [c.title, c.org].filter(Boolean).join(', '), ...c.phones.map(([l, v]) => `${l || 'phone'}: ${v}`), ...c.emails.map(([l, v]) => `${l || 'email'}: ${v}`), ...c.addresses, c.birthday && `Birthday: ${c.birthday}`, c.note].filter(Boolean).join('\n')
   const card = chosen && (
@@ -486,7 +487,7 @@ export function CalendarView({ file }: { file: File }) {
   const [month, setMonth] = useState(() => new Date())
   const [chosen, setChosen] = useState<Happening | null>(null)
   const [query, setQuery] = useState('')
-  useEffect(() => { void file.text().then(text => { const found = parseIcs(text); setEvents(found); const next = found.find(e => +e.start >= Date.now()) ?? found[found.length - 1]; if (next) setMonth(new Date(next.start)) }) }, [file])
+  useEffect(() => { void textOf(file).then(text => { const found = parseIcs(text); setEvents(found); const next = found.find(e => +e.start >= Date.now()) ?? found[found.length - 1]; if (next) setMonth(new Date(next.start)) }) }, [file])
   const day = (d: Date) => d.toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const time = (e: Happening) => e.allDay ? 'All day' : `${e.start.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' })}${e.end ? `–${e.end.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' })}` : ''}`
   const shown = query.trim() ? events.filter(e => `${e.title} ${e.where} ${e.about}`.toLowerCase().includes(query.toLowerCase())) : events
@@ -585,7 +586,7 @@ export function SubtitleView({ file }: { file: File }) {
   const [shift, setShift] = useState(0)
   // Two lines and when they are truly heard, for subtitles that drift from the film (lib/subtitleTime.ts).
   const [points, setPoints] = useState<{ line: number; heard: string }[] | null>(null)
-  useEffect(() => { setPoints(null); void file.text().then(text => setCues(parseCues(text, ext))) }, [file, ext])
+  useEffect(() => { setPoints(null); void textOf(file).then(text => setCues(parseCues(text, ext))) }, [file, ext])
   const heardAt = (line: number) => { const s = Math.max(0, Math.round((cues[line].start + shift) * 10) / 10), h = Math.floor(s / 3600); return `${h ? `${h}:` : ''}${String(Math.floor(s % 3600 / 60)).padStart(h ? 2 : 1, '0')}:${(s % 60).toFixed(1).padStart(4, '0')}` }
   const fitted = points && cues.length > 1 ? refit({ was: cues[points[0].line].start, is: moment(points[0].heard) }, { was: cues[points[1].line].start, is: moment(points[1].heard) }) : null
   const timed = (time: number) => fitted ? fitted(time) : Math.max(0, time + shift)
@@ -668,7 +669,7 @@ export function ReferencesView({ file }: { file: File }) {
         const { default: Cite, plugins } = await addon<Citer>(fromNpm('citation-js@0.9.0'))
         const csl = plugins.config.get('@csl'); const styles = (csl.styles ?? csl.templates)!
         if (!styles.has(style)) styles.add(style, await (await fetch(`https://raw.githubusercontent.com/citation-style-language/styles/master/${style}.csl`)).text())
-        const cite = await Cite.async(asRis(await file.text(), extensionOf(file.name)))
+        const cite = await Cite.async(asRis(await textOf(file), extensionOf(file.name)))
         const out = await Promise.all(cite.data.map(async (entry: Anything) => {
           const one = await Cite.async([entry] as unknown as string)
           return { text: one.format('bibliography', { format: 'text', template: style, lang: 'en-GB' }).trim(), doi: entry.DOI, url: entry.URL, year: String(entry.issued?.['date-parts']?.[0]?.[0] ?? '') }

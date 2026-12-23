@@ -3050,3 +3050,8 @@ body:has(.present) .first-tip { display: none; }
 .pdf-ways b { font-weight: 600; }
 .pdf-ways small { color: var(--muted); font-size: 12px; }
 @media (max-width: 480px) { .pdf-stamp-card .pdf-ways label { grid-template-columns: auto 1fr; } .pdf-ways small { grid-column: 2; } }
+/* How a text file is written, at the foot of its editor. */
+.editor-foot { display: flex; justify-content: flex-end; gap: 4px; padding: 3px 10px; border-top: 1px solid var(--line); flex: none; }
+.editor-foot select { padding: 3px 6px; border: 0; border-radius: var(--r-xs); background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.editor-foot select:hover { background: var(--hover); color: var(--text); }
+.read-as { max-height: 50vh; overflow: auto; }
