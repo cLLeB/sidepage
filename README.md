@@ -81,6 +81,7 @@ Every kind of file Sidepage reads, each by the project that knows it best.
 | Developing camera RAW | [LibRaw](https://www.libraw.org) through [LibRaw-Wasm](https://github.com/ybouane/LibRaw-Wasm) | LGPL-2.1 or CDDL, ISC |
 | Certificates | [@peculiar/x509](https://github.com/PeculiarVentures/x509) with [reflect-metadata](https://github.com/rbuckton/reflect-metadata) | MIT, Apache-2.0 |
 | YAML as a tree | [yaml](https://github.com/eemeli/yaml) | ISC |
+| Code laid out tidily (Format Document) | [Prettier](https://github.com/prettier/prettier), [sql-formatter](https://github.com/sql-formatter-org/sql-formatter) | MIT, MIT |
 | Mind maps from XMind, FreeMind and OPML | [Mind Elixir](https://github.com/SSShooter/mind-elixir-core) | MIT |
 | Live streams in playlists | [hls.js](https://github.com/video-dev/hls.js) | Apache-2.0 |
 | Flash | [Ruffle](https://github.com/ruffle-rs/ruffle) | MIT or Apache-2.0 |

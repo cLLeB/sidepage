@@ -1,7 +1,8 @@
 import { many } from '../lib/counts'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Copy, ListTree, PenLine, StickyNote, WrapText } from 'lucide-react'
-import { Tool } from '../ui'
+import { Braces, Copy, ListTree, PenLine, StickyNote, WrapText } from 'lucide-react'
+import { Menu, Tool } from '../ui'
+import { canCompact, canTidy } from '../lib/format'
 import { Editor } from './Editor'
 import { keepWords } from '../lib/library'
 import { baseName, sendQuote } from '../lib/platform'
@@ -62,6 +63,9 @@ export default function CodeView({ file }: { file: File }) {
   const [text, setText] = useState<string | null>(null)
   const [coloured, setColoured] = useState<string[] | null>(null)
   const [editing, setEditing] = useState(false)
+  // Laid out again (VS Code's Format Document) or squeezed small: shown in the editor, to look over and save.
+  const [reshaped, setReshaped] = useState<string | null>(null)
+  const [busy, setBusy] = useState('')
   const [tree, setTree] = useState(false)
   const [wrap, setWrap] = useState(() => localStorage.getItem('sidepage:code-wrap') === '1')
   const language = languageOf(file.name) ?? 'plaintext'
@@ -121,19 +125,43 @@ export default function CodeView({ file }: { file: File }) {
     rows.push(<div className="code-line" key={i}><span className="code-no" aria-hidden>{i + 1}</span><span className="code-text" dangerouslySetInnerHTML={{ __html: coloured?.[i] ?? escape(plain[i]) }} /></div>)
   }
   const pick = () => window.getSelection()?.toString().trim()
+  const reshape = async (how: 'tidy' | 'compact') => {
+    setBusy(how === 'tidy' ? 'Laying it out…' : 'Squeezing it…')
+    try {
+      const format = await import('../lib/format')
+      const next = how === 'tidy' ? await format.tidy(text, file.name, language) : format.compact(text, file.name, language)
+      if (next === text) setBusy('It is laid out that way already.')
+      else { setReshaped(next); setEditing(true); setTree(false); setBusy('') }
+    } catch (error) {
+      const said = String((error as Error)?.message ?? error).split('\n')[0]
+      const at = /\((\d+):(\d+)\)\s*$/.exec(said)
+      setBusy(at ? `It could not be laid out: ${said.replace(at[0], '').trim().replace(/\.$/, '').toLowerCase()} on line ${at[1]}.` : said)
+    }
+    setTimeout(() => setBusy(now => (now.startsWith('Laying') || now.startsWith('Squeezing') ? now : '')), 6000)
+  }
+  const tidyable = canTidy(file.name, language), squeezable = canCompact(file.name, language)
   return (
     <div className="viewer code-viewer">
       <div className="viewer-bar">
         <span className="viewer-pos">{`${many(count, 'line')} · ${language === 'plaintext' ? 'text' : language}${text.length > COLOUR_UP_TO && language !== 'plaintext' ? ' (too long to colour)' : ''}`}</span>
+        {busy && <span className="viewer-pos">{busy}</span>}
         <span className="spacer" />
         <Tool quiet icon={WrapText} label={wrap ? 'One line each' : 'Wrap lines'} on={wrap} onClick={() => { localStorage.setItem('sidepage:code-wrap', wrap ? '0' : '1'); setWrap(!wrap) }} />
         <Tool quiet icon={Copy} label="Copy" hint="Copy the picked lines, or all of it" onClick={() => void navigator.clipboard?.writeText(pick() || text)} />
         <Tool quiet icon={StickyNote} label="Into notes" hint="The picked lines into your notes, as code" onClick={() => sendQuote({ text: '```' + language + '\n' + (pick() || text.slice(0, 6000)) + '\n```', source: baseName(file.name), book: file.name })} />
         {TREE_LANGUAGES.includes(language) && <Tool icon={ListTree} label="Tree" hint="Fold and unfold it as a tree; find a key or value; copy a path" on={tree} onClick={() => { setTree(!tree); setEditing(false) }} />}
-        <Tool icon={PenLine} label="Edit" hint="Change it, and save it" on={editing} onClick={() => { setEditing(!editing); setTree(false) }} />
+        {tidyable && !squeezable && <Tool quiet icon={Braces} label="Format" hint="Lay it out tidily, as VS Code's Format Document does (Prettier)" onClick={() => void reshape('tidy')} />}
+        {squeezable && <Menu quiet icon={Braces} label="Format" hint="Lay it out tidily, or squeeze it onto one line">
+          {close => <div className="picture-menu">
+            {tidyable && <button onClick={() => { close(); void reshape('tidy') }}>Lay out tidily</button>}
+            <button onClick={() => { close(); void reshape('compact') }}>Squeeze onto one line</button>
+            <p className="menu-note">Shown in the editor to look over; nothing changes until it is saved.</p>
+          </div>}
+        </Menu>}
+        <Tool icon={PenLine} label="Edit" hint="Change it, and save it" on={editing} onClick={() => { setEditing(!editing); setTree(false); setReshaped(null) }} />
       </div>
       {tree && !editing ? <div className="code-tree"><Suspense fallback={null}><ValueTree text={text} language={language} /></Suspense></div>
-        : editing ? <Editor name={file.name} text={text} onDone={next => { setText(next); setEditing(false) }} />
+        : editing ? <Editor key={reshaped ?? ''} name={file.name} text={reshaped ?? text} unsaved={reshaped !== null} onDone={next => { setText(next); setEditing(false); setReshaped(null) }} />
         : <div ref={scroller} className={wrapping ? 'code-scroll wrap hljs' : 'code-scroll hljs'} style={{ ['--code-digits' as string]: digits }}>
           <div className="code-sheet" style={wrapping ? undefined : { height: count * LINE }}>
             <div className="code-lines" style={wrapping ? undefined : { transform: `translateY(${first * LINE}px)` }}>{rows}</div>

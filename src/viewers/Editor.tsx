@@ -7,11 +7,12 @@ import { saveFileAs } from '../lib/platform'
 // Plain text, Markdown, HTML and code edited in place, as a text editor does: the words as they are, Tab to indent,
 // find and replace, the count of words and lines, and Ctrl+S to save (a copy, under the file's own name).
 // A Markdown file shows itself as it will look, beside the text on a computer or a tablet, in its place on a phone.
-export function Editor({ name, text, onDone, mono = true, preview }: { name: string; text: string; onDone(text: string): void; mono?: boolean; preview?: (text: string) => ReactNode }) {
+// unsaved: the text given differs from the file already (laid out again, say), so it says so until saved.
+export function Editor({ name, text, onDone, mono = true, preview, unsaved }: { name: string; text: string; onDone(text: string): void; mono?: boolean; preview?: (text: string) => ReactNode; unsaved?: boolean }) {
   const phone = useSurface() === 'sheet'
   const [showing, setShowing] = useState(false)
   const [value, setValue] = useState(text)
-  const [saved, setSaved] = useState(true)
+  const [saved, setSaved] = useState(!unsaved)
   const [finding, setFinding] = useState(false)
   const [find, setFind] = useState('')
   const [replace, setReplace] = useState('')
