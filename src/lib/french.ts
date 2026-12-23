@@ -1,6 +1,7 @@
 // The French words of Sidepage's interface, by the English words they stand for. (Book pages, notes and
 // anything else the reader brought are never translated: see language.ts.)
 export const FRENCH: Record<string, string> = {
+  'A private window can’t keep files. Open Sidepage in an ordinary window for this.': 'Une fenêtre privée ne peut pas garder de fichiers. Ouvrez Sidepage dans une fenêtre ordinaire pour cela.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',

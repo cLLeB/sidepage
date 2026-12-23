@@ -54,6 +54,8 @@ export function plainProblem(error: unknown): string {
   if (name === 'AbortError' || /aborted|cancell?ed/i.test(message)) return 'Stopped.'
   if (name === 'QuotaExceededError' || /quota|no space|disk full/i.test(message)) return 'Your device is out of room for this. Free some space and try again.'
   if (name === 'NotAllowedError' || /permission|not allowed|denied/i.test(message)) return 'Permission wasn’t given. Allow it when asked, then try again.'
+  // Safari's private windows keep no files at all.
+  if (/preparing blob\/file data/i.test(message)) return 'A private window can’t keep files. Open Sidepage in an ordinary window for this.'
   if (name === 'SecurityError') return 'The device didn’t allow this here.'
   // A part of Sidepage fetched on first use, or a web service, out of reach.
   if (/failed to fetch dynamically imported|importing a module script failed|error loading dynamically imported|module script/i.test(message))
