@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as pdfjs from 'pdfjs-dist'
+import { PdfStampCard } from './PdfStamp'
+import type { Stamp } from '../lib/pdfTools'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { PDFViewer, type Layout, type Viewer, type CommandDefinition } from '@embedpdf/viewer-react'
 import { BookOpen, ChevronsDown, Sparkles, Gauge, ListTree, Pause, Play, Pointer, ScanText, Square, TextQuote, Volume2, WrapText, Crop, Table2, SquareDashed } from 'lucide-react'
@@ -608,6 +610,13 @@ export default function PdfView({ file }: { file: File }) {
   // A password put on the PDF, or taken off it (lib/qpdf.ts), asked for in a small card over the pages.
   const [locking, setLocking] = useState<'protect' | 'unprotect' | null>(null)
   const [password, setPassword] = useState('')
+  const [stamping, setStamping] = useState(false)
+  const stampNow = (stamp: Stamp) => {
+    setStamping(false)
+    setBusy('Writing on the pages…')
+    void import('../lib/pdfTools').then(({ stampPdf }) => stampPdf(file, stamp))
+      .then(n => setBusy(`Saved a copy with ${n} ${n === 1 ? 'page' : 'pages'} written on.`, 6000), error => setBusy(String((error as Error)?.message ?? error), 7000))
+  }
   const lockNow = () => {
     const doing = locking
     setLocking(null)
@@ -635,7 +644,7 @@ export default function PdfView({ file }: { file: File }) {
     redact: () => void viewerRef.current?.commands.execute('mode:redact'), measure: () => void viewerRef.current?.commands.execute('mode:measure'),
     'insert-file': () => void viewerRef.current?.commands.execute('page:insert-file'), 'edit-pages': () => void viewerRef.current?.commands.execute('panel:thumbnails'),
     'add-text': () => void viewerRef.current?.commands.execute('tool:free-text'), 'add-image': () => void viewerRef.current?.commands.execute('tool:image'),
-    protect: () => setLocking('protect'), unprotect: () => setLocking('unprotect'),
+    stamp: () => setStamping(true),
     compress: () => { setBusy('Packing the PDF tighter…'); void import('../lib/qpdf').then(({ compressPdf }) => compressPdf(file)).then(share => setBusy(share ? `Saved a copy ${Math.round(share * 100)}% smaller.` : 'This PDF is already packed as tightly as it can be without changing its pictures.', 7000), error => setBusy(String((error as Error)?.message ?? error), 7000)) },
     'split': () => void import('../lib/pdfTools').then(({ splitPdf }) => splitPdf(file)).then(n => setBusy(`Saved ${n} PDFs, one for each page, in a zip.`, 5000)),
   }
@@ -750,6 +759,7 @@ export default function PdfView({ file }: { file: File }) {
         <input type="password" autoFocus value={password} onChange={e => setPassword(e.target.value)} placeholder="Password" aria-label="Password" />
         <span><button type="button" onClick={() => { setLocking(null); setPassword('') }}>Cancel</button><button className="primary" disabled={password.length < (locking === 'protect' ? 4 : 1)}>{locking === 'protect' ? 'Save locked copy' : 'Save unlocked copy'}</button></span>
       </form>}
+      {stamping && <PdfStampCard onCancel={() => setStamping(false)} onSave={stampNow} />}
       <div className="embed-status">
         {cameFrom > 0 && cameFrom !== page && <button className="viewer-pos" title="Return to the page you were on" onClick={() => go(cameFrom)}>↩ p. {cameFrom}</button>}
         {scanned && !scanning && <button className="viewer-pos plan-pill" title="Its pages are pictures. Read their words once so the book can be searched, summed up and quizzed on." onClick={() => void readScan()}>Scanned: make it searchable</button>}
