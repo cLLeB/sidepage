@@ -16,12 +16,16 @@ export default function RecordScreen({ onClose }: { onClose(): void }) {
   const [made, setMade] = useState<{ file: File; url: string } | null>(null)
   const recorder = useRef<MediaRecorder | null>(null)
   const letGo = useRef<() => void>(() => {})
-  useEffect(() => () => { letGo.current() }, [])
+  // One at a time: a second click while it is being chosen what to record would start another that Stop knows nothing of.
+  const asking = useRef(false), gone = useRef(false)
+  const [choosing, setChoosing] = useState(false)
+  useEffect(() => { gone.current = false; return () => { gone.current = true; letGo.current() } }, [])
   useEffect(() => () => { if (made) URL.revokeObjectURL(made.url) }, [made])
   const going = seconds >= 0
   useEffect(() => { if (!going) return; const timer = setInterval(() => setSeconds(s => s + 1), 1000); return () => clearInterval(timer) }, [going])
   const start = async () => {
-    setSaid(''); setMade(null)
+    if (asking.current || recorder.current) return
+    asking.current = true; setChoosing(true); setSaid(''); setMade(null)
     let screen: MediaStream | null = null, mic: MediaStream | null = null, context: AudioContext | null = null
     letGo.current = () => { for (const stream of [screen, mic]) stream?.getTracks().forEach(track => track.stop()); void context?.close().catch(() => {}); context = null }
     try {
@@ -43,10 +47,14 @@ export default function RecordScreen({ onClose }: { onClose(): void }) {
       }
       // Stopped from the browser's own bar as well.
       screen.getVideoTracks()[0].addEventListener('ended', () => { if (take.state !== 'inactive') take.stop() })
+      // Closed while it was still being chosen: nothing is recorded.
+      if (gone.current) { letGo.current(); return }
+      // The clock counts from the first picture, which comes a moment after the screen is chosen.
+      take.onstart = () => setSeconds(0)
       take.start(1000)
       recorder.current = take
       setSeconds(0)
-    } catch (error) { letGo.current(); setSaid((error as Error).name === 'NotAllowedError' ? '' : addonProblem(error)) }
+    } catch (error) { letGo.current(); setSaid((error as Error).name === 'NotAllowedError' ? '' : addonProblem(error)) } finally { asking.current = false; setChoosing(false) }
   }
   if (going) return createPortal(<div className="record-pill" role="status"><Circle size={12} fill="currentColor" aria-hidden /><b>{clock(seconds)}</b><button onClick={() => recorder.current?.stop()}><Square size={12} fill="currentColor" aria-hidden /> Stop</button></div>, document.body)
   const can = !!navigator.mediaDevices?.getDisplayMedia
@@ -54,7 +62,7 @@ export default function RecordScreen({ onClose }: { onClose(): void }) {
     <ToolSheet name="Record the screen" note="The whole screen, one window or a browser tab. It stays on this device." said={can ? said : 'This device does not let an app record its screen. Its own screen recorder can: open what it makes here.'} onClose={onClose} actions={<>
       {made && <button className="soft" onClick={() => void made.file.arrayBuffer().then(bytes => saveFileAs(made.file.name, new Uint8Array(bytes))).then(() => setSaid('Saved.'), error => setSaid(addonProblem(error)))}><Download size={16} aria-hidden /> Save</button>}
       {made && <button className="soft" onClick={() => { openFileNow(made.file); onClose() }}><MonitorPlay size={16} aria-hidden /> Open it here</button>}
-      <button className="primary" disabled={!can} onClick={() => void start()}><Circle size={14} fill="currentColor" aria-hidden /> {made ? 'Record again' : 'Record'}</button>
+      <button className="primary" disabled={!can || choosing} onClick={() => void start()}><Circle size={14} fill="currentColor" aria-hidden /> {made ? 'Record again' : 'Record'}</button>
     </>}>
       {made && <video className="tool-canvas" src={made.url} controls playsInline />}
       <div className="tool-checks"><label><input type="checkbox" checked={voice} onChange={e => setVoice(e.target.checked)} /> With my voice, from the microphone</label></div>
