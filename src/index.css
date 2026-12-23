@@ -3055,3 +3055,5 @@ body:has(.present) .first-tip { display: none; }
 .editor-foot select { padding: 3px 6px; border: 0; border-radius: var(--r-xs); background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
 .editor-foot select:hover { background: var(--hover); color: var(--text); }
 .read-as { max-height: 50vh; overflow: auto; }
+/* A difference opened from two folders compared lies over their list. */
+.palette-shade:has(> .diff-sheet) { z-index: calc(var(--z-dialog) + 1); }

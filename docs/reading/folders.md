@@ -85,6 +85,13 @@ It looks in texts, code, PDFs, Word, PowerPoint, Excel, OpenDocument, e-books an
 
 Each tile is as large as the file or folder it stands for, coloured by its kind. Click a folder to go into it, or a file to open it. Below, the room each kind of file takes. Nothing is ever changed or deleted.
 
+## Compare two folders
+
+1. Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Compare two folders**.
+2. Pick both folders and click **Compare**.
+
+You see which files are **Not the same**, **Only in the first**, **Only in the second** and **Alike**, by what is in them and not by their dates. Click a file that is not the same to see what changed in it: a text line by line, a picture one over the other. **Save the list** keeps it all as a table.
+
 ## Related
 
 - [Open books and files](/reading/open-files)

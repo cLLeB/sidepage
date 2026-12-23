@@ -22,7 +22,7 @@ export async function folderSource(folder: Folder, entry: Entry): Promise<Source
 const hex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('')
 const digest = async (bytes: ArrayBuffer) => hex(await crypto.subtle.digest('SHA-256', bytes))
 // The whole of a file as one mark: each stretch's SHA-256, one after another.
-async function markOf(source: Source, stopped: () => boolean): Promise<string> {
+export async function markOf(source: Source, stopped: () => boolean): Promise<string> {
   let marks = ''
   for (let at = 0; at < source.size; at += PIECE) {
     if (stopped()) throw new DOMException('Stopped', 'AbortError')

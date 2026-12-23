@@ -145,6 +145,7 @@ const PictureDiff = lazy(() => import('./viewers/PictureDiff').then(m => ({ defa
 const TOOL_SHEETS = {
   'folder-search': lazy(() => import('./notes/FolderSearch')),
   'folder-sizes': lazy(() => import('./notes/FolderSizes')),
+  'folder-compare': lazy(() => import('./notes/FolderCompare')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -352,6 +353,14 @@ export default function App() {
   const [stitching, setStitching] = useState<string[] | null>(null)
   const [shrinking, setShrinking] = useState(false)
   const [picturing, setPicturing] = useState<[File, File] | null>(null)
+  // Two files side by side: pictures one over the other, anything else line by line.
+  const compareTwo = useCallback(async (a: File, b: File) => {
+    const picture = (file: File) => /^image\/(?!svg)/.test(file.type) || /^(png|jpe?g|gif|webp|bmp|avif)$/.test(extensionOf(file.name)) || (KINDS.picture as readonly string[]).includes(extensionOf(file.name))
+    if (picture(a) && picture(b)) { setPicturing([a, b]); return }
+    const { textOf } = await import('./lib/encoding')
+    setDiffing({ older: await textOf(a), newer: await textOf(b), olderName: a.name, newerName: b.name })
+  }, [])
+  useEffect(() => { const hear = (e: Event) => { const [a, b] = (e as CustomEvent<[File, File]>).detail; void compareTwo(a, b) }; window.addEventListener('sidepage:compare-files', hear); return () => window.removeEventListener('sidepage:compare-files', hear) }, [compareTwo])
   const [toolSheet, setToolSheet] = useState<ToolSheetName | null>(null)
   const [joining, setJoining] = useState(false)
   const [qring, setQring] = useState(false)
@@ -1265,11 +1274,9 @@ export default function App() {
         const files = await pickFiles(['*'], 'Two files')
         if (files.length !== 2) { if (files.length) setNotice('Pick the two files to compare together, the older first by name.'); return }
         const [a, b] = [...files].sort((x, y) => x.lastModified - y.lastModified || x.name.localeCompare(y.name))
-        const picture = (file: File) => /^image\/(?!svg)/.test(file.type) || /^(png|jpe?g|gif|webp|bmp|avif)$/.test(extensionOf(file.name)) || (KINDS.picture as readonly string[]).includes(extensionOf(file.name))
-        if (picture(a) && picture(b)) { setPicturing([a, b]); return }
-        const { textOf } = await import('./lib/encoding')
-        setDiffing({ older: await textOf(a), newer: await textOf(b), olderName: a.name, newerName: b.name })
+        void compareTwo(a, b)
       }) },
+    { id: 'folder-compare', verb: 'keep', name: 'Compare two folders', does: 'Which files are only in one, and which are not the same, by what is in them: a folder and its copy, or two versions of your work', icon: GitCompareArrows, fresh: true, run: () => setToolSheet('folder-compare') },
     { id: 'compare', verb: 'study', name: 'Compare two books', does: 'What changed between two versions, word by word', icon: ArrowLeftRight, run: openCompare },
     // Find
     { id: 'catalogs', verb: 'find', name: 'Library catalogues', does: 'Browse Gutenberg, Open Library, Standard Ebooks or your own Calibre server, and open a book here', icon: Library, fresh: true, run: sourcesAt('catalogs') },
