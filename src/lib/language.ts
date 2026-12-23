@@ -23,6 +23,7 @@ const CONTENT = [
 // What is inside an opened file, whichever viewer shows it: its cells, its code, its names. Never translated, neither the
 // words nor what is said of them on hover: a cell shown in French would be saved in French.
 const INSIDE = [
+  '[translate="no"]',
   '.note-name', '.lane input', '.sheet-host', '.sheet-formula', '.code-scroll', '.any-text', '.sql-table', '.np-table', '.diagram-svg', '.diagram-stage svg', '.bpmn-host', '.map-canvas',
   '.plist-row:not(.plist-head) .plist-key', '.plist-row:not(.plist-head) .plist-value', '.value-tree', '.tree-path', '.data-node-name',
   '.notebook-cell .markdown-body', '.notebook-cell pre', '.notebook-out', '.markdown-body', '.tex-plain',
