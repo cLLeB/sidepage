@@ -502,6 +502,8 @@ export const FRENCH: Record<string, string> = {
   'None: it is not closed': 'Aucun : il n’est pas fermé',
   'The file does not say its unit. For 3D printing it is nearly always the millimetre.': 'Le fichier ne dit pas son unité. Pour l’impression 3D, c’est presque toujours le millimètre.',
   'This model could not be saved in that format.': 'Ce modèle n’a pas pu être enregistré dans ce format.',
+  // ── A map as KML ──
+  'KML, for Google Earth and My Maps': 'KML, pour Google Earth et My Maps',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',

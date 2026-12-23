@@ -42,7 +42,7 @@ Zoom with **−** and **+** (or <kbd>Ctrl</kbd> and the wheel). **Save as PNG**,
 
 ## Maps
 
-GPX, KML, KMZ, TCX, GeoJSON and TopoJSON files show their routes, places and areas on a street or terrain map. Each route shows its length, climb and time. **Where I am** shows your place; **Measure** lets you tap points on the map to measure the distance along them; **Save as** saves the shapes as **GPX** (for a GPS or a fitness app) or **GeoJSON**.
+GPX, KML, KMZ, TCX, GeoJSON and TopoJSON files show their routes, places and areas on a street or terrain map. Each route shows its length, climb and time. **Where I am** shows your place; **Measure** lets you tap points on the map to measure the distance along them; **Save as** saves the shapes as **GPX** (for a GPS or a fitness app) or **GeoJSON**. **Save as** also makes a **KML**, which Google Earth and Google My Maps take in.
 
 ## Comics
 

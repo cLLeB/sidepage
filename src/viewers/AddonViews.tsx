@@ -1546,6 +1546,23 @@ export function MapView({ file }: { file: File }) {
     }).join('\n')
     void saveFileAs(`${baseName(file.name)}.gpx`, new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Sidepage" xmlns="http://www.topografix.com/GPX/1/1">\n${body}\n</gpx>\n`))
   }
+  const saveKml = () => {
+    const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+    const run = (points: number[][]) => `<coordinates>${points.map(p => p.slice(0, 3).join(',')).join(' ')}</coordinates>`
+    const shape = (g: Geo | null | undefined): string => {
+      const c = g?.coordinates as never
+      switch (g?.type) {
+        case 'Point': return `<Point>${run([c])}</Point>`
+        case 'LineString': return `<LineString>${run(c)}</LineString>`
+        case 'Polygon': return `<Polygon>${(c as number[][][]).map((ring, i) => i ? `<innerBoundaryIs><LinearRing>${run(ring)}</LinearRing></innerBoundaryIs>` : `<outerBoundaryIs><LinearRing>${run(ring)}</LinearRing></outerBoundaryIs>`).join('')}</Polygon>`
+        case 'MultiPoint': case 'MultiLineString': case 'MultiPolygon': return `<MultiGeometry>${(c as unknown[]).map(one => shape({ type: g.type.slice(5), coordinates: one })).join('')}</MultiGeometry>`
+        case 'GeometryCollection': return `<MultiGeometry>${(g.geometries ?? []).map(shape).join('')}</MultiGeometry>`
+        default: return ''
+      }
+    }
+    const body = places.map(place => { const said = place.feature.properties?.description ?? place.feature.properties?.desc; return `<Placemark><name>${esc(place.name)}</name>${typeof said === 'string' ? `<description>${esc(said)}</description>` : ''}${shape(place.feature.geometry)}</Placemark>` }).join('\n')
+    void saveFileAs(`${baseName(file.name)}.kml`, new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${esc(baseName(file.name))}</name>\n${body}\n</Document></kml>\n`))
+  }
   const details = chosen ? Object.entries(chosen.feature.properties ?? {})
     .filter(([key, value]) => !HIDDEN_KEYS.includes(key) && value !== null && value !== '' && typeof value !== 'object').slice(0, 12) : []
   const total = places.reduce((sum, place) => sum + place.metres, 0)
@@ -1561,6 +1578,7 @@ export function MapView({ file }: { file: File }) {
         <Menu icon={Download} label="Save as" quiet>
           <div className="picture-menu">
             <button onClick={saveGpx}><Download size={16} />GPX, for a GPS or a fitness app</button>
+            <button onClick={saveKml}><Download size={16} />KML, for Google Earth and My Maps</button>
             <button onClick={saveGeoJson}><Download size={16} />GeoJSON</button>
           </div>
         </Menu>
