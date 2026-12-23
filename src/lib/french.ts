@@ -316,6 +316,16 @@ export const FRENCH: Record<string, string> = {
   'Every row': 'Toutes les lignes',
   'The two hold the very same cells.': 'Les deux contiennent exactement les mêmes cellules.',
   'Only the first rows are shown.': 'Seules les premières lignes sont affichées.',
+  // ── Letters from a list ──
+  'Letters from a list': 'Lettres à partir d’une liste',
+  'Mail merge: a Word letter filled in for everyone on a spreadsheet, each in a file of its own': 'Publipostage : une lettre Word remplie pour chaque personne d’un tableur, chacune dans son fichier',
+  'Write the letter once in Word, with the names of the list’s columns in braces where they go, such as Dear {First name}. Word’s own merge fields work too.': 'Écrivez la lettre une fois dans Word, avec les noms des colonnes de la liste entre accolades à leur place, comme Bonjour {Prénom}. Les champs de fusion de Word marchent aussi.',
+  'Choose the letter': 'Choisir la lettre',
+  'Choose the list': 'Choisir la liste',
+  'Each file is named by': 'Chaque fichier porte le nom de',
+  'Save the letters': 'Enregistrer les lettres',
+  'Saved the letter.': 'Lettre enregistrée.',
+  'This list has no rows under its first one, which names the columns.': 'Cette liste n’a aucune ligne sous la première, qui nomme les colonnes.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -3150,5 +3160,9 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^([\d.,\s\u202f\u00a0]+) cells? split\.$/, '$1 cellule(s) coupée(s).'],
   [/^([\d.,\s\u202f\u00a0]+) cells? changed\.$/, '$1 cellule(s) modifiée(s).'],
   [/^(\d+) changed, (\d+) new, (\d+) gone$/, '$1 modifiée(s), $2 nouvelle(s), $3 retirée(s)'],
+  [/^Not in the list, so left empty: (.+)$/, 'Absent de la liste, donc laissé vide : $1'],
+  [/^Writing (\d+) of (\d+)…$/, 'Écriture : $1 sur $2…'],
+  [/^Saved (\d+) letters, together in a zip\.$/, '$1 lettres enregistrées, ensemble dans un zip.'],
+  [/^The letter has a name whose braces do not close: (.+)$/, 'La lettre a un nom dont les accolades ne se ferment pas : $1'],
   [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]

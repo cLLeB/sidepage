@@ -63,6 +63,15 @@ Open the file, then its **⋯** menu, **Convert to…**, and choose **JSON**, **
 
 When data becomes a table, the first list in it makes the rows, and what lies deeper gets a column such as **address.city**. TOML has no way to write an empty value, so those are left out.
 
+## Letters from a list (mail merge)
+
+1. In Word, write the letter once. Where a name or an amount goes, write the name of the list's column in braces, such as **Dear {First name}**. Letters made with Word's own **Insert Merge Field** work as they are.
+2. Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Letters from a list**.
+3. Choose the letter, then the list: any spreadsheet or CSV whose first row names its columns.
+4. Look over the first letter, choose which column names the files, and click **Save the letters**.
+
+Each person's letter is a Word document of its own, together in a zip. A name the list does not have is pointed out before you save. The letters are made on your device.
+
 ## Related
 
 - [Edit and save files](/reading/edit-files)

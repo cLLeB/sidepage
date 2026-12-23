@@ -322,3 +322,5 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 .rename-list { margin: 0; padding: 0; list-style: none; max-height: 38dvh; overflow: auto; display: grid; gap: 1px; font-size: 13px; }
 .rename-list li { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; padding: 4px 8px; border-radius: var(--r-xs); } .rename-list li:nth-child(odd) { background: var(--hover); }
 .rename-list span { color: var(--muted); } .rename-list :is(span, b) { min-width: 0; overflow-wrap: anywhere; } .rename-list b { font-weight: 550; } .rename-list .same b { color: var(--muted); font-weight: 400; } .rename-list svg { color: var(--muted); }
+.merge-names { display: flex; flex-wrap: wrap; gap: 5px; } .merge-names code { padding: 2px 7px; border-radius: 6px; background: var(--hover); font-size: 12px; }
+.merge-first { margin: 0; max-height: 30dvh; overflow: auto; padding: 12px 14px; border-radius: var(--r-sm); background: var(--hover); font: inherit; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }

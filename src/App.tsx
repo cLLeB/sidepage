@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import { ListMusic, SquareSplitHorizontal, QrCode,
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine } from 'lucide-react'
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
 import { coverOf } from './lib/reading'
@@ -148,6 +148,7 @@ const TOOL_SHEETS = {
   'folder-sizes': lazy(() => import('./notes/FolderSizes')),
   'folder-compare': lazy(() => import('./notes/FolderCompare')),
   'rename-files': lazy(() => import('./notes/RenameFiles')),
+  'mail-merge': lazy(() => import('./notes/MailMerge')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1336,6 +1337,7 @@ export default function App() {
     { id: 'duplicates', verb: 'keep', name: 'Find files kept twice', does: 'The files of a folder with the very same contents, whatever they are called, and the room they take', icon: CopyCheck, fresh: true, run: () => setDoubles(true) },
     { id: 'rename-files', verb: 'keep', name: 'Rename many files', does: 'Numbered, dated by the day a photo was taken, or with some words replaced: copies under their new names', icon: PencilLine, fresh: true, run: () => setToolSheet('rename-files') },
     { id: 'data-convert', verb: 'keep', name: 'Convert a data file', does: 'JSON, YAML, TOML, XML, CSV and Excel, one into another: open it, then ⋯, Convert to…', icon: ArrowLeftRight, kinds: ['json', 'yaml', 'yml', 'toml', 'xml', 'jsonl', ...TABLES], fresh: true, run: () => pickAndOpen('Data', ['json', 'yaml', 'yml', 'toml', 'xml', 'jsonl', ...TABLES])() },
+    { id: 'mail-merge', verb: 'keep', name: 'Letters from a list', does: 'Mail merge: a Word letter filled in for everyone on a spreadsheet, each in a file of its own', icon: Mails, fresh: true, run: () => setToolSheet('mail-merge') },
     { id: 'zip', verb: 'keep', name: 'Pack files into a zip or 7z', does: 'Pick files; they are packed together into one zip or 7z to send or keep, locked with a password if you like', icon: ArchiveIcon, fresh: true,
       run: () => setPacking(true) },
     { id: 'pictures-jpeg', verb: 'keep', name: 'Convert pictures to JPEG', does: 'Many at once: iPhone photos (HEIC), camera RAW, Photoshop, TIFF, PNG and more', icon: ImageIcon, fresh: true,
