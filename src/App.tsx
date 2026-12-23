@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReadyEvent, type IDockviewHeaderActionsProps, type IDockviewPanelProps } from 'dockview-react'
 import { ErrorBoundary } from 'react-error-boundary'
-import { SquareSplitHorizontal, QrCode,
+import { ListMusic, SquareSplitHorizontal, QrCode,
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
   Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
@@ -140,6 +140,7 @@ const BringIn = lazy(() => import('./notes/BringIn'))
 const Stitch = lazy(() => import('./notes/Stitch'))
 const ShrinkPictures = lazy(() => import('./notes/Shrink'))
 const Duplicates = lazy(() => import('./notes/Duplicates'))
+const JoinRecordings = lazy(() => import('./notes/JoinRecordings'))
 const MakeQr = lazy(() => import('./notes/MakeQr'))
 const Collage = lazy(() => import('./notes/Collage'))
 const PackFiles = lazy(() => import('./notes/Pack'))
@@ -342,6 +343,7 @@ export default function App() {
   const [bringing, setBringing] = useState(false)
   const [stitching, setStitching] = useState<string[] | null>(null)
   const [shrinking, setShrinking] = useState(false)
+  const [joining, setJoining] = useState(false)
   const [qring, setQring] = useState(false)
   const [collaging, setCollaging] = useState(false)
   const [doubles, setDoubles] = useState(false)
@@ -1316,6 +1318,7 @@ export default function App() {
       run: () => void import('./lib/batch').then(({ picturesToPdf }) => picturesToPdf(setNotice)).then(said => { if (said) setNotice(said) }) },
     { id: 'pdf-merge', verb: 'keep', name: 'Join PDFs into one', does: 'Pick several PDFs: their pages one after another in a single PDF', icon: Package, fresh: true,
       run: () => void import('./lib/pdfTools').then(async ({ pickFiles, mergePdfs }) => { const files = await pickFiles(['pdf'], 'PDF'); if (files.length > 1) setNotice(`Joined ${files.length} PDFs: ${await mergePdfs(files)} pages in all.`); else if (files.length === 1) setNotice('Pick two PDFs or more to join.') }) },
+    { id: 'join-recordings', verb: 'keep', name: 'Join recordings', does: 'Voice notes, lectures or videos put end to end in one MP3 or MP4', icon: ListMusic, fresh: true, run: () => setJoining(true) },
     { id: 'new-pdf', verb: 'keep', name: 'New PDF from some pages', does: 'Pick pages; save them as a PDF of their own', icon: FileText, kinds: PDF, run: pdfTool('new-pdf') },
     { id: 'searchable-copy', verb: 'keep', name: 'Save a searchable copy', does: 'A scanned PDF with its words laid invisibly under each page, so any reader can search and select them', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('searchable-copy') },
     { id: 'with-marks', verb: 'keep', name: 'Save a copy with my marks', does: 'The PDF with your highlights and drawings in it', icon: FileDown, kinds: PDF, run: pdfTool('with-marks') },
@@ -1477,6 +1480,7 @@ export default function App() {
       </div></div>}
       {packing && <Suspense fallback={null}><PackFiles onClose={() => setPacking(false)} onGo={pack => { setPacking(false); void import('./lib/batch').then(({ zipFiles }) => zipFiles(setNotice, pack)).then(said => { if (said) setNotice(said) }, error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
       {doubles && <Suspense fallback={null}><Duplicates onClose={() => setDoubles(false)} /></Suspense>}
+      {joining && <Suspense fallback={null}><JoinRecordings onClose={() => setJoining(false)} /></Suspense>}
       {qring && <Suspense fallback={null}><MakeQr onClose={() => setQring(false)} /></Suspense>}
       {collaging && <Suspense fallback={null}><Collage onClose={() => setCollaging(false)} /></Suspense>}
       {shrinking && <Suspense fallback={null}><ShrinkPictures onClose={() => setShrinking(false)} onGo={shrink => { setShrinking(false); void import('./lib/batch').then(async ({ shrinkPictures }) => { const { pickFiles } = await import('./lib/pdfTools'); const files = await pickFiles(['*'], 'Pictures'); if (files.length) setNotice(await shrinkPictures(files, shrink, setNotice)) }).catch(error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}

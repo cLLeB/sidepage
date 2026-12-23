@@ -57,6 +57,10 @@ A MusicXML score (**.musicxml**, **.mxl**) is shown engraved. **Play** plays it,
 
 New episodes appear with your other feeds. Click **Listen** to play an episode in Sidepage, with chapters, speed and notes. Podcasts are found in Apple's public podcast directory; no account is needed.
 
+## Join recordings
+
+Under **Keep**, click **Join recordings** and choose two or more. Put them in order with the arrows and click **Join**: sound becomes one MP3, videos one MP4 (up to 1280 pixels, in the shape of the first). Voice notes, lectures in parts and clips from different phones all work. It is done on your device, so long videos take a while.
+
 ## Related
 
 - [Record sound and write it out](/notes/sound)

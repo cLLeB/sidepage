@@ -116,6 +116,16 @@ export const FRENCH: Record<string, string> = {
   'Leave the first page whole, as a cover': 'Laisser la première page entière, comme couverture',
   'Cutting the pages…': 'Découpe des pages…',
   'No page here is wider than it is tall: there is nothing to cut in two.': 'Aucune page n’est plus large que haute : il n’y a rien à couper en deux.',
+  // ── Join recordings ──
+  'Join recordings': 'Assembler des enregistrements',
+  'Voice notes, lectures or videos put end to end in one MP3 or MP4': 'Des notes vocales, des cours ou des vidéos mis bout à bout dans un seul MP3 ou MP4',
+  'One after another, in this order: sound into one MP3, videos into one MP4. Done on this device; long videos take a while.': 'L’un après l’autre, dans cet ordre : les sons en un MP3, les vidéos en un MP4. Fait sur cet appareil ; les longues vidéos prennent du temps.',
+  'Choose recordings': 'Choisir des enregistrements',
+  'Take out': 'Retirer',
+  'Getting ready…': 'Préparation…',
+  'Joining them…': 'Assemblage…',
+  'These recordings could not be joined.': 'Ces enregistrements n’ont pas pu être assemblés.',
+  'Videos and sound alone cannot be joined together: pick only videos, or only sound.': 'Des vidéos et des sons seuls ne peuvent pas être assemblés : choisissez seulement des vidéos, ou seulement des sons.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -2927,4 +2937,7 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^(Sum|Average|Lowest|Highest) of (.+)$/, (_, way: string, what: string) => `${{ Sum: 'Somme', Average: 'Moyenne', Lowest: 'Le plus bas', Highest: 'Le plus haut' }[way]} : ${what}`],
   [/^A collage holds (\d+) pictures at most\.$/, 'Un collage contient au plus $1 images.'],
   [/^Saved a copy: (\d+) double pages? cut, (\d+) pages in all\.$/, 'Copie enregistrée : $1 double(s) page(s) coupée(s), $2 pages en tout.'],
+  [/^Joined (\d+) recordings into one\.$/, '$1 enregistrements réunis en un seul.'],
+  [/^Reading (\d+) of (\d+)…( \d+%)?$/, 'Lecture de $1 sur $2…$3'],
+  [/^“(.+)” is not a recording that can be read\.$/, '« $1 » n’est pas un enregistrement lisible.'],
 ]

@@ -98,3 +98,84 @@ export async function makePlayable(source: Blob, name: string, video: boolean, h
     await made.deleteFile(output).catch(() => {})
   }
 }
+
+// Several recordings made into one, one after another, as Audacity and LosslessCut join them. Each is first made alike
+// (one size of picture, 30 frames a second, one kind of sound, silence where a video has none), then they are put end to
+// end: phones, cameras and screen recorders all write their files a little differently. An MP3, or an MP4 for videos.
+export async function joinRecordings(files: File[], onStep: (step: string) => void): Promise<string> {
+  const made = await ffmpeg(onStep)
+  const parts: string[] = []
+  let log = ''
+  const hear = ({ message }: { message: string }) => { log += `${message}\n` }
+  let at = 0
+  const progress = ({ progress }: { progress: number }) => onStep(`Reading ${at + 1} of ${files.length}… ${Math.max(0, Math.min(100, Math.round(progress * 100)))}%`)
+  try {
+    // What each one holds, as FFmpeg tells it.
+    const kinds: { input: string; video: string; sound: boolean; turned: boolean }[] = []
+    for (const [i, file] of files.entries()) {
+      onStep(`Looking at ${i + 1} of ${files.length}…`)
+      const input = `join${i}.${extensionOf(file.name) || 'bin'}`
+      await made.writeFile(input, new Uint8Array(await file.slice(0, 8 * 1024 * 1024).arrayBuffer()))
+      log = ''
+      made.on('log', hear)
+      const look = async () => { log = ''; await made.exec(['-hide_banner', '-i', input]) }
+      await look()
+      // Some keep what they hold at the very end: those are looked at whole.
+      if (!/Stream #.*(Video|Audio):/.test(log) && file.size > 8 * 1024 * 1024) { await made.writeFile(input, new Uint8Array(await file.arrayBuffer())); await look() }
+      made.off('log', hear)
+      await made.deleteFile(input).catch(() => {})
+      const video = log.split('\n').find(line => /Stream #.*Video:/.test(line) && !/attached pic/.test(line)) ?? ''
+      const sound = /Stream #.*Audio:/.test(log)
+      if (!video && !sound) throw new Error(`“${file.name}” is not a recording that can be read.`)
+      kinds.push({ input, video, sound, turned: /rotation of -?(90|270)/.test(log) })
+    }
+    const video = kinds.some(one => one.video)
+    if (video && kinds.some(one => !one.video)) throw new Error('Videos and sound alone cannot be joined together: pick only videos, or only sound.')
+    // The first video's shape is the shape of them all; another's is set in the middle of it, with black around.
+    let [w, h] = (/, (\d{2,5})x(\d{2,5})/.exec(kinds[0].video)?.slice(1).map(Number) ?? [1280, 720])
+    // Filmed upright: written lying down, with a note to turn it.
+    if (kinds[0].turned) [w, h] = [h, w]
+    const scale = Math.min(1, 1280 / Math.max(w, h)), even = (n: number) => Math.max(2, Math.round(n * scale / 2) * 2)
+    const size = `${even(w)}:${even(h)}`
+    made.on('progress', progress)
+    for (const [i, file] of files.entries()) {
+      at = i
+      const { input, sound } = kinds[i], part = `part${i}.${video ? 'ts' : 'wav'}`
+      onStep(`Reading ${i + 1} of ${files.length}…`)
+      await made.writeFile(input, new Uint8Array(await file.arrayBuffer()))
+      // A video with no sound is given silence of just its own length: FFmpeg would wait for ever for endless silence to
+      // end. A recording made live may not say how long it is: then it is played through once to find out.
+      let long = 0
+      if (video && !sound) {
+        made.on('log', hear)
+        const seconds = (from: RegExp) => { const [, h, m, s] = [...log.matchAll(from)].at(-1) ?? []; return h ? Number(h) * 3600 + Number(m) * 60 + Number(s) : 0 }
+        log = ''; await made.exec(['-hide_banner', '-i', input]); long = seconds(/Duration: (\d+):(\d+):([\d.]+)/g)
+        if (!long) { log = ''; await made.exec(['-hide_banner', '-i', input, '-map', '0:v:0', '-f', 'null', '-']); long = seconds(/time=(\d+):(\d+):([\d.]+)/g) }
+        made.off('log', hear)
+      }
+      const failed = await made.exec(video
+        ? ['-i', input, '-filter_complex', `[0:v:0]scale=${size}:force_original_aspect_ratio=decrease,pad=${size}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p[v];${sound ? '[0:a:0]aresample=48000:async=1,aformat=channel_layouts=stereo[a]' : `anullsrc=r=48000:cl=stereo,atrim=duration=${long || 1}[a]`}`,
+          '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-c:a', 'aac', '-b:a', '160k', part]
+        : ['-i', input, '-vn', '-ar', '44100', '-ac', '2', part])
+      await made.deleteFile(input).catch(() => {})
+      if (failed) throw new Error(`“${file.name}” is not a recording that can be read.`)
+      parts.push(part)
+    }
+    made.off('progress', progress)
+    onStep('Joining them…')
+    await made.writeFile('parts.txt', parts.map(part => `file '${part}'\n`).join(''))
+    const output = video ? 'joined.mp4' : 'joined.mp3'
+    if (await made.exec(['-f', 'concat', '-safe', '0', '-i', 'parts.txt', ...(video ? ['-c', 'copy', '-movflags', '+faststart'] : ['-codec:a', 'libmp3lame', '-q:a', '2']), output])) throw new Error('These recordings could not be joined.')
+    const bytes = await made.readFile(output) as Uint8Array
+    await made.deleteFile(output).catch(() => {})
+    await saveFileAs(`${baseName(files[0].name)} and ${files.length - 1} more.${video ? 'mp4' : 'mp3'}`, bytes)
+    return `Joined ${files.length} recordings into one.`
+  } catch (error) {
+    await forget(error)
+    throw error
+  } finally {
+    made.off('progress', progress)
+    made.off('log', hear)
+    for (const part of [...parts, 'parts.txt']) await made.deleteFile(part).catch(() => {})
+  }
+}
