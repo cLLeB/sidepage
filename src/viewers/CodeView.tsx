@@ -1,6 +1,6 @@
 import { many } from '../lib/counts'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Braces, Copy, GitCompareArrows, ListTree, PenLine, StickyNote, WrapText } from 'lucide-react'
+import { Braces, Copy, GitCompareArrows, ListTree, PenLine, Play, StickyNote, WrapText, X } from 'lucide-react'
 import { Menu, Tool } from '../ui'
 import { canCompact, canTidy } from '../lib/format'
 import { Editor } from './Editor'
@@ -67,6 +67,9 @@ export default function CodeView({ file }: { file: File }) {
   // Laid out again (VS Code's Format Document) or squeezed small: shown in the editor, to look over and save.
   const [reshaped, setReshaped] = useState<string | null>(null)
   const [busy, setBusy] = useState('')
+  // The output pane of Run (below).
+  const [running, setRunning] = useState(false)
+  const output = useRef<HTMLDivElement>(null)
   // Compared with another file, line by line, as WinMerge and VS Code show it (viewers/DiffView.tsx).
   const [against, setAgainst] = useState<{ name: string; text: string } | null>(null)
   const compareWith = async () => {
@@ -148,6 +151,20 @@ export default function CodeView({ file }: { file: File }) {
     setTimeout(() => setBusy(now => (now.startsWith('Laying') || now.startsWith('Squeezing') ? now : '')), 6000)
   }
   const tidyable = canTidy(file.name, language), squeezable = canCompact(file.name, language)
+  // Run, as VS Code's Run button runs a file: Python (Pyodide), R (webR) and JavaScript (in a worker of its own,
+  // stopped after ten seconds), on this device, the output and any plot in a pane below.
+  const runnable = ['python', 'r', 'javascript'].includes(language)
+  const run = async () => {
+    setRunning(true)
+    await new Promise(requestAnimationFrame)
+    const out = output.current
+    if (!out) return
+    out.textContent = 'Running…'
+    try {
+      const { runCode } = await import('../notes/blocks')
+      await runCode(language, text, out)
+    } catch (error) { out.innerHTML = ''; const said = document.createElement('span'); said.className = 'run-error'; said.textContent = String((error as Error)?.message ?? error); out.append(said) }
+  }
   return (
     <div className="viewer code-viewer">
       <div className="viewer-bar">
@@ -166,6 +183,7 @@ export default function CodeView({ file }: { file: File }) {
             <p className="menu-note">Shown in the editor to look over; nothing changes until it is saved.</p>
           </div>}
         </Menu>}
+        {runnable && !editing && <Tool icon={Play} label="Run" hint={`Run this ${language === 'r' ? 'R' : language === 'python' ? 'Python' : 'JavaScript'} on this device, its output below`} onClick={() => void run()} />}
         <Tool quiet icon={GitCompareArrows} label="Compare" hint="Compare it line by line with another file" on={!!against} onClick={() => void compareWith()} />
         <Tool icon={PenLine} label="Edit" hint="Change it, and save it" on={editing} onClick={() => { setEditing(!editing); setTree(false); setReshaped(null); setAgainst(null) }} />
       </div>
@@ -177,6 +195,10 @@ export default function CodeView({ file }: { file: File }) {
             <div className="code-lines" style={wrapping ? undefined : { transform: `translateY(${first * LINE}px)` }}>{rows}</div>
           </div>
         </div>}
+      {running && <div className="code-run">
+        <div className="code-run-head"><b>Output</b><span className="spacer" /><button className="tool" aria-label="Run again" title="Run again" onClick={() => void run()}><Play size={14} aria-hidden /></button><button className="tool" aria-label="Close the output" title="Close" onClick={() => setRunning(false)}><X size={14} aria-hidden /></button></div>
+        <div ref={output} className="code-run-out run-out" />
+      </div>}
     </div>
   )
 }
