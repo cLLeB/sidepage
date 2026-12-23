@@ -1,7 +1,7 @@
 {
   "name": "sidepage",
   "private": true,
-  "version": "0.50.44",
+  "version": "0.50.45",
   "type": "module",
   "scripts": {
     "dev": "vite",
