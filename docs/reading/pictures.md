@@ -57,6 +57,10 @@ To turn a batch of pictures into JPEG or PNG (for example iPhone photos that ano
 
 Click **Mark up** in the picture's bar to draw on it: a **Pen**, a **Highlighter**, a **Line**, an **Arrow**, a **Box**, a **Ring**, **Text**, and **Blur** to hide a name or a number. **Numbered steps** puts down 1, 2, 3… where you click, for showing someone what to press. Choose a colour and a thickness; <kbd>Ctrl</kbd> <kbd>Z</kbd> takes the last mark back and <kbd>Ctrl</kbd> <kbd>Y</kbd> puts it on again. **Done** keeps the marks in the picture shown, to save, copy or put in your notes.
 
+## Logos and drawings as SVG
+
+In **Adjust and save**, **Redraw as an SVG**, **In colour**, draws the picture again in shapes, so a logo or a drawing stays sharp at any size. **One colour** suits a signature or ink on paper. It works best on flat colours; a photo comes out like a poster. When the picture is an SVG already, **Save a lighter SVG** takes out what its editor left in it, and it looks just the same.
+
 ## Related
 
 - [Scanned pages and pictures](/reading/scanned-pages)

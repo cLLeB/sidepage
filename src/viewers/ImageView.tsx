@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
-import { Info, Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, QrCode, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download, Crop, PenTool , WandSparkles, Contrast } from 'lucide-react'
+import { Info, Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, QrCode, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download, Crop, PenTool , WandSparkles, Contrast , Shapes } from 'lucide-react'
 import { PictureCardMaker, addPictureCards } from '../notes/PictureCards'
 import { readText } from '../lib/ocr'
 import { Menu, Tool } from '../ui'
@@ -158,6 +158,20 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
       await saveFileAs(`${baseName(file.name)}.${type === 'jpeg' ? 'jpg' : type}`, bytes)
     } catch (error) { setBusy((await import('../lib/problems')).plainProblem(error)); setTimeout(() => setBusy(''), 6000) }
   }
+  // The picture drawn again in shapes, or an SVG without its editor's leftovers (lib/pictureSvg.ts).
+  const vector = /\.svgz?$/i.test(file.name)
+  const saveSvg = async (colours: number) => {
+    setBusy(vector ? 'Making it lighter…' : 'Drawing it again in shapes…')
+    try {
+      const { lighterSvg, traceSvg } = await import('../lib/pictureSvg')
+      if (vector) {
+        const text = await (/\.svgz$/i.test(file.name) ? new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text() : file.text()), out = new TextEncoder().encode(await lighterSvg(text)), was = new TextEncoder().encode(text).length
+        if (out.length >= was) setBusy('This SVG is already as light as it can be.')
+        else { await saveFileAs(`${baseName(file.name)} (lighter).svg`, out); setBusy(`Saved a copy ${Math.round((1 - out.length / was) * 100)}% smaller.`) }
+      } else { await saveFileAs(`${baseName(file.name)}.svg`, new TextEncoder().encode(await traceSvg(await drawn(1600, colours === 2 ? '#fff' : ''), colours))); setBusy('Saved.') }
+    } catch (error) { setBusy((await import('../lib/problems')).plainProblem(error)) }
+    setTimeout(() => setBusy(''), 5000)
+  }
   const copyPicture = async () => {
     const sheet = await drawn()
     const blob = await new Promise<Blob>(resolve => sheet.toBlob(b => resolve(b!), 'image/png'))
@@ -201,6 +215,10 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
               <button onClick={() => void saveAs('png')}>PNG</button><button onClick={() => void saveAs('jpeg')}>JPEG</button><button onClick={() => void saveAs('webp')}>WebP</button>
               <button title="An icon for Windows or a website" onClick={() => void saveAs('ico')}>ICO</button>
             </div>
+            {vector ? <button onClick={() => void saveSvg(0)}><Shapes size={16} />Save a lighter SVG</button> : <div className="picture-saves" role="group" aria-label="Redraw as an SVG"><span><Shapes size={16} />Redraw as an SVG</span>
+              <button title="A logo or a drawing in shapes, sharp at any size" onClick={() => void saveSvg(12)}>In colour</button>
+              <button title="A signature, a stamp or ink on paper" onClick={() => void saveSvg(2)}>One colour</button>
+            </div>}
             <button onClick={() => void copyPicture()}><Copy size={16} />Copy the picture</button>
             <p className="menu-note">{size}{size ? ' · ' : ''}{(file.size / 1024 < 1024 ? `${Math.round(file.size / 1024)} KB` : `${(file.size / 1048576).toFixed(1)} MB`)}</p>
           </div>

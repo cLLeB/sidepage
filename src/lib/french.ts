@@ -358,6 +358,16 @@ export const FRENCH: Record<string, string> = {
   'Ring': 'Rond',
   'Numbered steps': 'Étapes numérotées',
   'Redo (Ctrl+Y)': 'Rétablir (Ctrl+Y)',
+  // ── A picture as an SVG ──
+  'Save a lighter SVG': 'Enregistrer un SVG allégé',
+  'Redraw as an SVG': 'Redessiner en SVG',
+  'In colour': 'En couleur',
+  'One colour': 'Une seule couleur',
+  'A logo or a drawing in shapes, sharp at any size': 'Un logo ou un dessin en formes, net à toute taille',
+  'A signature, a stamp or ink on paper': 'Une signature, un tampon ou de l’encre sur papier',
+  'Making it lighter…': 'Allègement…',
+  'Drawing it again in shapes…': 'Nouveau tracé en formes…',
+  'This SVG is already as light as it can be.': 'Ce SVG est déjà aussi léger que possible.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
