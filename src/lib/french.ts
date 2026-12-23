@@ -387,6 +387,11 @@ export const FRENCH: Record<string, string> = {
   'In the middle': 'Au milieu',
   'All across': 'Partout',
   'Strength': 'Intensité',
+  // ── A long screenshot ──
+  'Join screenshots into a long one': 'Réunir des captures en une longue',
+  'A whole page or chat from screenshots that overlap, joined where they meet': 'Une page ou une discussion entière à partir de captures qui se chevauchent, réunies là où elles se rejoignent',
+  'Scroll a page or a chat and take screenshots that overlap a little. They are joined where they meet, and bars that stay on the screen are kept once.': 'Faites défiler une page ou une discussion et prenez des captures qui se chevauchent un peu. Elles sont réunies là où elles se rejoignent, et les barres fixes ne sont gardées qu’une fois.',
+  'Together these are too long for one picture. Join fewer at a time.': 'Ensemble, elles sont trop longues pour une seule image. Réunissez-en moins à la fois.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -3231,5 +3236,6 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Drawing (\d+) of (\d+)…$/, 'Dessin : $1 sur $2…'],
   [/^Marking (\d+) of (\d+)…$/, 'Marquage : $1 sur $2…'],
   [/^Saved (\d+) pictures, together in a zip\.$/, '$1 images enregistrées, ensemble dans un zip.'],
+  [/^Nothing in common was found above picture (.+): it is put right under the one before\.$/, 'Rien en commun n’a été trouvé au-dessus de l’image $1 : elle est placée juste sous la précédente.'],
   [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]

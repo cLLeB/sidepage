@@ -69,6 +69,10 @@ Under **Keep**, click **Make an animated GIF** and choose the pictures. They pla
 
 Under **Keep**, click **Put your mark on pictures**, choose them, and write your name or pick **A logo instead** (a PNG with a see-through background suits best). Place it in the corner, in the middle or all across, and set its size and strength on the first picture shown. **Save the copies** marks them all; your own pictures stay as they are. The words are remembered for next time.
 
+## Join screenshots into a long one
+
+To keep a whole page, a chat or a receipt as one picture, scroll and take screenshots that overlap a little. Then, under **Keep**, click **Join screenshots into a long one** and choose them. Sidepage finds where they meet, and keeps the bars that stay on the screen only once. If two have nothing in common, it says so and puts one under the other; tap a picture to move it earlier.
+
 ## Related
 
 - [Scanned pages and pictures](/reading/scanned-pages)
