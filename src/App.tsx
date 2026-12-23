@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import {
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown,
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows,
 } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
@@ -140,6 +140,7 @@ const ScanPages = lazy(() => import('./notes/ScanPages'))
 const BringIn = lazy(() => import('./notes/BringIn'))
 const Stitch = lazy(() => import('./notes/Stitch'))
 const ShrinkPictures = lazy(() => import('./notes/Shrink'))
+const DiffView = lazy(() => import('./viewers/DiffView').then(m => ({ default: m.DiffView })))
 const GitBackup = lazy(() => import('./notes/GitBackup'))
 const VoiceCommands = lazy(() => import('./notes/VoiceCommands'))
 const LibraryMapView = lazy(() => import('./notes/LibraryMapView'))
@@ -338,6 +339,7 @@ export default function App() {
   const [bringing, setBringing] = useState(false)
   const [stitching, setStitching] = useState<string[] | null>(null)
   const [shrinking, setShrinking] = useState(false)
+  const [diffing, setDiffing] = useState<{ older: string; newer: string; olderName: string; newerName: string } | null>(null)
   // A slim strip beside other apps (a computer only), and a note caught from one of them.
   const [strip, setStrip] = useState(false)
   const caughtAway = useRef(false)
@@ -1239,6 +1241,13 @@ export default function App() {
     { id: 'study-pack', verb: 'study', name: 'Make a study pack', does: 'Notes, highlights, glossary and questions for this book, as one document to print', icon: BookMarked, needsBook: true, run: () => void makeStudyPack() },
     { id: 'timer', verb: 'study', name: 'Study timer', does: 'Study for a stretch, then take a break', icon: Timer, run: () => setTimeout(() => window.dispatchEvent(new Event('sidepage:timer')), 0) },
     { id: 'together', verb: 'study', name: 'Study together', does: 'A room for your study group: see where each is reading, follow someone, send a few words, play a quiz duel', icon: Users, run: openTogether },
+    { id: 'compare-files', verb: 'read', name: 'Compare two files', does: 'Two versions of a text, code or data file, line by line, what was taken out and what put in', icon: GitCompareArrows, fresh: true,
+      run: () => void import('./lib/pdfTools').then(async ({ pickFiles }) => {
+        const files = await pickFiles(['*'], 'Two files')
+        if (files.length !== 2) { if (files.length) setNotice('Pick the two files to compare together, the older first by name.'); return }
+        const [a, b] = [...files].sort((x, y) => x.lastModified - y.lastModified || x.name.localeCompare(y.name))
+        setDiffing({ older: await a.text(), newer: await b.text(), olderName: a.name, newerName: b.name })
+      }) },
     { id: 'compare', verb: 'study', name: 'Compare two books', does: 'What changed between two versions, word by word', icon: ArrowLeftRight, run: openCompare },
     // Find
     { id: 'catalogs', verb: 'find', name: 'Library catalogues', does: 'Browse Gutenberg, Open Library, Standard Ebooks or your own Calibre server, and open a book here', icon: Library, fresh: true, run: sourcesAt('catalogs') },
@@ -1448,6 +1457,10 @@ export default function App() {
       {palette && <Palette commands={commands()} onClose={() => setPalette(false)} />}
       {scanning && <Suspense fallback={null}><ScanPages onClose={() => setScanning(false)} /></Suspense>}
       {stitching && <Suspense fallback={null}><Stitch start={stitching} onClose={() => setStitching(null)} /></Suspense>}
+      {diffing && <div className="palette-shade" onClick={() => setDiffing(null)}><div className="palette diff-sheet" role="dialog" aria-label="Compare two files" onClick={e => e.stopPropagation()}>
+        <button className="menu-x diff-close" aria-label="Close" onClick={() => setDiffing(null)}><X size={16} aria-hidden /></button>
+        <Suspense fallback={null}><DiffView {...diffing} /></Suspense>
+      </div></div>}
       {shrinking && <Suspense fallback={null}><ShrinkPictures onClose={() => setShrinking(false)} onGo={shrink => { setShrinking(false); void import('./lib/batch').then(async ({ shrinkPictures }) => { const { pickFiles } = await import('./lib/pdfTools'); const files = await pickFiles(['*'], 'Pictures'); if (files.length) setNotice(await shrinkPictures(files, shrink, setNotice)) }).catch(error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
       {bringing && <Suspense fallback={null}><BringIn onClose={() => setBringing(false)} /></Suspense>}
       {gitting && <Suspense fallback={null}><GitBackup onClose={() => setGitting(false)} /></Suspense>}

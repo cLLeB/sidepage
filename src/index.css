@@ -2898,3 +2898,30 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 /* Opened, the reading line's summary is a row of its own above the calendar and the year's challenge, not the whole height. */
 .home.calm .reading-line[open] > summary { height: auto; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 6px 18px; }
 .home.calm .reading-line[open] > summary::after { margin-left: auto; }
+/* Two files compared line by line (viewers/DiffView.tsx), in GitHub's and VS Code's colours. */
+.diff { display: flex; flex-direction: column; min-height: 0; height: 100%; background: var(--surface, var(--panel)); }
+.diff-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--line, var(--border)); font-size: 12.5px; }
+.diff-names { display: inline-flex; gap: 6px; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.diff-names b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.diff-head .gone { color: #cf222e; } .diff-head .new { color: #1a7f37; }
+.diff-count { font-variant-numeric: tabular-nums; color: var(--muted); }
+.diff-body { flex: 1; min-height: 0; overflow: auto; font: 12.5px/1.55 ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+.diff-line { display: grid; grid-template-columns: 4.2em 4.2em 1.4em 1fr; min-width: max-content; }
+.diff-body.beside .diff-pair { display: grid; grid-template-columns: 1fr 1fr; }
+.diff-body.beside .diff-line { grid-template-columns: 4.2em 1fr; min-width: 0; }
+.diff-body.beside .diff-line + .diff-line { border-left: 1px solid var(--line, var(--border)); }
+.diff-body.beside code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff-no { padding: 0 8px; text-align: right; color: var(--muted); user-select: none; font-variant-numeric: tabular-nums; }
+.diff-sign { color: var(--muted); user-select: none; }
+.diff-line code { padding-right: 16px; white-space: pre; font: inherit; }
+.diff-line.gone { background: rgb(255 129 130 / 0.16); }
+.diff-line.new { background: rgb(46 160 67 / 0.15); }
+.diff-line.empty { background: repeating-linear-gradient(-45deg, transparent 0 6px, color-mix(in srgb, var(--border) 45%, transparent) 6px 7px); }
+.diff-line.gone mark { background: rgb(255 129 130 / 0.45); color: inherit; border-radius: 2px; }
+.diff-line.new mark { background: rgb(46 160 67 / 0.4); color: inherit; border-radius: 2px; }
+.diff-fold { display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 12px; border: 0; border-block: 1px solid var(--line, var(--border)); background: color-mix(in srgb, var(--accent) 6%, transparent); color: var(--muted); font: 12px var(--font, inherit); cursor: pointer; }
+.diff-fold:hover { color: var(--text); }
+.viewer-body.diff-host { display: flex; flex-direction: column; padding: 0; }
+.palette.diff-sheet { position: relative; width: min(1200px, calc(100vw - 32px)); height: calc(100dvh - 64px); max-height: none; }
+.palette.diff-sheet .diff-head { padding-right: 48px; }
+.diff-close { position: absolute; top: 6px; right: 8px; z-index: 2; }

@@ -1,11 +1,12 @@
 import { many } from '../lib/counts'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Braces, Copy, ListTree, PenLine, StickyNote, WrapText } from 'lucide-react'
+import { Braces, Copy, GitCompareArrows, ListTree, PenLine, StickyNote, WrapText } from 'lucide-react'
 import { Menu, Tool } from '../ui'
 import { canCompact, canTidy } from '../lib/format'
 import { Editor } from './Editor'
 import { keepWords } from '../lib/library'
-import { baseName, sendQuote } from '../lib/platform'
+import { baseName, pickFile, sendQuote } from '../lib/platform'
+import { DiffView } from './DiffView'
 import { languageOf, rulesFor } from '../lib/languages'
 import { useTheme } from '../lib/theme'
 import lightCode from 'highlight.js/styles/github.css?inline'
@@ -66,6 +67,13 @@ export default function CodeView({ file }: { file: File }) {
   // Laid out again (VS Code's Format Document) or squeezed small: shown in the editor, to look over and save.
   const [reshaped, setReshaped] = useState<string | null>(null)
   const [busy, setBusy] = useState('')
+  // Compared with another file, line by line, as WinMerge and VS Code show it (viewers/DiffView.tsx).
+  const [against, setAgainst] = useState<{ name: string; text: string } | null>(null)
+  const compareWith = async () => {
+    if (against) return setAgainst(null)
+    const other = await pickFile()
+    if (other) setAgainst({ name: other.name, text: await other.text() })
+  }
   const [tree, setTree] = useState(false)
   const [wrap, setWrap] = useState(() => localStorage.getItem('sidepage:code-wrap') === '1')
   const language = languageOf(file.name) ?? 'plaintext'
@@ -158,9 +166,11 @@ export default function CodeView({ file }: { file: File }) {
             <p className="menu-note">Shown in the editor to look over; nothing changes until it is saved.</p>
           </div>}
         </Menu>}
-        <Tool icon={PenLine} label="Edit" hint="Change it, and save it" on={editing} onClick={() => { setEditing(!editing); setTree(false); setReshaped(null) }} />
+        <Tool quiet icon={GitCompareArrows} label="Compare" hint="Compare it line by line with another file" on={!!against} onClick={() => void compareWith()} />
+        <Tool icon={PenLine} label="Edit" hint="Change it, and save it" on={editing} onClick={() => { setEditing(!editing); setTree(false); setReshaped(null); setAgainst(null) }} />
       </div>
-      {tree && !editing ? <div className="code-tree"><Suspense fallback={null}><ValueTree text={text} language={language} /></Suspense></div>
+      {against && !editing ? <DiffView older={against.text} newer={text} olderName={against.name} newerName={file.name} />
+        : tree && !editing ? <div className="code-tree"><Suspense fallback={null}><ValueTree text={text} language={language} /></Suspense></div>
         : editing ? <Editor key={reshaped ?? ''} name={file.name} text={reshaped ?? text} unsaved={reshaped !== null} onDone={next => { setText(next); setEditing(false); setReshaped(null) }} />
         : <div ref={scroller} className={wrapping ? 'code-scroll wrap hljs' : 'code-scroll hljs'} style={{ ['--code-digits' as string]: digits }}>
           <div className="code-sheet" style={wrapping ? undefined : { height: count * LINE }}>

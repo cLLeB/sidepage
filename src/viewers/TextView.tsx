@@ -3,14 +3,15 @@ import { onPinch, textPinch } from '../lib/pinch'
 import { FONTS, setTextStyle, textStyleNow, useTextStyle } from '../lib/reading'
 import { addReadingFonts } from '../lib/fonts'
 import { fixate, unfixate } from '../lib/fixation'
-import { PenLine, TextQuote } from 'lucide-react'
+import { GitCompareArrows, PenLine, TextQuote } from 'lucide-react'
+import { DiffView } from './DiffView'
 import { Editor } from './Editor'
 import { HighlightsMenu, TextMenu } from './ReaderMenus'
 import { useTextHighlights } from './TextHighlights'
 import { Tool } from '../ui'
 import MarkdownBody from './MarkdownBody'
 import { openLink } from '../lib/links'
-import { baseName, extensionOf, sendQuote } from '../lib/platform'
+import { baseName, extensionOf, pickFile, sendQuote } from '../lib/platform'
 import { keepWords } from '../lib/library'
 
 // Plain text, Markdown (shown as GitHub shows it, see MarkdownBody.tsx) and HTML (in a sandboxed frame).
@@ -72,6 +73,13 @@ export default function TextView({ file }: { file: File }) {
     if (selected) sendQuote({ text: selected, source: baseName(file.name) })
   }
 
+  // Compared with another file, line by line (viewers/DiffView.tsx).
+  const [against, setAgainst] = useState<{ name: string; text: string } | null>(null)
+  const compareWith = async () => {
+    if (against) return setAgainst(null)
+    const other = await pickFile()
+    if (other) { setEditing(false); setAgainst({ name: other.name, text: await other.text() }) }
+  }
   return (
     <div className="viewer">
       <div className="viewer-bar">
@@ -79,10 +87,12 @@ export default function TextView({ file }: { file: File }) {
         {!isHtml && <TextMenu />}
         {!isHtml && <HighlightsMenu marks={marks.marks} notebook={baseName(file.name)} onHighlight={colour => void marks.highlight(colour)} onGo={marks.go} onChange={marks.change} onRemove={marks.remove} />}
         {!isHtml && <Tool icon={TextQuote} label="Quote" hint="Copy the selected text into your notes" onClick={quote} />}
-        {text !== null && <Tool icon={PenLine} label="Edit" hint="Change the text, and save it" on={editing} onClick={() => setEditing(!editing)} />}
+        {text !== null && <Tool quiet icon={GitCompareArrows} label="Compare" hint="Compare it line by line with another file" on={!!against} onClick={() => void compareWith()} />}
+        {text !== null && <Tool icon={PenLine} label="Edit" hint="Change the text, and save it" on={editing} onClick={() => { setAgainst(null); setEditing(!editing) }} />}
       </div>
+      {against && text !== null && !editing && <div className="viewer-body diff-host"><DiffView older={against.text} newer={text} olderName={against.name} newerName={file.name} /></div>}
       {editing && text !== null && <Editor name={file.name} text={text} mono={!isMarkdown} preview={isMarkdown ? value => <MarkdownBody text={value} onLink={openLink} /> : undefined} onDone={next => { setText(next); setEditing(false) }} />}
-      {editing ? null : isHtml
+      {editing || against ? null : isHtml
         ? <iframe className="viewer-body html-frame" sandbox="allow-same-origin" srcDoc={text ?? ''} title={file.name} />
         : isMarkdown
           ? <div ref={host} className="viewer-body text-host markdown-host">{text !== null && <MarkdownBody text={text} onLink={openLink} />}</div>
