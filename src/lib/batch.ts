@@ -56,3 +56,36 @@ export async function convertPictures(to: 'jpeg' | 'png', onStep: (step: string)
   }
   return `${made.length} picture${made.length === 1 ? '' : 's'} converted${failed.length ? `; ${failed.length} could not be read (${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '…' : ''})` : ''}.`
 }
+
+// Many pictures as the pages of one PDF, as iLovePDF's "JPG to PDF" or a phone's "Print to PDF" makes it: each on an
+// A4 page turned the way the picture is, in name order, any kind the picture viewer reads (pdf-lib).
+export async function picturesToPdf(onStep: (step: string) => void): Promise<string> {
+  const files = (await pickFiles(['*'], 'Pictures')).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+  if (!files.length) return ''
+  const [{ decodePicture }, { PDFDocument }] = await Promise.all([import('../viewers/MoreViews'), import('pdf-lib')])
+  const doc = await PDFDocument.create()
+  const failed: string[] = []
+  const A4 = [595.28, 841.89], MARGIN = 24
+  for (const [i, file] of files.entries()) {
+    onStep(`Adding picture ${i + 1} of ${files.length}…`)
+    try {
+      const found = await decodePicture(file)
+      const bitmap = found.canvas ?? await createImageBitmap(found.blob ?? file)
+      const canvas = document.createElement('canvas')
+      canvas.width = bitmap.width; canvas.height = bitmap.height
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(bitmap, 0, 0)
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('empty')), 'image/jpeg', 0.9))
+      const image = await doc.embedJpg(new Uint8Array(await blob.arrayBuffer()))
+      const wide = image.width > image.height
+      const [pw, ph] = wide ? [A4[1], A4[0]] : A4
+      const scale = Math.min((pw - 2 * MARGIN) / image.width, (ph - 2 * MARGIN) / image.height)
+      const w = image.width * scale, h = image.height * scale
+      doc.addPage([pw, ph]).drawImage(image, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h })
+    } catch { failed.push(file.name) }
+  }
+  if (!doc.getPageCount()) return `None of the ${files.length} files could be read as a picture.`
+  await saveFileAs(files.length === 1 ? `${baseName(files[0].name)}.pdf` : `${baseName(files[0].name)} and ${files.length - 1} more.pdf`, await doc.save())
+  return `Made a PDF of ${doc.getPageCount()} page${doc.getPageCount() === 1 ? '' : 's'}${failed.length ? `; ${failed.length} could not be read (${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '…' : ''})` : ''}.`
+}
