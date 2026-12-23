@@ -35,7 +35,8 @@ window.addEventListener('contextmenu', e => {
   const nativeOpen = window.open.bind(window)
   window.open = (url?: string | URL, target?: string, features?: string) => {
     const href = url ? String(url) : ''
-    if (isWeb(href)) { window.dispatchEvent(new CustomEvent('sidepage:open-web', { detail: href })); return null }
+    // All but Sidepage's own recorder of the screen (see lib/screen.ts).
+    if (isWeb(href) && target !== 'sidepage-recorder') { window.dispatchEvent(new CustomEvent('sidepage:open-web', { detail: href })); return null }
     return nativeOpen(url, target, features)
   }
   document.addEventListener('click', e => {

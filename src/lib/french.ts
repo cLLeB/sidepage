@@ -462,6 +462,13 @@ export const FRENCH: Record<string, string> = {
   'Open it here': 'L’ouvrir ici',
   'Record': 'Enregistrer',
   'With my voice, from the microphone': 'Avec ma voix, par le micro',
+  // ── Asking for leave ──
+  'Sidepage would like to use the microphone': 'Sidepage souhaite utiliser le micro',
+  'Sidepage would like to use the camera': 'Sidepage souhaite utiliser l’appareil photo',
+  'Sidepage would like to know where you are': 'Sidepage souhaite savoir où vous êtes',
+  'Sidepage would like to show notifications': 'Sidepage souhaite afficher des notifications',
+  'Allow': 'Autoriser',
+  'Don’t allow': 'Ne pas autoriser',
   // ── A contact or an event as a QR code ──
   'From a link, any words, your Wi-Fi network, a contact, an event or a product’s number, made on this device, to print or send': 'À partir d’un lien, de mots, de votre réseau Wi-Fi, d’un contact, d’un événement ou du numéro d’un produit, créé sur cet appareil, à imprimer ou envoyer',
   'A contact': 'Un contact',

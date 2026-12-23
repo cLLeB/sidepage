@@ -69,7 +69,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,wasm}'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         // The speech and meaning engine (ONNX Runtime, 27 MB) is fetched only when those are first used.
-        globIgnores: ['**/ort-wasm*', 'docs/**'],
+        globIgnores: ['**/ort-wasm*', 'docs/**', 'recorder.html'],
         // The documentation under docs/ is its own site: the app must not answer for its pages.
         navigateFallbackDenylist: [/\/docs\//],
         // A new version takes over as soon as it is fetched, in every open page, and reloads documentation pages
@@ -102,6 +102,8 @@ export default defineConfig({
   // Tauri expects a fixed port and its own console output left alone.
   clearScreen: false,
   server: { port: 5173, strictPort: true },
+  // Besides the app itself, the small page that records the screen in Sidepage for Windows (src/recorder.ts).
+  build: { rolldownOptions: { input: { main: 'index.html', recorder: 'recorder.html' } } },
   optimizeDeps: {
     // Only the app's own page: left to itself the scan also crawls the HTML in the Rust build and the store folders.
     entries: ['index.html'],

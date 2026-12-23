@@ -1,5 +1,7 @@
 #[cfg(desktop)]
 mod ai;
+#[cfg(windows)]
+mod asks;
 #[cfg(desktop)]
 mod beside;
 #[cfg(desktop)]
@@ -228,7 +230,7 @@ fn list_folder(path: String, kinds: Vec<String>) -> Result<Vec<Entry>, String> {
 // The AI commands exist on computers only: a phone cannot start other programs.
 #[cfg(desktop)]
 fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
-  tauri::generate_handler![take_opened, read_path, file_size, read_range, write_path, allow_stream, list_folder, share_file, copy_file, beside::beside, beside::jot_key, beside::step_back, ai::ai_tools, ai::ai_start, ai::ai_stop, web::web_open, web::web_place, web::web_go, web::web_close, web::web_close_all, web::web_text, web::web_fetch_file]
+  tauri::generate_handler![take_opened, read_path, file_size, read_range, write_path, allow_stream, list_folder, share_file, copy_file, beside::beside, beside::jot_key, beside::step_back, ai::ai_tools, ai::ai_start, ai::ai_stop, web::web_open, web::web_place, web::web_go, web::web_close, web::web_close_all, web::web_text, web::web_fetch_file, #[cfg(windows)] asks::leave_answer]
 }
 #[cfg(mobile)]
 fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
@@ -304,14 +306,17 @@ pub fn run() {
               let mut token = 0i64;
               let _ = core.add_ContextMenuRequested(&handler, &mut token);
             }
+            asks::ask_as_sidepage(&app, &core);
             // A page asking for a window of its own (a link meant for a new tab) would get a bare browser window
             // beside Sidepage. It opens as one of Sidepage's own tabs instead (see src/lib/links.ts).
             let app = app.clone();
+            let environment = webview.environment();
             let opener = webview2_com::NewWindowRequestedEventHandler::create(Box::new(move |_sender, args| {
               let Some(args) = args else { return Ok(()) };
               let mut uri = windows::core::PWSTR::null();
               args.Uri(&mut uri)?;
               let uri = webview2_com::take_pwstr(uri);
+              if asks::is_recorder(&uri) { return asks::open_recorder(&app, &environment, args); }
               args.SetHandled(true)?;
               if uri.starts_with("http://") || uri.starts_with("https://") {
                 use tauri::Emitter;

@@ -3061,6 +3061,10 @@ body:has(.present) .first-tip { display: none; }
 .editor-foot select:hover { background: var(--hover); color: var(--text); }
 .read-as { max-height: 50vh; overflow: auto; }
 /* A difference opened from two folders compared lies over their list. */
+/* Sidepage asking for the microphone, the camera or the location (src/Asks.tsx), above whatever asked for it. */
+.palette-shade.asks { z-index: calc(var(--z-dialog) + 2); }
+.palette.asks-sheet { display: grid; gap: 18px; width: min(420px, 100%); padding: 20px; font-size: 15px; }
+.asks-go { display: flex; justify-content: flex-end; gap: 8px; }
 .palette-shade:has(> .diff-sheet) { z-index: calc(var(--z-dialog) + 1); }
 /* Two versions of a spreadsheet (viewers/SheetDiff.tsx). */
 .sheet-diff { display: flex; flex-direction: column; min-height: 0; height: 100%; }

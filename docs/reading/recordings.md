@@ -75,7 +75,7 @@ Under **Keep**, click **Join recordings** and choose two or more. Put them in or
 
 ## Record the screen
 
-On a computer, press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Record the screen**. Leave **With my voice** ticked to explain as you go, click **Record**, and pick the screen, a window or a browser tab. A small clock shows while it records; click **Stop** when you are done, then **Save** it or **Open it here** to cut it, add notes or make it smaller. It never leaves your device.
+On a computer, press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Record the screen**. Leave **With my voice** ticked to explain as you go, click **Record**, and pick the screen, a window or a browser tab. On Windows, a bar saying **sidepage is sharing your screen** stays up while it films, and stops it too. A small clock shows while it records; click **Stop** when you are done, then **Save** it or **Open it here** to cut it, add notes or make it smaller. It never leaves your device.
 
 ## Related
 

@@ -46,6 +46,7 @@ import { FileMenu, printFile } from './viewers/FileMenu'
 import { KINDS } from './lib/kinds'
 import { journalDay, metaNow, newNote, noteList, noteListNow, onNotesChanged, openNoteNow, setMeta, titleOf } from './lib/notebooks'
 import { plainProblem } from './lib/problems'
+import { Asks } from './Asks'
 const WrittenNote = lazy(() => import('./notes/WrittenNote'))
 const Desk = lazy(() => import('./notes/Desk'))
 const QuickCapture = lazy(() => import('./notes/Capture'))
@@ -1540,6 +1541,7 @@ export default function App() {
       {shrinking && <Suspense fallback={null}><ShrinkPictures onClose={() => setShrinking(false)} onGo={shrink => { setShrinking(false); void import('./lib/batch').then(async ({ shrinkPictures }) => { const { pickFiles } = await import('./lib/pdfTools'); const files = await pickFiles(['*'], 'Pictures'); if (files.length) setNotice(await shrinkPictures(files, shrink, setNotice)) }).catch(error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
       {bringing && <Suspense fallback={null}><BringIn onClose={() => setBringing(false)} /></Suspense>}
       {gitting && <Suspense fallback={null}><GitBackup onClose={() => setGitting(false)} /></Suspense>}
+      {isTauriApp && <Asks />}
       {listening && <Suspense fallback={null}><VoiceCommands onClose={stopListening} /></Suspense>}
       {settings && (
         <div className="palette-shade" onClick={() => setSettings(false)}>
