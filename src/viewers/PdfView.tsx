@@ -611,6 +611,15 @@ export default function PdfView({ file }: { file: File }) {
   const [locking, setLocking] = useState<'protect' | 'unprotect' | null>(null)
   const [password, setPassword] = useState('')
   const [stamping, setStamping] = useState(false)
+  // Cropping the white margins (lib/pdfTools.ts cropMargins), asked in a small card: each page to its own words, or
+  // all alike; and how much white to leave.
+  const [cropping, setCropping] = useState<{ alike: boolean; pad: number } | null>(null)
+  const cropNow = () => {
+    const how = cropping!
+    setCropping(null)
+    void import('../lib/pdfTools').then(({ cropMargins }) => cropMargins(file, how.alike, how.pad, step => setBusy(step)))
+      .then(n => setBusy(n ? `Saved a copy with ${n} ${n === 1 ? 'page' : 'pages'} cropped to their words.` : 'These pages have no white margins to crop.', 6000), error => setBusy(String((error as Error)?.message ?? error), 7000))
+  }
   const stampNow = (stamp: Stamp) => {
     setStamping(false)
     setBusy('Writing on the pages…')
@@ -644,7 +653,7 @@ export default function PdfView({ file }: { file: File }) {
     redact: () => void viewerRef.current?.commands.execute('mode:redact'), measure: () => void viewerRef.current?.commands.execute('mode:measure'),
     'insert-file': () => void viewerRef.current?.commands.execute('page:insert-file'), 'edit-pages': () => void viewerRef.current?.commands.execute('panel:thumbnails'),
     'add-text': () => void viewerRef.current?.commands.execute('tool:free-text'), 'add-image': () => void viewerRef.current?.commands.execute('tool:image'),
-    stamp: () => setStamping(true),
+    stamp: () => setStamping(true), 'crop-margins': () => setCropping({ alike: true, pad: 8 }),
     pictures: () => void import('../lib/pdfTools').then(({ pagesAsPictures }) => pagesAsPictures(file, step => setBusy(step))).then(n => setBusy(`Saved ${n} ${n === 1 ? 'page' : 'pages'} as pictures.`, 5000), error => setBusy(String((error as Error)?.message ?? error), 7000)), protect: () => setLocking('protect'), unprotect: () => setLocking('unprotect'),
     compress: () => { setBusy('Packing the PDF tighter…'); void import('../lib/qpdf').then(({ compressPdf }) => compressPdf(file)).then(share => setBusy(share ? `Saved a copy ${Math.round(share * 100)}% smaller.` : 'This PDF is already packed as tightly as it can be without changing its pictures.', 7000), error => setBusy(String((error as Error)?.message ?? error), 7000)) },
     'split': () => void import('../lib/pdfTools').then(({ splitPdf }) => splitPdf(file)).then(n => setBusy(`Saved ${n} PDFs, one for each page, in a zip.`, 5000)),
@@ -759,6 +768,18 @@ export default function PdfView({ file }: { file: File }) {
         <p>{locking === 'protect' ? 'A copy is saved that asks for it before it opens (AES-256). Keep it safe: it cannot be recovered.' : 'A copy is saved that opens without one. You need the password it has now.'}</p>
         <input type="password" autoFocus value={password} onChange={e => setPassword(e.target.value)} placeholder="Password" aria-label="Password" />
         <span><button type="button" onClick={() => { setLocking(null); setPassword('') }}>Cancel</button><button className="primary" disabled={password.length < (locking === 'protect' ? 4 : 1)}>{locking === 'protect' ? 'Save locked copy' : 'Save unlocked copy'}</button></span>
+      </form>}
+      {cropping && <form className="pdf-lock-card pdf-stamp-card" onSubmit={e => { e.preventDefault(); cropNow() }}>
+        <b>Crop the white margins</b>
+        <p>So the words fill a phone's or an e-reader's screen. A copy is saved; nothing is taken out of the pages.</p>
+        <label className="pdf-stamp-check"><input type="radio" name="crop-how" checked={cropping.alike} onChange={() => setCropping({ ...cropping, alike: true })} /> Every page alike, so they keep one size</label>
+        <label className="pdf-stamp-check"><input type="radio" name="crop-how" checked={!cropping.alike} onChange={() => setCropping({ ...cropping, alike: false })} /> Each page to its own words</label>
+        <label>White to leave around the words
+          <select value={cropping.pad} onChange={e => setCropping({ ...cropping, pad: Number(e.target.value) })}>
+            {[[0, 'None'], [8, 'A little'], [20, 'Some'], [40, 'Plenty']].map(([pt, name]) => <option key={pt} value={pt}>{name}</option>)}
+          </select>
+        </label>
+        <span><button type="button" onClick={() => setCropping(null)}>Cancel</button><button className="primary">Save a cropped copy</button></span>
       </form>}
       {stamping && <PdfStampCard onCancel={() => setStamping(false)} onSave={stampNow} />}
       <div className="embed-status">

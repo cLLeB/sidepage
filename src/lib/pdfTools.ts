@@ -151,3 +151,59 @@ export async function pagesAsPictures(file: File, onStep: (step: string) => void
   void task.destroy()
   return count
 }
+
+// The white margins cut off every page, as Briss and k2pdfopt cut them, so the words fill a phone's or an e-reader's
+// screen: each page drawn small (PDF.js), where its ink begins and ends found, and the page's crop box set just
+// outside it (pdf-lib). Nothing is taken out of the file: any reader can still be told to show the whole page.
+// alike: every page cut to the same box (the ink of all of them together), so they do not jump in size as they turn.
+export async function cropMargins(file: File, alike: boolean, pad: number, onStep: (step: string) => void) {
+  const [pdfjs, { PDFDocument }] = await Promise.all([import('pdfjs-dist'), import('pdf-lib')])
+  const data = new Uint8Array(await file.arrayBuffer())
+  const task = pdfjs.getDocument({ data: data.slice() })
+  const pdf = await task.promise
+  const boxes: ({ x0: number; y0: number; x1: number; y1: number } | null)[] = []
+  for (let n = 1; n <= pdf.numPages; n++) {
+    onStep(`Looking at page ${n} of ${pdf.numPages}…`)
+    const page = await pdf.getPage(n)
+    const viewport = page.getViewport({ scale: 0.6 })
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height)
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height)
+    await page.render({ canvas, canvasContext: ctx, viewport }).promise
+    const { data: pixels, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    const rows = new Uint32Array(height), cols = new Uint32Array(width)
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4
+      if (pixels[i] < 225 || pixels[i + 1] < 225 || pixels[i + 2] < 225) { rows[y]++; cols[x]++ }
+    }
+    // A speck of dust is not the page's words: a row or column counts when it has a little ink.
+    const first = (counts: Uint32Array, least: number) => counts.findIndex(c => c >= least)
+    const last = (counts: Uint32Array, least: number) => counts.length - 1 - [...counts].reverse().findIndex(c => c >= least)
+    const top = first(rows, 2), left = first(cols, 2)
+    if (top < 0 || left < 0) { boxes.push(null); page.cleanup(); continue }
+    const corners = [viewport.convertToPdfPoint(left, top), viewport.convertToPdfPoint(last(cols, 2) + 1, last(rows, 2) + 1)] as [number, number][]
+    boxes.push({ x0: Math.min(corners[0][0], corners[1][0]), y0: Math.min(corners[0][1], corners[1][1]), x1: Math.max(corners[0][0], corners[1][0]), y1: Math.max(corners[0][1], corners[1][1]) })
+    page.cleanup()
+    canvas.width = canvas.height = 0
+  }
+  void task.destroy()
+  const found = boxes.filter((b): b is NonNullable<typeof b> => !!b)
+  if (!found.length) throw new Error('These pages look empty: there is nothing to crop to.')
+  const all = { x0: Math.min(...found.map(b => b.x0)), y0: Math.min(...found.map(b => b.y0)), x1: Math.max(...found.map(b => b.x1)), y1: Math.max(...found.map(b => b.y1)) }
+  const doc = await PDFDocument.load(data, { ignoreEncryption: true })
+  let cut = 0
+  doc.getPages().forEach((page, i) => {
+    const ink = alike ? all : boxes[i]
+    if (!ink) return
+    const own = page.getCropBox()
+    const x0 = Math.max(own.x, ink.x0 - pad), y0 = Math.max(own.y, ink.y0 - pad)
+    const x1 = Math.min(own.x + own.width, ink.x1 + pad), y1 = Math.min(own.y + own.height, ink.y1 + pad)
+    if (x1 - x0 < 20 || y1 - y0 < 20) return
+    if (x1 - x0 < own.width - 1 || y1 - y0 < own.height - 1) cut++
+    page.setCropBox(x0, y0, x1 - x0, y1 - y0)
+  })
+  if (!cut) return 0
+  await saveFileAs(`${baseName(file.name)} (cropped).pdf`, await doc.save())
+  return cut
+}
