@@ -2389,6 +2389,7 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .editor-find { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; background: var(--bg); }
 .editor-find input { width: 160px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; }
 .editor-find small { color: var(--muted); }
+.editor-find select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: inherit; font: inherit; font-size: 12.5px; }
 .editor-area { flex: 1; min-height: 0; resize: none; border: 0; outline: none; padding: 16px clamp(14px, 3vw, 32px); background: var(--panel); color: var(--text); font: 15px/1.65 system-ui, sans-serif; tab-size: 4; }
 .editor-area.mono { font: 13px/1.6 ui-monospace, 'Cascadia Code', Consolas, monospace; white-space: pre; overflow-wrap: normal; overflow: auto; }
 .code-host.wrap pre, .code-host.wrap code { white-space: pre-wrap !important; overflow-wrap: anywhere; }

@@ -6,6 +6,7 @@ import { extensionOf, saveFileAs } from '../lib/platform'
 import { languageOf } from '../lib/languages'
 import { encodeText, ENCODINGS, UTF8, type TextForm } from '../lib/encoding'
 import { changeLines, LINE_JOBS, type LineJob } from '../lib/lines'
+import { CODINGS, recode, type Coding } from '../lib/codings'
 
 // Plain text, Markdown, HTML and code edited in place, as a text editor does: the words as they are, the count of
 // words and lines, and Ctrl+S to save (a copy, under the file's own name). The keys of VS Code: Enter keeps the
@@ -98,6 +99,16 @@ export function Editor({ name, text, onDone, mono = true, preview, unsaved, form
     const next = changeLines(value.slice(from, to), job)
     if (next !== value.slice(from, to)) put(el, from, to, next, a === z ? 0 : from, a === z ? 0 : from + next.length)
     else el.focus()
+  }
+  // What is picked (or all of it) written in Base64, for a web address, for HTML or for JSON, and back.
+  const [unlike, setUnlike] = useState(false)
+  const rewrite = (how: Coding) => {
+    const el = area.current
+    if (!el) return
+    const { selectionStart: a, selectionEnd: z } = el, from = a === z ? 0 : a, to = a === z ? value.length : z
+    const next = recode(value.slice(from, to), how)
+    setUnlike(next === null)
+    if (next !== null && next !== value.slice(from, to)) put(el, from, to, next, from, from + next.length)
   }
   const goTo = (line: number) => {
     const el = area.current
@@ -207,7 +218,11 @@ export function Editor({ name, text, onDone, mono = true, preview, unsaved, form
       {lining && !(preview && phone && showing) && <div className="editor-find" role="group" aria-label="Lines">
         {/* The pick in the text is kept while a button is pressed. */}
         {LINE_JOBS.map(job => <button key={job.id} title={job.hint || undefined} onPointerDown={e => e.preventDefault()} onClick={() => reline(job.id)}>{job.name}</button>)}
-        <small>The picked lines, or all of them</small>
+        <select aria-label="Write it another way" value="" onChange={e => { if (e.target.value) rewrite(e.target.value as Coding) }}>
+          <option value="">Write it another way…</option>
+          {CODINGS.map(one => <option key={one.id} value={one.id}>{one.name}</option>)}
+        </select>
+        <small role="status">{unlike ? 'What is picked is not written that way.' : 'The picked lines, or all of them'}</small>
       </div>}
       {going && <form className="editor-find" onSubmit={e => { e.preventDefault(); const n = Number(new FormData(e.currentTarget).get('line')); if (n) goTo(n) }}>
         <input autoFocus name="line" type="number" min={1} max={value.split('\n').length} placeholder={`Line (1 to ${value.split('\n').length})`} onKeyDown={e => { if (e.key === 'Escape') setGoing(false) }} />

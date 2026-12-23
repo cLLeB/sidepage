@@ -270,6 +270,18 @@ export const FRENCH: Record<string, string> = {
   'JSON, YAML, TOML, XML, CSV and Excel, one into another: open it, then ⋯, Convert to…': 'JSON, YAML, TOML, XML, CSV et Excel, de l’un à l’autre : ouvrez-le, puis ⋯, Convertir en…',
   'Table as CSV': 'Tableau en CSV',
   'Table as Excel (.xlsx)': 'Tableau en Excel (.xlsx)',
+  // ── Written another way ──
+  'Write it another way': 'L’écrire autrement',
+  'Write it another way…': 'L’écrire autrement…',
+  'Into Base64': 'En Base64',
+  'Out of Base64': 'Depuis Base64',
+  'Into a web address': 'Pour une adresse web',
+  'Out of a web address': 'Depuis une adresse web',
+  'Into HTML': 'Pour HTML',
+  'Out of HTML': 'Depuis HTML',
+  'Into a JSON string': 'En chaîne JSON',
+  'Out of a JSON string': 'Depuis une chaîne JSON',
+  'What is picked is not written that way.': 'Ce qui est choisi n’est pas écrit ainsi.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',

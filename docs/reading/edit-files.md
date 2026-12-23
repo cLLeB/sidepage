@@ -35,6 +35,10 @@ Sidepage finds out how a text file writes its letters (UTF-8, UTF-16, the older 
 
 When you edit, the foot of the editor shows how the file is written and how its lines end (**LF** or **CRLF**). Both are kept when you save. To change one, choose another there, then save. If you type a letter the old way does not have, Sidepage says so before saving, and offers UTF-8.
 
+## Base64, web addresses, HTML and JSON
+
+In the editor, click **Lines**, then **Write it another way**: what you picked, or all of the file if nothing is picked, is written in **Base64**, for a **web address**, for **HTML** or as a **JSON string**, or read back out of one. A sign-in token (JWT) read out of Base64 shows its two parts. <kbd>Ctrl</kbd> <kbd>Z</kbd> undoes it.
+
 ## Related
 
 - [Converting, packing and locking files](/data/convert-and-lock)
