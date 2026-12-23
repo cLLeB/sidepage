@@ -72,7 +72,9 @@ export async function convertToBytes(file: File, to: (typeof WRITES)[number]['to
   const input = `in.${extensionOf(file.name)}`
   const output = `out.${ext}`
   const files: Record<string, Blob | string> = { [input]: BINARY_IN.includes(from) ? file : await file.text() }
-  const result = await engine.convert({ from, to, standalone: true, 'input-files': [input], 'output-file': output }, null, files)
+  // An e-book with no title of its own is called by its file's name on the shelf, and not UNTITLED.
+  if (to === 'epub3') files['title.json'] = JSON.stringify({ title: baseName(file.name) })
+  const result = await engine.convert({ from, to, standalone: true, 'input-files': [input], 'output-file': output, ...(to === 'epub3' ? { 'metadata-files': ['title.json'] } : {}) }, null, files)
   const made = result.files[output]
   if (made === undefined) throw new Error(result.stderr.trim().split('\n').pop() || 'Pandoc could not convert this file.')
   const bytes = typeof made === 'string' ? new TextEncoder().encode(made) : new Uint8Array(await made.arrayBuffer())
