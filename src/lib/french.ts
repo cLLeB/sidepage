@@ -41,6 +41,18 @@ export const FRENCH: Record<string, string> = {
   'Files with the very same contents, whatever they are called. Sidepage only shows them: nothing is deleted.': 'Les fichiers au contenu identique, quel que soit leur nom. Sidepage les montre seulement : rien n’est supprimé.',
   'Another folder': 'Un autre dossier',
   'Save the list': 'Enregistrer la liste',
+  // ── Lines in the text editor ──
+  'Sort lines, remove repeats, tidy, change case': 'Trier les lignes, enlever les répétitions, nettoyer, changer la casse',
+  'Last first': 'Dernière en premier',
+  'Remove repeats': 'Enlever les répétitions',
+  'Remove empty lines': 'Enlever les lignes vides',
+  'Trim ends': 'Nettoyer les fins',
+  'The picked lines, or all of them': 'Les lignes choisies, ou toutes',
+  'Numbers in the text count as numbers: file 2 comes before file 10': 'Les nombres du texte comptent comme des nombres : fichier 2 vient avant fichier 10',
+  'The order of the lines turned round': 'L’ordre des lignes inversé',
+  'Keeps the first of every line that comes more than once': 'Garde la première de chaque ligne présente plusieurs fois',
+  'And those of spaces alone': 'Et celles qui n’ont que des espaces',
+  'Spaces and tabs at the ends of lines': 'Espaces et tabulations en fin de ligne',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',

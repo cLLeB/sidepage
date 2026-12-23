@@ -1,9 +1,10 @@
 import { many } from '../lib/counts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, Eye, Save, Search } from 'lucide-react'
+import { Check, Eye, ListOrdered, Save, Search } from 'lucide-react'
 import { useSurface } from './Aside'
 import { extensionOf, saveFileAs } from '../lib/platform'
 import { languageOf } from '../lib/languages'
+import { changeLines, LINE_JOBS, type LineJob } from '../lib/lines'
 
 // Plain text, Markdown, HTML and code edited in place, as a text editor does: the words as they are, the count of
 // words and lines, and Ctrl+S to save (a copy, under the file's own name). The keys of VS Code: Enter keeps the
@@ -80,6 +81,18 @@ export function Editor({ name, text, onDone, mono = true, preview, unsaved }: { 
     if (next !== value) put(el, 0, value.length, next, 0, 0)
   }
   const [going, setGoing] = useState(false)
+  // The picked lines (or, with nothing picked, all of them) sorted, tidied or in another case, in one step to undo.
+  const [lining, setLining] = useState(false)
+  const reline = (job: LineJob) => {
+    const el = area.current
+    if (!el) return
+    const { selectionStart: a, selectionEnd: z } = el
+    const letters = job === 'upper' || job === 'lower' || job === 'title'
+    const { from, to } = a === z ? { from: 0, to: value.length } : letters ? { from: a, to: z } : linesAt(el)
+    const next = changeLines(value.slice(from, to), job)
+    if (next !== value.slice(from, to)) put(el, from, to, next, a === z ? 0 : from, a === z ? 0 : from + next.length)
+    else el.focus()
+  }
   const goTo = (line: number) => {
     const el = area.current
     if (!el) return
@@ -160,7 +173,7 @@ export function Editor({ name, text, onDone, mono = true, preview, unsaved }: { 
         put(el, a, el.selectionEnd, `\n${carry}`, a + 1 + carry.length, a + 1 + carry.length)
       })
     }
-    else if (e.key === 'Escape' && (finding || going)) act(() => { setFinding(false); setGoing(false) })
+    else if (e.key === 'Escape' && (finding || going || lining)) act(() => { setFinding(false); setGoing(false); setLining(false) })
   }
   const words = value.trim() ? value.trim().split(/\s+/).length : 0
   return (
@@ -169,6 +182,7 @@ export function Editor({ name, text, onDone, mono = true, preview, unsaved }: { 
         <span className="editor-count">{`${many(words, 'word')} · ${many(value.split('\n').length, 'line')} · ${many(value.length, 'character')}${saved ? '' : ' · not saved'}`}</span>
         <span className="grow" />
         {preview && phone && <button className={showing ? 'on' : ''} onClick={() => setShowing(!showing)} title="See it as it will look"><Eye size={15} /> Preview</button>}
+        {!(preview && phone && showing) && <button className={lining ? 'on' : ''} aria-expanded={lining} onClick={() => setLining(!lining)} title="Sort lines, remove repeats, tidy, change case"><ListOrdered size={15} /> Lines</button>}
         <button onClick={() => setFinding(!finding)} title="Find and replace (Ctrl+F)"><Search size={15} /> Find</button>
         <button onClick={() => void save()} title="Save (Ctrl+S)"><Save size={15} /> Save</button>
         <button className="primary" onClick={() => onDone(value)}><Check size={15} /> Done</button>
@@ -183,6 +197,11 @@ export function Editor({ name, text, onDone, mono = true, preview, unsaved }: { 
         <input placeholder="Replace with" value={replace} onChange={e => setReplace(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setFinding(false) }} />
         <button onClick={findNext}>Next</button><button onClick={replaceAll} disabled={!found}>Replace all</button>
         <small>{find ? (matcher() ? many(found, 'match', 'matches') : 'Not a pattern that can be read') : ''}</small>
+      </div>}
+      {lining && !(preview && phone && showing) && <div className="editor-find" role="group" aria-label="Lines">
+        {/* The pick in the text is kept while a button is pressed. */}
+        {LINE_JOBS.map(job => <button key={job.id} title={job.hint || undefined} onPointerDown={e => e.preventDefault()} onClick={() => reline(job.id)}>{job.name}</button>)}
+        <small>The picked lines, or all of them</small>
       </div>}
       {going && <form className="editor-find" onSubmit={e => { e.preventDefault(); const n = Number(new FormData(e.currentTarget).get('line')); if (n) goTo(n) }}>
         <input autoFocus name="line" type="number" min={1} max={value.split('\n').length} placeholder={`Line (1 to ${value.split('\n').length})`} onKeyDown={e => { if (e.key === 'Escape') setGoing(false) }} />

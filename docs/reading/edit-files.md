@@ -11,6 +11,7 @@ You can change text, Markdown, web pages, code, LaTeX and spreadsheet cells righ
 While you edit:
 
 - **Find** (or <kbd>Ctrl</kbd> <kbd>F</kbd>) finds words, and **Replace all** replaces them.
+- **Lines** sorts the lines (A to Z or Z to A, with numbers in their order), puts the last first, removes repeats and empty lines, trims the ends, or changes the case. It works on the lines you picked, or on all of them. <kbd>Ctrl</kbd> <kbd>Z</kbd> undoes it.
 - <kbd>Tab</kbd> indents.
 - A **Markdown** file shows itself as it will look, beside the text as you type. On a phone, **Preview** switches between the text and how it will look.
 
