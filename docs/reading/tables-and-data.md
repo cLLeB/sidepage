@@ -56,6 +56,10 @@ Click **Tidy up** above the sheet, then what it needs:
 
 **Put it back** undoes each step. The file itself changes only when you save it, with **Save as**. When rows or columns move, formulas are kept as their answers.
 
+## Compare two spreadsheets
+
+Under **Read**, click **Compare two files** and pick two versions of a spreadsheet together. You see only the rows that differ: a changed cell with what it held before crossed out beside what it holds now, new rows in green and rows taken out in red. A row put in at the top does not make every row under it look changed. Tick **Every row** to see the whole sheet; each sheet has its tab at the foot, with a dot when something in it changed.
+
 ## Related
 
 - [Every other kind of file](/reading/more-kinds)

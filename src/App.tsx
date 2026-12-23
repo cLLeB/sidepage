@@ -140,6 +140,7 @@ const BringIn = lazy(() => import('./notes/BringIn'))
 const Stitch = lazy(() => import('./notes/Stitch'))
 const ShrinkPictures = lazy(() => import('./notes/Shrink'))
 const Duplicates = lazy(() => import('./notes/Duplicates'))
+const SheetDiff = lazy(() => import('./viewers/SheetDiff').then(m => ({ default: m.SheetDiff })))
 const PictureDiff = lazy(() => import('./viewers/PictureDiff').then(m => ({ default: m.PictureDiff })))
 // The tools that open as a sheet over everything (notes/ToolSheet.tsx), by the name they are opened by.
 const TOOL_SHEETS = {
@@ -358,6 +359,8 @@ export default function App() {
   const compareTwo = useCallback(async (a: File, b: File) => {
     const picture = (file: File) => /^image\/(?!svg)/.test(file.type) || /^(png|jpe?g|gif|webp|bmp|avif)$/.test(extensionOf(file.name)) || (KINDS.picture as readonly string[]).includes(extensionOf(file.name))
     if (picture(a) && picture(b)) { setPicturing([a, b]); return }
+    const table = (file: File) => (KINDS.sheet as readonly string[]).includes(extensionOf(file.name)) && extensionOf(file.name) !== 'numbers'
+    if (table(a) && table(b)) { setTabling([a, b]); return }
     const { textOf } = await import('./lib/encoding')
     setDiffing({ older: await textOf(a), newer: await textOf(b), olderName: a.name, newerName: b.name })
   }, [])
@@ -368,6 +371,7 @@ export default function App() {
   const [collaging, setCollaging] = useState(false)
   const [doubles, setDoubles] = useState(false)
   const [packing, setPacking] = useState(false)
+  const [tabling, setTabling] = useState<[File, File] | null>(null)
   const [diffing, setDiffing] = useState<{ older: string; newer: string; olderName: string; newerName: string } | null>(null)
   // A slim strip beside other apps (a computer only), and a note caught from one of them.
   const [strip, setStrip] = useState(false)
@@ -1270,7 +1274,7 @@ export default function App() {
     { id: 'study-pack', verb: 'study', name: 'Make a study pack', does: 'Notes, highlights, glossary and questions for this book, as one document to print', icon: BookMarked, needsBook: true, run: () => void makeStudyPack() },
     { id: 'timer', verb: 'study', name: 'Study timer', does: 'Study for a stretch, then take a break', icon: Timer, run: () => setTimeout(() => window.dispatchEvent(new Event('sidepage:timer')), 0) },
     { id: 'together', verb: 'study', name: 'Study together', does: 'A room for your study group: see where each is reading, follow someone, send a few words, play a quiz duel', icon: Users, run: openTogether },
-    { id: 'compare-files', verb: 'read', name: 'Compare two files', does: 'Two versions of a text, code or data file line by line, or two pictures one over the other: what changed', icon: GitCompareArrows, fresh: true,
+    { id: 'compare-files', verb: 'read', name: 'Compare two files', does: 'Two versions of a text or code file line by line, two spreadsheets cell by cell, or two pictures one over the other: what changed', icon: GitCompareArrows, fresh: true,
       run: () => void import('./lib/pdfTools').then(async ({ pickFiles }) => {
         const files = await pickFiles(['*'], 'Two files')
         if (files.length !== 2) { if (files.length) setNotice('Pick the two files to compare together, the older first by name.'); return }
@@ -1507,6 +1511,10 @@ export default function App() {
       </div></div>}
       {packing && <Suspense fallback={null}><PackFiles onClose={() => setPacking(false)} onGo={pack => { setPacking(false); void import('./lib/batch').then(({ zipFiles }) => zipFiles(setNotice, pack)).then(said => { if (said) setNotice(said) }, error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
       {doubles && <Suspense fallback={null}><Duplicates onClose={() => setDoubles(false)} /></Suspense>}
+      {tabling && <div className="palette-shade" onClick={() => setTabling(null)}><div className="palette diff-sheet" role="dialog" aria-label="Compare two spreadsheets" onClick={e => e.stopPropagation()}>
+        <button className="menu-x diff-close" aria-label="Close" onClick={() => setTabling(null)}><X size={16} aria-hidden /></button>
+        <Suspense fallback={null}><SheetDiff older={tabling[0]} newer={tabling[1]} /></Suspense>
+      </div></div>}
       {picturing && <div className="palette-shade" onClick={() => setPicturing(null)}><div className="palette diff-sheet" role="dialog" aria-label="Compare two pictures" onClick={e => e.stopPropagation()}>
         <button className="menu-x diff-close" aria-label="Close" onClick={() => setPicturing(null)}><X size={16} aria-hidden /></button>
         <Suspense fallback={null}><PictureDiff older={picturing[0]} newer={picturing[1]} /></Suspense>

@@ -309,6 +309,13 @@ export const FRENCH: Record<string, string> = {
   'Your file changes only when you save it.': 'Votre fichier ne change que lorsque vous l’enregistrez.',
   'Nothing here needed it.': 'Rien ici n’en avait besoin.',
   'Rows and columns turned.': 'Lignes et colonnes échangées.',
+  // ── Two spreadsheets compared ──
+  'Two versions of a text or code file line by line, two spreadsheets cell by cell, or two pictures one over the other: what changed': 'Deux versions d’un texte ou d’un code ligne par ligne, deux tableurs cellule par cellule, ou deux images superposées : ce qui a changé',
+  'Compare two spreadsheets': 'Comparer deux tableurs',
+  'Comparing them…': 'Comparaison…',
+  'Every row': 'Toutes les lignes',
+  'The two hold the very same cells.': 'Les deux contiennent exactement les mêmes cellules.',
+  'Only the first rows are shown.': 'Seules les premières lignes sont affichées.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -3142,5 +3149,6 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^(\d+) empty rows and columns taken out\.$/, '$1 ligne(s) et colonne(s) vides retirées.'],
   [/^([\d.,\s\u202f\u00a0]+) cells? split\.$/, '$1 cellule(s) coupée(s).'],
   [/^([\d.,\s\u202f\u00a0]+) cells? changed\.$/, '$1 cellule(s) modifiée(s).'],
+  [/^(\d+) changed, (\d+) new, (\d+) gone$/, '$1 modifiée(s), $2 nouvelle(s), $3 retirée(s)'],
   [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]

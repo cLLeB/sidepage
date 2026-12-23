@@ -3058,3 +3058,11 @@ body:has(.present) .first-tip { display: none; }
 .read-as { max-height: 50vh; overflow: auto; }
 /* A difference opened from two folders compared lies over their list. */
 .palette-shade:has(> .diff-sheet) { z-index: calc(var(--z-dialog) + 1); }
+/* Two versions of a spreadsheet (viewers/SheetDiff.tsx). */
+.sheet-diff { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.sheet-diff-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 12px 52px 12px 14px; border-bottom: 1px solid var(--border); font-size: 13px; } .sheet-diff-head .gone { color: #c62838; } .sheet-diff-head .new { color: #1d7f42; } .sheet-diff-head small { color: var(--muted); } .sheet-diff-head label { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; }
+.sheet-diff-body { flex: 1; min-height: 0; overflow: auto; }
+.sheet-diff table { border-collapse: separate; border-spacing: 0; font-size: 13px; } .sheet-diff :is(td, th) { padding: 5px 10px; border: solid var(--border); border-width: 0 1px 1px 0; text-align: left; vertical-align: top; } .sheet-diff td { max-width: 340px; overflow-wrap: anywhere; }
+.sheet-diff th { color: var(--muted); font-weight: 500; font-size: 12px; font-variant-numeric: tabular-nums; } .sheet-diff thead th { position: sticky; top: 0; background: var(--panel); text-align: center; }
+.sheet-diff tr.new td { background: color-mix(in srgb, #2ea05a 15%, transparent); } .sheet-diff tr.gone td { background: color-mix(in srgb, #e5484d 13%, transparent); } .sheet-diff td.on { background: color-mix(in srgb, #f4c400 20%, transparent); }
+.sheet-diff del { color: #c62838; } .sheet-diff ins { color: #1d7f42; text-decoration: none; font-weight: 600; } :is([data-theme='dark'], [data-theme='midnight']) .sheet-diff :is(del, .gone) { color: #ff8f94; } :is([data-theme='dark'], [data-theme='midnight']) .sheet-diff :is(ins, .new) { color: #7fd69c; }
