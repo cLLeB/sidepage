@@ -96,3 +96,11 @@ For a book scanned open, two pages at a time. Under **Keep**, click **Cut double
 ## Make a filled-in PDF final
 
 **Keep**, **Make a filled-in PDF final** saves a copy in which the answers typed into a form, the signatures, highlights and notes are part of the page itself. It looks the same in every PDF reader, and they can no longer be changed or taken off. If you have just filled in or marked the PDF here, save it first with **Save a copy with my marks**, then open that copy.
+
+## A PDF into Word
+
+**Keep**, **PDF into Word** makes a Word document you can go on writing in: the paragraphs flow again, and headings, bold and italic words, lists, tables and pictures come along. Page numbers and the lines repeated at the top or foot of every page are left out. It is made for changing the text, not for looking the same to the millimetre: check a page with a complicated layout.
+
+For an e-book, Markdown, OpenDocument or a web page, use **⋯** at the top of the tab, then **Convert to…**.
+
+A scan has no words in it: [make it searchable](#a-searchable-copy-of-a-scanned-pdf) first.

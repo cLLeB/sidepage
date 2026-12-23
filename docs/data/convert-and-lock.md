@@ -17,7 +17,7 @@ Every file has a **⋯** at the top of its tab, with what any file can have done
 
 ## Convert a document into another kind
 
-For Word, OpenDocument, EPUB, Markdown, HTML, LaTeX, RTF, Typst, Jupyter and more, **⋯**, **Convert to…** makes a copy as:
+For PDF, Word, OpenDocument, EPUB, Markdown, HTML, LaTeX, RTF, Typst, Jupyter and more, **⋯**, **Convert to…** makes a copy as:
 
 **Word**, **OpenDocument**, **E-book (EPUB)**, **Markdown**, **Web page**, **PowerPoint**, **LaTeX**, **Typst**, **Rich text** or **Plain text**.
 

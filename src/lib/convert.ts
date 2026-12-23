@@ -29,7 +29,8 @@ export const WRITES = [
 const BINARY_IN = ['docx', 'odt', 'epub']
 const BINARY_OUT = ['docx', 'odt', 'epub3', 'pptx']
 
-export const canConvert = (name: string) => extensionOf(name) in READS
+// (A PDF is made into a Word document first, lib/pdfWord.ts, and from that into the others.)
+export const canConvert = (name: string) => extensionOf(name) in READS || extensionOf(name) === 'pdf'
 
 type Pandoc = { convert(options: Record<string, unknown>, stdin: string | null, files: Record<string, Blob | string>): Promise<{ stdout: string; stderr: string; files: Record<string, Blob | string> }> }
 let pandoc: Promise<Pandoc> | null = null
@@ -58,6 +59,11 @@ export async function convertFile(file: File, to: (typeof WRITES)[number]['to'],
 }
 // The converted file's bytes, kept rather than saved (to edit an OpenDocument or RTF file in the Word editor, say).
 export async function convertToBytes(file: File, to: (typeof WRITES)[number]['to'], onStep?: (step: string) => void): Promise<Uint8Array> {
+  if (extensionOf(file.name) === 'pdf') {
+    const word = await (await import('./pdfWord')).pdfAsWord(file, onStep)
+    if (to === 'docx') return word
+    return convertToBytes(new File([word as BlobPart], `${baseName(file.name)}.docx`), to, onStep)
+  }
   const from = READS[extensionOf(file.name)]
   if (!from) throw new Error('Pandoc does not read this kind of file.')
   const engine = await loadPandoc(onStep)

@@ -178,6 +178,12 @@ export const FRENCH: Record<string, string> = {
   'Choose PDFs': 'Choisir des PDF',
   'Fronts and backs scanned apart: a page from each in turn': 'Rectos et versos numérisés à part : une page de chacun à tour de rôle',
   'The backs were scanned from the last page to the first': 'Les versos ont été numérisés de la dernière page à la première',
+  // ── A PDF into Word ──
+  'PDF into Word': 'PDF en Word',
+  'A document to go on writing in: its paragraphs, headings, lists, tables and pictures (for an e-book or Markdown, see ⋯, Convert to…)': 'Un document à continuer d’écrire : ses paragraphes, titres, listes, tableaux et images (pour un livre numérique ou Markdown, voir ⋯, Convertir en…)',
+  'Writing the Word document…': 'Écriture du document Word…',
+  'Saved as a Word document.': 'Enregistré comme document Word.',
+  'This PDF has no words to take: its pages are pictures. Make it searchable first, from its tools.': 'Ce PDF n’a pas de mots à reprendre : ses pages sont des images. Rendez-le d’abord cherchable, depuis ses outils.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -2999,5 +3005,6 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Saved (\d+) PDFs, together in a zip\.$/, '$1 PDF enregistrés, ensemble dans un zip.'],
   [/^Write pages between 1 and (\d+), such as 1-3, 4-10, 11-\.$/, 'Écrivez des pages entre 1 et $1, comme 1-3, 4-10, 11-.'],
   [/^“(.+)” is locked\. Take its password off first, then try again\.$/, '« $1 » est verrouillé. Retirez d’abord son mot de passe, puis réessayez.'],
+  [/^Reading page (\d+) of (\d+)…$/, 'Lecture de la page $1 sur $2…'],
   [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]
