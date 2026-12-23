@@ -239,8 +239,22 @@ export function FirstTip({ ext, features, onMore }: { ext: string; features: Fea
   // the same kind does not bring it back); it goes by itself after a few seconds unless the pointer rests on it.
   const [fresh, setFresh] = useState<string[]>([])
   const first = !!kind && !!these.length && !toldAbout(ext)
-  useEffect(() => { if (first) { tell(ext); setFresh(f => f.includes(ext) ? f : [...f, ext]) } }, [first, ext])
-  const showing = fresh.includes(ext) && !gone.includes(ext)
+  // It waits for the file to be on show, and steps aside for one that could not be opened (on a slow device that is
+  // only known a while later): such a file has none of these things to offer.
+  const [message, setMessage] = useState(false)
+  const watching = first || (fresh.includes(ext) && !gone.includes(ext))
+  useEffect(() => {
+    if (!watching) return
+    let clear = 0
+    const look = window.setInterval(() => {
+      const said = [...document.querySelectorAll('.viewer-message')].some(el => el.checkVisibility?.({ visibilityProperty: true }) ?? true)
+      setMessage(said)
+      clear = said ? 0 : clear + 1
+      if (clear === 3 && first) { tell(ext); setFresh(f => f.includes(ext) ? f : [...f, ext]) }
+    }, 400)
+    return () => clearInterval(look)
+  }, [watching, first, ext])
+  const showing = fresh.includes(ext) && !gone.includes(ext) && !message
   const [held, setHeld] = useState(false)
   useEffect(() => {
     if (!showing || held) return
