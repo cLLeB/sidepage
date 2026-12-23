@@ -91,6 +91,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | What takes up the room | A folder drawn as tiles as large as its files |
 | Compare two folders | What is only in one, and what is not the same |
 | Rename many files | Copies with numbers, dates or other words in their names |
+| Convert a data file | JSON, YAML, TOML, XML, CSV and Excel, one into another |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |
 | Bring in notes from another app | Obsidian, Notion, Google Keep, Evernote or plain files |

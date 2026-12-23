@@ -265,6 +265,11 @@ export const FRENCH: Record<string, string> = {
   'That is not a checksum.': 'Ce n’est pas une somme de contrôle.',
   'It matches: the file is whole and unchanged.': 'Elle correspond : le fichier est entier et inchangé.',
   'It does not match: this is another file, or it was damaged on the way.': 'Elle ne correspond pas : c’est un autre fichier, ou il a été abîmé en route.',
+  // ── Data converted ──
+  'Convert a data file': 'Convertir un fichier de données',
+  'JSON, YAML, TOML, XML, CSV and Excel, one into another: open it, then ⋯, Convert to…': 'JSON, YAML, TOML, XML, CSV et Excel, de l’un à l’autre : ouvrez-le, puis ⋯, Convertir en…',
+  'Table as CSV': 'Tableau en CSV',
+  'Table as Excel (.xlsx)': 'Tableau en Excel (.xlsx)',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -3093,5 +3098,6 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Not found in the (\d+) files looked in\.(?: ([\d.,\s\u202f\u00a0]+) files? could not be read\.)?$/, (_, all: string, missed?: string) => `Introuvable dans les ${all} fichiers parcourus.${missed ? ` ${missed} fichier(s) illisible(s).` : ''}`],
   [/^Saved (\d+) copies under their new names, in a zip\.$/, '$1 copies enregistrées sous leurs nouveaux noms, dans un zip.'],
   [/^Packing… (\d+)%$/, 'Compression… $1 %'],
+  [/^It could not be read: (.+)$/, 'Lecture impossible : $1'],
   [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]

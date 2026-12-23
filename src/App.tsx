@@ -1331,6 +1331,7 @@ export default function App() {
     { id: 'folder-sizes', verb: 'keep', name: 'What takes up the room', does: 'A folder drawn as tiles as large as its files, to see at a glance what fills it', icon: ChartPie, fresh: true, run: () => setToolSheet('folder-sizes') },
     { id: 'duplicates', verb: 'keep', name: 'Find files kept twice', does: 'The files of a folder with the very same contents, whatever they are called, and the room they take', icon: CopyCheck, fresh: true, run: () => setDoubles(true) },
     { id: 'rename-files', verb: 'keep', name: 'Rename many files', does: 'Numbered, dated by the day a photo was taken, or with some words replaced: copies under their new names', icon: PencilLine, fresh: true, run: () => setToolSheet('rename-files') },
+    { id: 'data-convert', verb: 'keep', name: 'Convert a data file', does: 'JSON, YAML, TOML, XML, CSV and Excel, one into another: open it, then ⋯, Convert to…', icon: ArrowLeftRight, kinds: ['json', 'yaml', 'yml', 'toml', 'xml', 'jsonl', ...TABLES], fresh: true, run: () => pickAndOpen('Data', ['json', 'yaml', 'yml', 'toml', 'xml', 'jsonl', ...TABLES])() },
     { id: 'zip', verb: 'keep', name: 'Pack files into a zip or 7z', does: 'Pick files; they are packed together into one zip or 7z to send or keep, locked with a password if you like', icon: ArchiveIcon, fresh: true,
       run: () => setPacking(true) },
     { id: 'pictures-jpeg', verb: 'keep', name: 'Convert pictures to JPEG', does: 'Many at once: iPhone photos (HEIC), camera RAW, Photoshop, TIFF, PNG and more', icon: ImageIcon, fresh: true,

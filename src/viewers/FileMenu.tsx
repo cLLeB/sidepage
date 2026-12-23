@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { ArrowRightLeft, Download, Expand, FolderOpen, Hash, Info, Lock, MoreHorizontal, Printer, Share2 } from 'lucide-react'
 import { onDisk, pathOf, sizeOnDisk } from '../lib/disk'
 import { WRITES, canConvert, convertFile } from '../lib/convert'
+import { convertData, DATA_WRITES, dataTargets, type DataWrite } from '../lib/dataConvert'
 import { Menu } from '../ui'
 import { PICTURE_EXTENSIONS, extensionOf, saveFileAs } from '../lib/platform'
 import { shareFile } from '../lib/share'
@@ -77,11 +78,13 @@ export function FileMenu({ file }: { file: File }) {
   const kind = extensionOf(file.name).toUpperCase()
   // One kind of document into another, by Pandoc.
   const [converting, setConverting] = useState('')
-  const convertTo = (to: (typeof WRITES)[number]['to']) => {
+  const convertTo = (to: (typeof WRITES)[number]['to'] | DataWrite) => {
     setConverting('Starting…')
-    void convertFile(file, to, setConverting).then(() => setConverting('Saved.'), error => setConverting(String((error as Error)?.message ?? error)))
+    const data = DATA_WRITES.find(w => w.to === to)
+    void (data ? convertData(file, data.to) : convertFile(file, to as (typeof WRITES)[number]['to'], setConverting)).then(() => setConverting('Saved.'), error => setConverting(String((error as Error)?.message ?? error)))
   }
   const own = extensionOf(file.name)
+  const asData = onDisk(file) ? [] : dataTargets(file.name)
   // A file read where it lies on the computer (a film, an offline library): Sidepage never holds it whole, so it is
   // shown in its folder rather than copied, printed or summed.
   const kept = onDisk(file)
@@ -101,10 +104,11 @@ export function FileMenu({ file }: { file: File }) {
         {!kept && <button onClick={() => { close(); void file.arrayBuffer().then(bytes => saveFileAs(file.name, new Uint8Array(bytes))) }}><Download size={16} />Save a copy</button>}
         {!kept && <button onClick={() => { close(); void shareFile(file).catch(() => {}) }}><Share2 size={16} />Share</button>}
         <button onClick={() => { close(); alone() }}><Expand size={16} />This file alone, full screen</button>
-        {canConvert(file.name) && <label className="file-menu-convert"><ArrowRightLeft size={16} />
-          <select className="stay" value="" aria-label="Convert to" onChange={e => { if (e.target.value) convertTo(e.target.value as (typeof WRITES)[number]['to']) }}>
+        {(canConvert(file.name) || asData.length > 0) && <label className="file-menu-convert"><ArrowRightLeft size={16} />
+          <select className="stay" value="" aria-label="Convert to" onChange={e => { if (e.target.value) convertTo(e.target.value as Parameters<typeof convertTo>[0]) }}>
             <option value="">Convert to…</option>
-            {WRITES.filter(w => w.ext !== own && !(w.ext === 'md' && (own === 'md' || own === 'markdown'))).map(w => <option key={w.to} value={w.to}>{w.name}</option>)}
+            {asData.map(w => <option key={w.to} value={w.to}>{w.name}</option>)}
+            {canConvert(file.name) && WRITES.filter(w => w.ext !== own && !(w.ext === 'md' && (own === 'md' || own === 'markdown'))).map(w => <option key={w.to} value={w.to}>{w.name}</option>)}
           </select></label>}
         {converting && <p className="file-menu-note">{converting}</p>}
         {own !== 'age' && <button className="stay" onClick={() => setLocking(!locking)}><Lock size={16} />Lock with a password</button>}

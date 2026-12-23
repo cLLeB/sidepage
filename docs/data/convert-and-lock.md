@@ -57,6 +57,12 @@ Some sites give a **checksum** (MD5, SHA-1, SHA-256 and others) beside a downloa
 
 A file read where it lies on the computer, such as a film or an offline library, has no checksum here.
 
+## Convert data: JSON, YAML, TOML, XML and tables
+
+Open the file, then its **⋯** menu, **Convert to…**, and choose **JSON**, **YAML**, **TOML**, **XML**, **Table as CSV** or **Table as Excel**. A spreadsheet can be made into any of them too, a list with one entry for each row.
+
+When data becomes a table, the first list in it makes the rows, and what lies deeper gets a column such as **address.city**. TOML has no way to write an empty value, so those are left out.
+
 ## Related
 
 - [Edit and save files](/reading/edit-files)
