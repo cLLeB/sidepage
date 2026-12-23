@@ -6,6 +6,8 @@ import { Menu, Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen } from './Aside'
 import { SqlPane } from './SqlPane'
 import { PivotCard } from './Pivot'
+import { uiLocale } from '../lib/language'
+import { MODEL_WRITES, type Measures } from '../lib/modelSave'
 import { ChangeSheet, TagsSheet } from './RecordingSheets'
 import { canTag, type Change, type Tags } from '../lib/recordingChange'
 import { SheetTidyCard } from './SheetTidy'
@@ -96,6 +98,12 @@ export function ModelView({ file }: { file: File }) {
     viewer.current?.GetViewer?.().SetEdgeSettings?.(new OV.EdgeSettings(!edges, new OV.RGBColor(isDark() ? 220 : 30, isDark() ? 220 : 30, isDark() ? 220 : 30), 1))
     setEdges(!edges)
   })
+  // The model itself in another format, and how big it is (lib/modelSave.ts).
+  const [measures, setMeasures] = useState<Measures | null>(null)
+  const measure = () => { const model = viewer.current?.GetModel?.(); if (model) void import('../lib/modelSave').then(({ measureModel }) => measureModel(model)).then(setMeasures, error => setState(addonProblem(error))) }
+  const saveAs = (ext: Parameters<typeof import('../lib/modelSave').saveModel>[2]) => { const model = viewer.current?.GetModel?.(); if (model) void import('../lib/modelSave').then(({ saveModel }) => saveModel(model, file.name, ext)).catch(error => setSaveSaid(addonProblem(error))) }
+  const [saveSaid, setSaveSaid] = useState('')
+  const count = (n: number, digits = 2) => n.toLocaleString(uiLocale(), { maximumFractionDigits: n >= 100 ? 0 : digits })
   const savePicture = () => {
     const inner = viewer.current?.GetViewer?.(), box = host.current?.getBoundingClientRect()
     if (!inner || !box) return
@@ -106,10 +114,24 @@ export function ModelView({ file }: { file: File }) {
     <Frame state={state} bar={<>
       <Tool quiet icon={Gauge} label="Fit" hint="Fit the whole model in view" onClick={fit} />
       <Tool quiet icon={Box} label="Edges" hint="Draw the model's edges as lines" on={edges} onClick={toggleEdges} />
-      <Tool quiet icon={Download} label="Save as a picture" onClick={savePicture} />
+      {!state && <Tool quiet icon={Ruler} label="Measures" hint="How big the model is, and whether it is closed, as a printer needs" on={!!measures} onClick={() => measures ? setMeasures(null) : measure()} />}
+      {!state && <Menu icon={Download} label="Save as" quiet>
+        <div className="picture-menu">
+          <button onClick={savePicture}><Camera size={16} />This view as a picture</button>
+          {MODEL_WRITES.filter(w => w.ext !== extensionOf(file.name)).map(w => <button key={w.ext} onClick={() => saveAs(w.ext)}><Download size={16} />{w.name}</button>)}
+          {saveSaid && <p className="menu-note" role="status">{saveSaid}</p>}
+        </div>
+      </Menu>}
       <Tool quiet icon={Camera} label="Picture into notes" hint="Put this view of the model into your notes" onClick={snap} />
     </>}>
       <div ref={host} className="addon-fill" />
+      {measures && <dl className="model-measures">
+        <div><dt>Size</dt><dd translate="no">{measures.size.map(n => count(n)).join(' × ')} {measures.unit}</dd></div>
+        <div><dt>Triangles</dt><dd translate="no">{count(measures.triangles)}</dd></div>
+        <div><dt>Surface</dt><dd translate="no">{measures.surface === null ? '—' : `${count(measures.surface)} ${measures.unit && `${measures.unit}²`}`}</dd></div>
+        <div><dt>Volume</dt><dd translate={measures.volume === null ? undefined : 'no'}>{measures.volume === null ? 'None: it is not closed' : `${count(measures.volume)} ${measures.unit && `${measures.unit}³`}`}</dd></div>
+        {!measures.unit && <p className="menu-note">The file does not say its unit. For 3D printing it is nearly always the millimetre.</p>}
+      </dl>}
     </Frame>
   )
 }

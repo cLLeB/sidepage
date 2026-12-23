@@ -35,7 +35,7 @@ Zoom with **−** and **+** (or <kbd>Ctrl</kbd> and the wheel). **Save as PNG**,
 
 ## 3D models, molecules, circuit boards
 
-- **3D and CAD models**: turn and zoom; **Fit**, **Edges** (draws the model's edges as lines), **Save as a picture**, **Picture into notes**.
+- **3D and CAD models**: turn and zoom; **Fit**, **Edges** (draws the model's edges as lines), **Picture into notes**. **Measures** says how big it is, its surface and its volume (only a closed model has one, and only a closed one prints well). **Save as** keeps this view as a picture, or the model as **STL** for a 3D printer, **OBJ**, **GLB**, **PLY** or **OFF**, from whatever format it came in.
 - **Molecules and proteins**: **Ribbons**, **Sticks** or **Spheres**; **Spin**; save or put the view into notes.
 - **KiCad** schematics and boards: with layers, nets and parts.
 - **Gerber** files: zoom; **Save as SVG**; **Picture into notes**.

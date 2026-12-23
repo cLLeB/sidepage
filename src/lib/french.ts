@@ -490,6 +490,18 @@ export const FRENCH: Record<string, string> = {
   'Code 39 has only capitals, numbers and - . $ / + %': 'Le Code 39 n’a que des majuscules, des chiffres et - . $ / + %',
   'Too long for a barcode. A QR code holds more.': 'Trop long pour un code-barres. Un code QR contient plus.',
   'A barcode has no accents or other alphabets. A QR code does.': 'Un code-barres n’a ni accents ni autres alphabets. Un code QR, si.',
+  // ── 3D models measured and saved ──
+  'Measures': 'Mesures',
+  'How big the model is, and whether it is closed, as a printer needs': 'La taille du modèle, et s’il est fermé, comme le veut une imprimante',
+  'This view as a picture': 'Cette vue en image',
+  'STL, for a 3D printer': 'STL, pour une imprimante 3D',
+  'OBJ, for most 3D programs': 'OBJ, pour la plupart des logiciels 3D',
+  'GLB, for the web, PowerPoint and phones': 'GLB, pour le web, PowerPoint et les téléphones',
+  'Triangles': 'Triangles',
+  'Surface': 'Surface',
+  'None: it is not closed': 'Aucun : il n’est pas fermé',
+  'The file does not say its unit. For 3D printing it is nearly always the millimetre.': 'Le fichier ne dit pas son unité. Pour l’impression 3D, c’est presque toujours le millimètre.',
+  'This model could not be saved in that format.': 'Ce modèle n’a pas pu être enregistré dans ce format.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
