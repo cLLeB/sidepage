@@ -39,6 +39,9 @@ function SlideReader({ file, onEdit }: { file: File; onEdit?: () => void }) {
   const [controller, setController] = useState<PptxViewerController | null>(null)
   const [flip, setFlip] = useState(prefersFlip)
   const [presenting, setPresenting] = useState(false)
+  // The speaker's notes, read from the deck for the Presenter View.
+  const [speakerNotes, setSpeakerNotes] = useState<string[]>([])
+  useEffect(() => { let gone = false; void import('../lib/pptNotes').then(({ pptNotes }) => pptNotes(file)).then(found => { if (!gone) setSpeakerNotes(found) }, () => {}); return () => { gone = true } }, [file])
   // F5 presents from the start, Shift+F5 from this slide, as in PowerPoint.
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'F5' && count && placeNow()?.book === file.name) { e.preventDefault(); if (!e.shiftKey) setSlide(0); setPresenting(true) } }
@@ -108,7 +111,7 @@ function SlideReader({ file, onEdit }: { file: File; onEdit?: () => void }) {
           />
         </div>
         {turning && <SlidesView controller={controller} count={count} start={slide} onSlide={setSlide} />}
-        {presenting && <Present slides={() => [...document.querySelectorAll<HTMLElement>('.ppt-host .rpv-normalized-slide')]} start={slide}
+        {presenting && <Present slides={() => [...document.querySelectorAll<HTMLElement>('.ppt-host .rpv-normalized-slide')]} start={slide} notes={index => speakerNotes[index] ?? ''}
           onSlide={index => { setSlide(index); void controller?.goToSlide(index) }} onClose={() => setPresenting(false)} />}
       </div>
     </div>

@@ -150,7 +150,7 @@ function OdpDeckView({ file, onSaved }: { file: File; onSaved(next: File): void 
             </section>
           ) })}
         </div>
-        {presenting && <Present slides={() => [...(host.current?.querySelectorAll<HTMLElement>('.odp-slide') ?? [])]} start={slide}
+        {presenting && <Present slides={() => [...(host.current?.querySelectorAll<HTMLElement>('.odp-slide') ?? [])]} start={slide} notes={index => order.map(i => deck?.slides[i]).filter(Boolean)[index]?.notes ?? ''}
           onSlide={index => { setSlide(index); go(index) }} onClose={() => setPresenting(false)} />}
       </div>
     </div>

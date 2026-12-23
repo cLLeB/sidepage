@@ -2945,3 +2945,27 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .md-outline button { display: block; width: 100%; padding: 5px 8px; border: 0; border-radius: 7px; background: none; color: var(--muted); font: inherit; font-size: 13px; text-align: left; line-height: 1.35; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .md-outline button:hover { background: var(--hover); color: var(--text); }
 .md-outline button.on { color: var(--text); font-weight: 600; background: color-mix(in srgb, var(--accent) 9%, transparent); }
+/* PowerPoint's slide show tools (viewers/Present.tsx): black and white screens, laser, pen, and the Presenter View. */
+.present-area { position: absolute; inset: 0; }
+.present-screen { position: absolute; inset: 0; z-index: 2; }
+.present-screen.black { background: #000; } .present-screen.white { background: #fff; }
+.present-ink { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
+.present.with-pen, .present.with-pen:not(.still) { cursor: crosshair; }
+.present.with-laser, .present.with-laser:not(.still) { cursor: none; }
+.present-laser { position: fixed; z-index: 4; width: 14px; height: 14px; translate: -50% -50%; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 6px 3px rgb(255 40 40 / 0.65), 0 0 18px 6px rgb(255 40 40 / 0.3); pointer-events: none; }
+.present-bar { z-index: 5; }
+.present-bar button.on { background: rgb(255 255 255 / 0.22); }
+.present.presenter { background: #1b1c20; cursor: default; }
+.present.presenter .present-area { inset: 20px calc(34% + 20px) 76px 20px; }
+.present.presenter .present-progress { display: none; }
+.present-side { position: absolute; top: 20px; right: 20px; bottom: 76px; width: calc(34% - 20px); display: flex; flex-direction: column; gap: 10px; cursor: auto; user-select: text; }
+.present-next-label { color: rgb(255 255 255 / 0.6); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; }
+.present-next { position: relative; flex: none; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #000; }
+.present-notes { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; border-radius: 8px; background: rgb(255 255 255 / 0.06); font-size: clamp(16px, 1.5vw, 22px); line-height: 1.5; white-space: pre-wrap; }
+.present-none { color: rgb(255 255 255 / 0.45); }
+.present-time { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / 0.75); }
+.present-time b { font-size: 26px; color: #fff; }
+.present-time button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.1); color: #fff; cursor: pointer; }
+.present-time span:first-of-type { margin-left: auto; }
+/* Nothing over a slide show. */
+body:has(.present) .first-tip { display: none; }
