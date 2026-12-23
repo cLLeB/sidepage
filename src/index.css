@@ -3076,3 +3076,5 @@ body:has(.present) .first-tip { display: none; }
 
 /* How big a 3D model is, over a corner of it. */
 .model-measures { position: absolute; z-index: 4; left: 14px; bottom: 14px; display: grid; gap: 4px; max-width: 280px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 2px 14px rgb(0 0 0 / 0.16); font-size: 13px; font-variant-numeric: tabular-nums; } .model-measures > div { display: flex; justify-content: space-between; gap: 18px; } .model-measures dt { color: var(--muted); } .model-measures dd { margin: 0; text-align: right; } .model-measures .menu-note { margin: 4px 0 0; }
+/* The names a document keeps. */
+.file-menu-who { display: grid; gap: 5px; margin: 0; font-size: 12.5px; } .file-menu-who dt { color: var(--muted); font-size: 11.5px; } .file-menu-who dd { margin: 0; overflow-wrap: anywhere; }

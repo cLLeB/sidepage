@@ -504,6 +504,20 @@ export const FRENCH: Record<string, string> = {
   'This model could not be saved in that format.': 'Ce modèle n’a pas pu être enregistré dans ce format.',
   // ── A map as KML ──
   'KML, for Google Earth and My Maps': 'KML, pour Google Earth et My Maps',
+  // ── The names kept in a document ──
+  'Names kept in it': 'Noms gardés dedans',
+  'Save a copy without them': 'Enregistrer une copie sans eux',
+  'It names no one.': 'Il ne nomme personne.',
+  'What is written in the document itself stays as it is.': 'Ce qui est écrit dans le document même reste tel quel.',
+  'Author': 'Auteur',
+  'Last saved by': 'Enregistré en dernier par',
+  'Company': 'Entreprise',
+  'Manager': 'Responsable',
+  'Its own fields': 'Ses propres champs',
+  'Comments and changes': 'Commentaires et modifications',
+  'Accounts': 'Comptes',
+  'The folder it was in': 'Le dossier où il était',
+  'Printed by': 'Imprimé par',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',

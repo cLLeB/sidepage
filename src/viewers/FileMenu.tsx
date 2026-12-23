@@ -1,13 +1,14 @@
 import { uiLocale } from '../lib/language'
 import { useEffect, useState } from 'react'
-import { ArrowRightLeft, Download, Expand, FolderOpen, Hash, Info, Lock, MoreHorizontal, Printer, Share2 } from 'lucide-react'
+import { ArrowRightLeft, Download, Expand, FolderOpen, Hash, Info, Lock, MoreHorizontal, Printer, Share2, UserX } from 'lucide-react'
 import { onDisk, pathOf, sizeOnDisk } from '../lib/disk'
 import { WRITES, canConvert, convertFile } from '../lib/convert'
 import { convertData, DATA_WRITES, dataTargets, type DataWrite } from '../lib/dataConvert'
 import { Menu } from '../ui'
-import { PICTURE_EXTENSIONS, extensionOf, saveFileAs } from '../lib/platform'
+import { PICTURE_EXTENSIONS, baseName, extensionOf, saveFileAs } from '../lib/platform'
 import { shareFile } from '../lib/share'
 import { readSum, sumOf, SUMS, type Sum } from '../lib/checksum'
+import { hasDetails, officeDetails, withoutDetails, type Detail } from '../lib/officeDetails'
 import { sizeOf } from './MoreViews'
 
 // What every file can have done to it, whatever kind it is, kept in one quiet menu at the top of its tab so the
@@ -73,8 +74,27 @@ function Checksum({ file }: { file: File }) {
   )
 }
 
+// Who the document says made it, and a copy that does not say (lib/officeDetails.ts).
+function WhoMade({ file }: { file: File }) {
+  const [found, setFound] = useState<Detail[] | null>(null)
+  const [said, setSaid] = useState('')
+  const wrong = (error: unknown) => setSaid(String((error as Error)?.message ?? error))
+  useEffect(() => { let gone = false; officeDetails(file).then(list => { if (!gone) setFound(list) }, error => { if (!gone) wrong(error) }); return () => { gone = true } }, [file])
+  const save = () => void withoutDetails(file).then(bytes => saveFileAs(`${baseName(file.name)} (no names).${extensionOf(file.name)}`, bytes)).then(() => setSaid('Saved.'), wrong)
+  return (
+    <div className="file-menu-lock">
+      {found && (found.length ? <>
+        <dl className="file-menu-who">{found.map(one => <div key={one.what}><dt>{one.what}</dt><dd translate="no">{one.said}</dd></div>)}</dl>
+        <button className="stay" onClick={save}>Save a copy without them</button>
+      </> : <small>It names no one.</small>)}
+      <small role="status">{said || (found?.length ? 'What is written in the document itself stays as it is.' : '')}</small>
+    </div>
+  )
+}
+
 export function FileMenu({ file }: { file: File }) {
   const [sums, setSums] = useState(false)
+  const [who, setWho] = useState(false)
   const kind = extensionOf(file.name).toUpperCase()
   // One kind of document into another, by Pandoc.
   const [converting, setConverting] = useState('')
@@ -119,6 +139,8 @@ export function FileMenu({ file }: { file: File }) {
         </form>}
         {!kept && <button className="stay" aria-expanded={sums} onClick={() => setSums(!sums)}><Hash size={16} />Checksum</button>}
         {sums && <Checksum file={file} />}
+        {!kept && hasDetails(file.name) && <button className="stay" aria-expanded={who} onClick={() => setWho(!who)}><UserX size={16} />Names kept in it</button>}
+        {who && <WhoMade file={file} />}
         {where && <button onClick={() => { close(); showInFolder() }}><FolderOpen size={16} />Show in its folder</button>}
         <p className="file-menu-note"><Info size={13} />{kept ? 'Read where it lies on this computer, never copied.' : where ? 'Edits are saved back into this file when you press Save.' : 'Opened in Sidepage; the file itself is never changed.'}</p>
       </div>}

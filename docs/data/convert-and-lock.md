@@ -13,6 +13,7 @@ Every file has a **⋯** at the top of its tab, with what any file can have done
 | **Convert to…** | Another kind of document (below) |
 | **Lock with a password** | A locked copy (below) |
 | **Checksum** | A fingerprint of the file, to check it is the one you meant, or that a download is whole. Click it to copy |
+| **Names kept in it** | For Word, Excel, PowerPoint and OpenDocument: who it says made it, and a copy without that (below) |
 | **Show in its folder** | In the desktop app, opens the folder the file is in |
 
 ## Convert a document into another kind
@@ -33,6 +34,12 @@ For recordings, see [Convert and cut](/reading/recordings#convert-and-cut). For 
 A copy ending in **.age** is saved. It opens in Sidepage, or in any [age](https://age-encryption.org) program, with the password. **Keep the password safe: a lost password cannot be recovered.** The file you locked is left as it was.
 
 To lock a PDF so that any PDF reader asks for the password, use **Lock a PDF with a password** instead (see [More tools for PDFs](/reading/pdf-tools#passwords-and-smaller-pdfs)).
+
+## Take your name out of a document
+
+Word, Excel, PowerPoint and OpenDocument files keep the name of whoever wrote them, the company, the names on comments and tracked changes, and sometimes the folder they were in. Before you hand one in or publish it, open its **⋯** menu, click **Names kept in it** to see what is there, and **Save a copy without them**.
+
+Comments and tracked changes stay, signed only **Author**. What is written on the pages, and details inside the pictures in it, are left as they are. For a photo, use the details of the [picture](/reading/pictures) itself.
 
 ## Pack files into a zip
 
