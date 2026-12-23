@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { SHEETS, type Sheets } from '../lib/pdfSheets'
+import { useEffect, useState } from 'react'
+import { SHEETS, type PdfDetails, type Sheets } from '../lib/pdfSheets'
 
 // The card for several pages on a sheet, or a booklet (lib/pdfSheets.ts sheetsPdf), over the pages as the watermark
 // card is. What was chosen last time is offered again.
@@ -31,6 +31,32 @@ export function PdfSheetsCard({ onCancel, onSave }: { onCancel(): void; onSave(s
       </label>
       <label className="pdf-stamp-check"><input type="checkbox" checked={sheets.border} onChange={e => setSheets({ ...sheets, border: e.target.checked })} /> A thin line around each page</label>
       <span><button type="button" onClick={onCancel}>Cancel</button><button className="primary">Save a copy</button></span>
+    </form>
+  )
+}
+
+// A PDF's title, author, subject and keywords (lib/pdfSheets.ts), read from the file and written into a copy.
+export function PdfDetailsCard({ file, onCancel, onSave, onProblem }: { file: File; onCancel(): void; onSave(details: PdfDetails): void; onProblem(error: unknown): void }) {
+  const [details, setDetails] = useState<PdfDetails | null>(null)
+  useEffect(() => {
+    let gone = false
+    void import('../lib/pdfSheets').then(({ readPdfDetails }) => readPdfDetails(file)).then(found => { if (!gone) setDetails(found) }, error => { if (!gone) onProblem(error) })
+    return () => { gone = true }
+    // Read once for the file: what the parent hands over anew each time it draws does not start it again.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [file])
+  if (!details) return null
+  const row = (key: keyof PdfDetails, name: string, hint: string) => <label>{name}<input value={details[key]} onChange={e => setDetails({ ...details, [key]: e.target.value })} placeholder={hint} /></label>
+  const nothing = !Object.values(details).some(value => value.trim())
+  return (
+    <form className="pdf-lock-card pdf-stamp-card" onSubmit={e => { e.preventDefault(); onSave(details) }}>
+      <b>Title, author and keywords</b>
+      <p>What the PDF says about itself: library apps, search and the window's title show it. Written into a copy.</p>
+      {row('title', 'Title', 'The name of the work')}
+      {row('author', 'Author', 'Who wrote it')}
+      {row('subject', 'Subject', 'What it is about')}
+      {row('keywords', 'Keywords', 'Words to find it by, with commas')}
+      <span><button type="button" disabled={nothing} onClick={() => setDetails({ title: '', author: '', subject: '', keywords: '' })}>Empty all</button><button type="button" onClick={onCancel}>Cancel</button><button className="primary">Save a copy</button></span>
     </form>
   )
 }

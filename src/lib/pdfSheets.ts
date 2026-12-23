@@ -66,3 +66,25 @@ export async function sheetsPdf(file: File, { how, paper, border }: Sheets): Pro
   const sides = out.getPageCount()
   return { sides, papers: Math.ceil(sides / 2) }
 }
+
+// A PDF's own title, author, subject and keywords, as Acrobat's Document Properties shows and changes them.
+export type PdfDetails = { title: string; author: string; subject: string; keywords: string }
+export async function readPdfDetails(file: File): Promise<PdfDetails> {
+  const { PDFDocument } = await import('pdf-lib')
+  const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false })
+  if (doc.isEncrypted) throw new Error('This PDF is locked. Take its password off first, then try again.')
+  const read = (get: () => string | undefined) => { try { return get() ?? '' } catch { return '' } }
+  return { title: read(() => doc.getTitle()), author: read(() => doc.getAuthor()), subject: read(() => doc.getSubject()), keywords: read(() => doc.getKeywords()) }
+}
+export async function savePdfDetails(file: File, details: PdfDetails) {
+  const { PDFDocument, PDFName } = await import('pdf-lib')
+  const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false })
+  doc.setTitle(details.title.trim(), { showInWindowTitleBar: !!details.title.trim() })
+  doc.setAuthor(details.author.trim())
+  doc.setSubject(details.subject.trim())
+  doc.setKeywords([details.keywords.trim()])
+  doc.setModificationDate(new Date())
+  // The same facts can be kept a second time (as XMP), which some readers believe first: the old ones go.
+  doc.catalog.delete(PDFName.of('Metadata'))
+  await saveFileAs(`${baseName(file.name)} (details).pdf`, await doc.save())
+}

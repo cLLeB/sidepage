@@ -58,6 +58,7 @@ These are under **Write** and **Keep** in the tools, and in the viewer's own bar
 | **Add pages from another PDF** | **Keep** | Puts another PDF's pages into this one |
 | **Split into pages** | **Keep** | One PDF for every page, saved together in a zip |
 | **Join PDFs into one** | **Keep** | Pick several PDFs: their pages one after another, in one PDF |
+| **Title, author and keywords** | **Keep** | What the PDF says about itself, changed or emptied in a copy |
 
 Save the changed PDF with **Save a copy with my marks** (**⋯ Tools**).
 
