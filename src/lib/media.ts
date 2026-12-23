@@ -28,13 +28,18 @@ async function forget(error: unknown) {
   try { (await broken)?.terminate() } catch { /* already gone */ }
 }
 
-export type Job = { id: string; name: string; ext: string; video?: boolean; args: (stretch: string[]) => string[] }
+// tag: words put after the file's name, so the copy says what was done to it.
+export type Job = { id: string; name: string; ext: string; video?: boolean; tag?: string; args: (stretch: string[]) => string[] }
 // What can be made, for sound and for video.
 export const SOUND_JOBS: Job[] = [
   { id: 'mp3', name: 'MP3', ext: 'mp3', args: s => [...s, '-vn', '-codec:a', 'libmp3lame', '-q:a', '2'] },
   { id: 'm4a', name: 'M4A (AAC)', ext: 'm4a', args: s => [...s, '-vn', '-c:a', 'aac', '-b:a', '160k'] },
   { id: 'wav', name: 'WAV', ext: 'wav', args: s => [...s, '-vn'] },
   { id: 'ogg', name: 'Ogg (Opus)', ext: 'ogg', args: s => [...s, '-vn', '-c:a', 'libopus', '-b:a', '128k'] },
+  // What Audacity is most often opened for: a quiet or uneven recording made evenly loud (EBU R128, as podcasts and
+  // streaming services set it), and long silences taken out of a lecture or a voice note.
+  { id: 'even', name: 'Evenly loud (MP3)', ext: 'mp3', tag: 'evenly loud', args: s => [...s, '-vn', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-codec:a', 'libmp3lame', '-q:a', '2'] },
+  { id: 'unsilenced', name: 'Without long silences (MP3)', ext: 'mp3', tag: 'without silences', args: s => [...s, '-vn', '-af', 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.3:stop_periods=-1:stop_duration=1.2:stop_threshold=-45dB:stop_silence=0.4', '-codec:a', 'libmp3lame', '-q:a', '2'] },
 ]
 export const VIDEO_JOBS: Job[] = [
   { id: 'mp4', name: 'MP4 (H.264)', ext: 'mp4', video: true, args: s => [...s, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-c:a', 'aac', '-movflags', '+faststart'] },
@@ -42,6 +47,7 @@ export const VIDEO_JOBS: Job[] = [
   { id: 'webm', name: 'WebM', ext: 'webm', video: true, args: s => [...s, '-c:v', 'libvpx', '-b:v', '1M', '-c:a', 'libvorbis'] },
   { id: 'gif', name: 'Animated GIF', ext: 'gif', video: true, args: s => [...s, '-vf', 'fps=12,scale=480:-1:flags=lanczos', '-loop', '0'] },
   { id: 'sound', name: 'The sound alone (MP3)', ext: 'mp3', args: s => [...s, '-vn', '-codec:a', 'libmp3lame', '-q:a', '2'] },
+  { id: 'even-video', name: 'Evenly loud (MP4)', ext: 'mp4', video: true, tag: 'evenly loud', args: s => [...s, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-movflags', '+faststart'] },
 ]
 
 // The recording made again as asked; a stretch (from, to in seconds) if given.
@@ -58,7 +64,7 @@ export async function convert(source: Blob, name: string, job: Job, stretch: { f
     if (failed) throw new Error('The converter could not make this file.')
     const bytes = await made.readFile(output) as Uint8Array
     const part = stretch.from !== undefined ? ` ${Math.round(stretch.from)}s–${Math.round(stretch.to ?? 0)}s` : ''
-    await saveFileAs(`${baseName(name)}${part}${job.id === 'small' ? ' (smaller)' : ''}.${job.ext}`, bytes)
+    await saveFileAs(`${baseName(name)}${part}${job.id === 'small' ? ' (smaller)' : job.tag ? ` (${job.tag})` : ''}.${job.ext}`, bytes)
   } finally {
     made.off('progress', progress)
     await made.deleteFile(input).catch(() => {})
