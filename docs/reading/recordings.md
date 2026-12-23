@@ -37,6 +37,10 @@ Click **Waveform**, then drag across it. You can then **Play it**, **Keep as a s
 
 With **A** and **B** set, only that stretch is kept. The converter (about 30 MB) is downloaded the first time.
 
+### Louder, faster, turned or faded
+
+In **Convert and cut**, click **Louder, faster, turned, faded…** and choose any of these together: how loud, how fast (voices keep their pitch), a **Fade in** and a **Fade out**, and for a video, a **Turn** and **Without its sound**. **Save the copy** makes an MP3 or an MP4; with **A** and **B** set, only of that stretch.
+
 ### In the desktop app
 
 A recording opened from your computer plays straight from the disk, so even a film of many gigabytes starts at once.

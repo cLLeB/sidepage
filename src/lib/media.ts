@@ -28,8 +28,8 @@ async function forget(error: unknown) {
   try { (await broken)?.terminate() } catch { /* already gone */ }
 }
 
-// tag: words put after the file's name, so the copy says what was done to it.
-export type Job = { id: string; name: string; ext: string; video?: boolean; tag?: string; args: (stretch: string[]) => string[] }
+// tag: words put after the file's name, so the copy says what was done to it. files: what else the job reads (subtitles, a cover).
+export type Job = { id: string; name: string; ext: string; video?: boolean; tag?: string; files?: { name: string; bytes: Uint8Array }[]; args: (stretch: string[]) => string[] }
 // What can be made, for sound and for video.
 export const SOUND_JOBS: Job[] = [
   { id: 'mp3', name: 'MP3', ext: 'mp3', args: s => [...s, '-vn', '-codec:a', 'libmp3lame', '-q:a', '2'] },
@@ -56,6 +56,8 @@ export async function convert(source: Blob, name: string, job: Job, stretch: { f
   const input = `in.${extensionOf(name) || 'bin'}`, output = `out.${job.ext}`
   onStep('Reading the recording…')
   await made.writeFile(input, new Uint8Array(await source.arrayBuffer()))
+  // Copied: what is handed to the converter is taken away from here.
+  for (const extra of job.files ?? []) await made.writeFile(extra.name, extra.bytes.slice())
   const cut = [...(stretch.from !== undefined ? ['-ss', String(stretch.from)] : []), '-i', input, ...(stretch.to !== undefined ? ['-t', String(Math.max(0.1, stretch.to - (stretch.from ?? 0)))] : [])]
   const progress = ({ progress }: { progress: number }) => onStep(`Converting… ${Math.max(0, Math.min(100, Math.round(progress * 100)))}%`)
   made.on('progress', progress)
@@ -69,6 +71,7 @@ export async function convert(source: Blob, name: string, job: Job, stretch: { f
     made.off('progress', progress)
     await made.deleteFile(input).catch(() => {})
     await made.deleteFile(output).catch(() => {})
+    for (const extra of job.files ?? []) await made.deleteFile(extra.name).catch(() => {})
   }
 }
 

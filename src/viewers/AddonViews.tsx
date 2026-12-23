@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { artOf, MediaTransport } from './Transport'
-import { Search, ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Music, RotateCw, Square, ChartLine, ClipboardList, TableProperties, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut , WandSparkles } from 'lucide-react'
+import { Search, ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Music, RotateCw, Square, ChartLine, ClipboardList, TableProperties, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut , WandSparkles , SlidersHorizontal } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Menu, Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen } from './Aside'
 import { SqlPane } from './SqlPane'
 import { PivotCard } from './Pivot'
+import { ChangeSheet } from './RecordingSheets'
+import type { Change } from '../lib/recordingChange'
 import { SheetTidyCard } from './SheetTidy'
 import { Editor } from './Editor'
 import { SOUND_JOBS, VIDEO_JOBS, type Job } from '../lib/media'
@@ -1034,6 +1036,9 @@ function Recording({ file }: { file: File }) {
       setBusy('Saved.'); setTimeout(() => setBusy(''), 3000)
     } catch (error) { setBusy(addonProblem(error)) }
   }
+  // Louder, faster, turned, muted, faded (lib/recordingChange.ts).
+  const [changing, setChanging] = useState(false)
+  const changeTo = (change: Change) => { const whole = player.current?.duration ?? 0, long = ab.a !== undefined && ab.b !== undefined ? ab.b - ab.a : whole; void import('../lib/recordingChange').then(({ changeJob }) => convertTo(changeJob(video, change, long))) }
   // The sound as a waveform (wavesurfer.js, BSD-3-Clause), following the player: drag across it to mark a stretch,
   // then keep that stretch as a sound file of its own or note it with its times. Kept to files a device can hold
   // whole, as the waveform is drawn from the whole sound.
@@ -1086,6 +1091,7 @@ function Recording({ file }: { file: File }) {
         <div className="picture-menu">
           <p className="menu-note">{ab.a !== undefined && ab.b !== undefined ? `Only ${clock(ab.a)} to ${clock(ab.b)} (A to B)` : 'The whole recording. Set A and B (in Repeat) to cut a stretch.'}</p>
           {(video ? VIDEO_JOBS : SOUND_JOBS).map(job => <button key={job.id} onClick={() => void convertTo(job)}><Download size={16} />{job.name}</button>)}
+          <button onClick={() => setChanging(true)}><SlidersHorizontal size={16} />Louder, faster, turned, faded…</button>
           <p className="menu-note">Made on this device by FFmpeg, fetched once (about 30 MB).</p>
         </div>
       </Menu>
@@ -1110,6 +1116,7 @@ function Recording({ file }: { file: File }) {
         </div>
       </Menu>
     </>}>
+      {changing && <ChangeSheet video={video} busy={busy} stretch={ab.a !== undefined && ab.b !== undefined ? `Only ${clock(ab.a)} to ${clock(ab.b)} (A to B)` : ''} onSave={changeTo} onClose={() => setChanging(false)} />}
       <div ref={host} className={video ? 'media-host video' : 'media-host audio'}>
         {flash && <div className="media-flash" role="status">{flash}</div>}
         {!video && (cover ? <img className="media-cover" src={cover} alt="" /> : <div className="media-cover blank" style={artOf(title)}><Music size={64} strokeWidth={1.5} aria-hidden /></div>)}
