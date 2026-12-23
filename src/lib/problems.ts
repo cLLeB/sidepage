@@ -66,7 +66,8 @@ export function plainProblem(error: unknown): string {
     return 'This file is too large, or too damaged, to open here.'
   if (/password|passphrase|decrypt/i.test(message) && message.length < 80) return 'That password doesn’t open it.'
   if (/no supported image files/i.test(message)) return 'There are no pictures in this comic.'
-  if (name === 'SyntaxError' || /unexpected end|malformed|corrupt|invalid (file|header|signature|format)|not a valid|unrecognized|not recognized|unsupported (file|format)|bad (magic|header)|central directory|end of (data|stream|file)|crc|checksum|truncated|not a zip|invalid (zip|data|archive)/i.test(message))
+  // (foliate-js says "File not found" of a book with nothing in it.)
+  if (name === 'SyntaxError' || /unexpected end|malformed|corrupt|invalid (file|header|signature|format)|not a valid|unrecognized|not recognized|unsupported (file|format)|bad (magic|header)|central directory|end of (data|stream|file)|crc|checksum|truncated|not a zip|invalid (zip|data|archive)|not a compound file|sector \d+ is out of bounds|could not be decoded by the native parser|^file type not supported$|^file not found$/i.test(message))
     return 'This file looks damaged, or isn’t the kind its name says.'
   // A sentence Sidepage wrote: kept as it is.
   if (message && /^[A-Z“"']/.test(message) && /[.!?)]$/.test(message) && !TECHNICAL.test(message) && message.length < 220) return message
