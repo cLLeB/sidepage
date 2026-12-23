@@ -2383,7 +2383,7 @@ button.recording { background: #e5484d !important; color: #fff !important; }
 .editor-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
 .editor-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-bar .grow { flex: 1; }
-.editor-bar button, .editor-find button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+.editor-bar button, .editor-find button, .tool-row .editor-find-ways button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
 .editor-bar button:hover, .editor-find button:hover { background: var(--hover); }
 .editor-bar button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .editor-find { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; background: var(--bg); }
@@ -2863,8 +2863,8 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .media-flash { position: absolute; z-index: 5; top: 38%; left: 50%; translate: -50% -50%; padding: 8px 16px; border-radius: 999px; background: rgb(0 0 0 / 0.62); color: #fff; font-size: 15px; font-weight: 600; pointer-events: none; animation: aside-fade 120ms ease-out; }
 /* Match case, whole words and patterns, as VS Code's find box shows them. */
 .editor-find-ways { display: inline-flex; gap: 2px; }
-.editor-find .editor-find-ways button { padding: 4px 7px; min-width: 28px; justify-content: center; font-family: ui-monospace, monospace; }
-.editor-find .editor-find-ways button.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+:is(.editor-find, .tool-row) .editor-find-ways button { padding: 4px 7px; min-width: 28px; justify-content: center; font-family: ui-monospace, monospace; }
+:is(.editor-find, .tool-row) .editor-find-ways button.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 /* A stretch of cells, and its sum, average and count at the foot, as Excel's status bar shows them. */
 .sheet-host:focus { outline: none; }
 .sheet-host:not(.editing) td[data-a] { cursor: cell; user-select: none; }

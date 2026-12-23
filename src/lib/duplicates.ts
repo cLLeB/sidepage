@@ -8,8 +8,8 @@ const PIECE = 8 * 1024 * 1024
 
 // A file read a stretch at a time, so a film is never held whole. On a computer it is read straight from the disk
 // (opening it as a book would remember every file looked at as one of the reader's).
-type Source = { size: number; read(from: number, length: number): Promise<ArrayBuffer> }
-async function sourceOf(folder: Folder, entry: Entry): Promise<Source> {
+export type Source = { size: number; read(from: number, length: number): Promise<ArrayBuffer> }
+export async function folderSource(folder: Folder, entry: Entry): Promise<Source> {
   if (folder.kind === 'path' && onComputer) {
     const { invoke } = await import('@tauri-apps/api/core')
     const separator = folder.path!.includes('\\') ? '\\' : '/'
@@ -48,7 +48,7 @@ export async function findCopies(folder: Folder, onStep: (done: number, total: n
   const sizes = await sortedBy(entries, async entry => {
     halt(); onStep(++done, entries.length)
     if (folder.kind !== 'handle' && entry.size) return String(entry.size)
-    const source = await sourceOf(folder, entry)
+    const source = await folderSource(folder, entry)
     sources.set(entry, source)
     return String(source.size)
   })
@@ -56,7 +56,7 @@ export async function findCopies(folder: Folder, onStep: (done: number, total: n
   const suspects = sizes.reduce((n, group) => n + group.length, 0)
   done = 0
   for (const group of sizes) {
-    const source = async (entry: Entry) => { const known = sources.get(entry) ?? await sourceOf(folder, entry); sources.set(entry, known); return known }
+    const source = async (entry: Entry) => { const known = sources.get(entry) ?? await folderSource(folder, entry); sources.set(entry, known); return known }
     // The first stretch tells most of them apart; only those alike so far are read to the end.
     const starts = await sortedBy(group, async entry => { halt(); onStep(++done, suspects); const s = await source(entry); if (!s.size) throw new Error('empty'); return digest(await s.read(0, 65536)) })
     for (const alike of starts) for (const same of await sortedBy(alike, async entry => markOf(await source(entry), stopped))) copies.push({ size: (await source(same[0])).size, files: same })

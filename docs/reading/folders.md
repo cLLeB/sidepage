@@ -70,6 +70,14 @@ Under **Keep**, click **Find files kept twice**, choose a folder and click **Loo
 
 Sidepage forgets the folder. **The files themselves are not touched.** For files kept together on an iPhone, an iPad or in Safari, Sidepage's own copies are removed; the originals stay where they were.
 
+## Find words inside the files of a folder
+
+1. Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Find words in a folder**.
+2. Pick the folder, type the words, and click **Look through it**.
+3. Each file that has them is listed, with the line or page. Click a place to open the file there.
+
+It looks in texts, code, PDFs, Word, PowerPoint, Excel, OpenDocument, e-books and saved emails. **Aa** matches capitals, **ab** finds whole words only, and **.*** takes a pattern. **Only in files called** keeps it to some files, such as **\*.docx** or **report**. A scanned PDF has no words to find until you save a searchable copy of it.
+
 ## Related
 
 - [Open books and files](/reading/open-files)

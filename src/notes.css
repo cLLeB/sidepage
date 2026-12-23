@@ -305,3 +305,8 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 .tool-row label { display: grid; gap: 4px; flex: 1 1 130px; min-width: 0; color: var(--muted); font-size: 12.5px; }
 .tool-row :is(input:not([type='checkbox'], [type='range'], [type='color']), select), .tool-sheet textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: var(--sunken, var(--bg)); box-shadow: var(--ring); color: var(--text); font: inherit; font-size: 13.5px; }
 .tool-sheet textarea { min-height: 90px; resize: vertical; }
+.folder-hits { max-height: 46dvh; overflow: auto; display: grid; gap: 12px; }
+.folder-hits h4 { display: flex; gap: 8px; margin: 0 0 3px; font-size: 13px; overflow-wrap: anywhere; } .folder-hits h4 span { flex: 1; min-width: 0; } .folder-hits small { color: var(--muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.folder-hits button { display: flex; gap: 10px; width: 100%; padding: 5px 8px; border: 0; border-radius: var(--r-xs); background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; } .folder-hits button:hover { background: var(--hover); }
+.folder-hits button small { flex: none; min-width: 34px; text-align: right; } .folder-hits button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-hits mark { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, #f4c400 45%, transparent); color: inherit; }

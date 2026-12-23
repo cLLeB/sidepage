@@ -143,6 +143,7 @@ const Duplicates = lazy(() => import('./notes/Duplicates'))
 const PictureDiff = lazy(() => import('./viewers/PictureDiff').then(m => ({ default: m.PictureDiff })))
 // The tools that open as a sheet over everything (notes/ToolSheet.tsx), by the name they are opened by.
 const TOOL_SHEETS = {
+  'folder-search': lazy(() => import('./notes/FolderSearch')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1317,6 +1318,7 @@ export default function App() {
     { id: 'pdf-protect', verb: 'keep', name: 'Lock a PDF with a password', does: 'A copy that asks for a password before it opens (AES-256)', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('protect') },
     { id: 'pdf-unprotect', verb: 'keep', name: 'Take a PDF’s password off', does: 'A copy that opens without one, if you know the password', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('unprotect') },
     { id: 'pdf-compress', verb: 'keep', name: 'Make a PDF smaller', does: 'Packed tighter with nothing taken out, or its photos and scans made lighter, for print or for a screen', icon: Package, kinds: PDF, fresh: true, run: pdfTool('compress') },
+    { id: 'folder-search', verb: 'find', name: 'Find words in a folder', does: 'Inside every text, PDF, Word, PowerPoint, Excel, e-book and email of a folder, with the page or line they are on', icon: FileSearch, fresh: true, run: () => setToolSheet('folder-search') },
     { id: 'duplicates', verb: 'keep', name: 'Find files kept twice', does: 'The files of a folder with the very same contents, whatever they are called, and the room they take', icon: CopyCheck, fresh: true, run: () => setDoubles(true) },
     { id: 'zip', verb: 'keep', name: 'Pack files into a zip or 7z', does: 'Pick files; they are packed together into one zip or 7z to send or keep, locked with a password if you like', icon: ArchiveIcon, fresh: true,
       run: () => setPacking(true) },
