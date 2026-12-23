@@ -252,3 +252,15 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 .menu.wide > * { flex: none; } .menu-more summary { list-style: none; cursor: pointer; display: flex; align-items: center; } .menu-more summary::-webkit-details-marker { display: none; } .menu-more summary::after { content: ''; width: 6px; height: 6px; margin-left: auto; margin-right: 6px; border: solid var(--text-3); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .15s; } .menu-more[open] summary::after { transform: rotate(225deg); }
 /* A link to a note or a file inside has a card of its own; its address says nothing to a reader. */
 .milkdown-link-preview:has(a[href^="#sidepage-"]) { display: none !important; }
+/* Make pictures smaller (notes/Shrink.tsx). */
+.palette.shrink { display: grid; gap: 12px; padding: 16px; width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 48px); overflow: auto; }
+.shrink-sizes { display: grid; gap: 6px; }
+.shrink-sizes label { display: flex; gap: 10px; align-items: center; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; font-size: 13.5px; }
+.shrink-sizes label.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.shrink-sizes input { margin: 0; }
+.shrink-sizes b { font-weight: 600; }
+.shrink-sizes small { margin-left: auto; color: var(--muted); font-size: 12px; }
+.shrink-row { display: grid; grid-template-columns: 72px 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+.shrink-row select { grid-column: span 2; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+.shrink-go { display: flex; justify-content: flex-end; gap: 8px; }
+.shrink-go button { display: inline-flex; align-items: center; gap: 6px; }

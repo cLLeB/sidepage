@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import {
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images,
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown,
 } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
@@ -139,6 +139,7 @@ const LanguageToolsView = lazy(() => import('./notes/LanguageToolsView'))
 const ScanPages = lazy(() => import('./notes/ScanPages'))
 const BringIn = lazy(() => import('./notes/BringIn'))
 const Stitch = lazy(() => import('./notes/Stitch'))
+const ShrinkPictures = lazy(() => import('./notes/Shrink'))
 const GitBackup = lazy(() => import('./notes/GitBackup'))
 const VoiceCommands = lazy(() => import('./notes/VoiceCommands'))
 const LibraryMapView = lazy(() => import('./notes/LibraryMapView'))
@@ -336,6 +337,7 @@ export default function App() {
   const [gitting, setGitting] = useState(false)
   const [bringing, setBringing] = useState(false)
   const [stitching, setStitching] = useState<string[] | null>(null)
+  const [shrinking, setShrinking] = useState(false)
   // A slim strip beside other apps (a computer only), and a note caught from one of them.
   const [strip, setStrip] = useState(false)
   const caughtAway = useRef(false)
@@ -1285,6 +1287,7 @@ export default function App() {
       run: () => void import('./lib/batch').then(({ convertPictures }) => convertPictures('jpeg', setNotice)).then(said => { if (said) setNotice(said) }) },
     { id: 'pictures-png', verb: 'keep', name: 'Convert pictures to PNG', does: 'Many at once, see-through parts kept', icon: ImageIcon, fresh: true,
       run: () => void import('./lib/batch').then(({ convertPictures }) => convertPictures('png', setNotice)).then(said => { if (said) setNotice(said) }) },
+    { id: 'pictures-smaller', verb: 'keep', name: 'Make pictures smaller', does: 'Many at once, to send or to post: no side longer than you choose, packed tighter', icon: ImageDown, fresh: true, run: () => setShrinking(true) },
     { id: 'pdf-pictures', verb: 'keep', name: 'Pages as pictures', does: 'Every page of the PDF as a JPEG, together in a zip', icon: FileImage, kinds: PDF, fresh: true, run: pdfTool('pictures') },
     { id: 'pictures-pdf', verb: 'keep', name: 'Pictures into one PDF', does: 'Photos, scans or screenshots as the pages of a single PDF, in name order', icon: Images, fresh: true,
       run: () => void import('./lib/batch').then(({ picturesToPdf }) => picturesToPdf(setNotice)).then(said => { if (said) setNotice(said) }) },
@@ -1445,6 +1448,7 @@ export default function App() {
       {palette && <Palette commands={commands()} onClose={() => setPalette(false)} />}
       {scanning && <Suspense fallback={null}><ScanPages onClose={() => setScanning(false)} /></Suspense>}
       {stitching && <Suspense fallback={null}><Stitch start={stitching} onClose={() => setStitching(null)} /></Suspense>}
+      {shrinking && <Suspense fallback={null}><ShrinkPictures onClose={() => setShrinking(false)} onGo={shrink => { setShrinking(false); void import('./lib/batch').then(async ({ shrinkPictures }) => { const { pickFiles } = await import('./lib/pdfTools'); const files = await pickFiles(['*'], 'Pictures'); if (files.length) setNotice(await shrinkPictures(files, shrink, setNotice)) }).catch(error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
       {bringing && <Suspense fallback={null}><BringIn onClose={() => setBringing(false)} /></Suspense>}
       {gitting && <Suspense fallback={null}><GitBackup onClose={() => setGitting(false)} /></Suspense>}
       {listening && <Suspense fallback={null}><VoiceCommands onClose={stopListening} /></Suspense>}
