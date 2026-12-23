@@ -3,7 +3,9 @@ import { onPinch, textPinch } from '../lib/pinch'
 import { FONTS, setTextStyle, textStyleNow, useTextStyle } from '../lib/reading'
 import { addReadingFonts } from '../lib/fonts'
 import { fixate, unfixate } from '../lib/fixation'
-import { GitCompareArrows, ListTree, PenLine, TextQuote } from 'lucide-react'
+import { GitCompareArrows, ListTree, Pause, PenLine, Play, Square, TextQuote, Volume2 } from 'lucide-react'
+import { useReadHere } from '../lib/readHere'
+import { canSpeak } from '../lib/speech'
 import { Aside, WithAside, useAsideOpen } from './Aside'
 import { DiffView } from './DiffView'
 import { Editor } from './Editor'
@@ -98,6 +100,8 @@ export default function TextView({ file }: { file: File }) {
     return () => el.removeEventListener('scroll', look)
   }, [heads, outlined])
   const least = Math.min(...heads.map(h => h.level))
+  // Read aloud from the words picked or the top of the view, the sentence lit as it is said (lib/readHere.ts).
+  const voice = useReadHere(isMarkdown ? host : pre)
   // Compared with another file, line by line (viewers/DiffView.tsx).
   const [against, setAgainst] = useState<{ name: string; text: string } | null>(null)
   const compareWith = async () => {
@@ -112,6 +116,8 @@ export default function TextView({ file }: { file: File }) {
         {!isHtml && <TextMenu />}
         {!isHtml && <HighlightsMenu marks={marks.marks} notebook={baseName(file.name)} onHighlight={colour => void marks.highlight(colour)} onGo={marks.go} onChange={marks.change} onRemove={marks.remove} />}
         {!isHtml && <Tool icon={TextQuote} label="Quote" hint="Copy the selected text into your notes" onClick={quote} />}
+        {voice.speaking && <Tool quiet icon={voice.paused ? Play : Pause} label={voice.paused ? 'Resume reading' : 'Pause reading'} on={voice.paused} onClick={voice.paused ? voice.resume : voice.pause} />}
+        {!isHtml && canSpeak && text !== null && !editing && !against && <Tool quiet icon={voice.speaking ? Square : Volume2} label={voice.speaking ? 'Stop reading' : 'Read aloud'} hint="Read aloud from the words picked, or from the top of the view" on={voice.speaking} onClick={voice.toggle} />}
         {isMarkdown && heads.length > 1 && <Tool quiet icon={ListTree} label="Outline" hint="The headings beside the text, to go to any of them" on={outlined} onClick={() => setOutlined(!outlined)} />}
         {text !== null && <Tool quiet icon={GitCompareArrows} label="Compare" hint="Compare it line by line with another file" on={!!against} onClick={() => void compareWith()} />}
         {text !== null && <Tool icon={PenLine} label="Edit" hint="Change the text, and save it" on={editing} onClick={() => { setAgainst(null); setEditing(!editing) }} />}

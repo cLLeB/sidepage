@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
-import { BookA, Download, Languages, ListTree, Minus, PenLine, Plus, Search, TextQuote } from 'lucide-react'
+import { BookA, Download, Languages, ListTree, Minus, Pause, PenLine, Play, Plus, Search, Square, TextQuote, Volume2 } from 'lucide-react'
+import { useReadHere } from '../lib/readHere'
+import { canSpeak } from '../lib/speech'
 import { HighlightsMenu } from './ReaderMenus'
 import { useTextHighlights } from './TextHighlights'
 import { lookUp, translate } from '../Extras'
@@ -55,6 +57,8 @@ function OfficeReader({ file, onEdit, pandoc }: { file: File; onEdit?: () => voi
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
   const marks = useTextHighlights(host, file, ready)
+  // Read aloud as Word's and Edge's Read Aloud do: from the words picked or the top of the view, each sentence lit.
+  const voice = useReadHere(host)
 
   useEffect(() => {
     const el = host.current!
@@ -171,6 +175,8 @@ function OfficeReader({ file, onEdit, pandoc }: { file: File; onEdit?: () => voi
             <p className="menu-note">{ready ? `${words().toLocaleString()} words · about ${Math.max(1, Math.round(words() / 230))} min to read` : ''}</p>
           </div>}
         </Menu>
+        {voice.speaking && <Tool quiet icon={voice.paused ? Play : Pause} label={voice.paused ? 'Resume reading' : 'Pause reading'} on={voice.paused} onClick={voice.paused ? voice.resume : voice.pause} />}
+        {canSpeak && ready && <Tool quiet icon={voice.speaking ? Square : Volume2} label={voice.speaking ? 'Stop reading' : 'Read aloud'} hint="Read aloud from the words picked, or from the top of the view" on={voice.speaking} onClick={voice.toggle} />}
         <HighlightsMenu marks={marks.marks} notebook={baseName(file.name)} onHighlight={colour => void marks.highlight(colour)} onGo={marks.go} onChange={marks.change} onRemove={marks.remove} />
         <Tool icon={TextQuote} label="Quote" hint="Copy the selected text into your notes" onClick={quote} />
         <Tool icon={BookA} label="Look up" hint="What the selected word means" onClick={() => lookUp(window.getSelection()?.toString())} />
