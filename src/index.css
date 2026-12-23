@@ -2849,3 +2849,12 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .editor-find-ways { display: inline-flex; gap: 2px; }
 .editor-find .editor-find-ways button { padding: 4px 7px; min-width: 28px; justify-content: center; font-family: ui-monospace, monospace; }
 .editor-find .editor-find-ways button.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+/* A stretch of cells, and its sum, average and count at the foot, as Excel's status bar shows them. */
+.sheet-host:focus { outline: none; }
+.sheet-host:not(.editing) td[data-a] { cursor: cell; user-select: none; }
+.sheet-host td.in-range { background: color-mix(in srgb, var(--focus, var(--accent)) 14%, transparent); }
+.sheet-sums { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 4px 16px; padding: 4px 12px; border-top: 1px solid var(--line, var(--border)); background: var(--surface, var(--panel)); color: var(--text-2, var(--muted)); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sheet-sums .said { margin-right: auto; color: var(--text); }
+.sheet-sums { flex: none; }
+.viewer-body:has(> .sheet-sums) { display: flex; flex-direction: column; }
+.viewer-body:has(> .sheet-sums) > .with-aside { flex: 1; min-height: 0; height: auto; }

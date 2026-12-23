@@ -218,6 +218,91 @@ export function SheetView({ file }: { file: File }) {
     const held = read.Sheets[names[shown]]?.[address]
     setPicked({ address, content: held?.f ? `=${held.f}` : held?.w ?? (held?.v != null ? String(held.v) : cell.textContent ?? '') })
   }
+  // A stretch of cells, as in Excel: dragged across, or from the chosen cell to one clicked with Shift, or moved with
+  // the arrow keys (Shift to stretch); its sum, average and count at the foot; Ctrl+C copies it to paste as cells.
+  const [range, setRange] = useState<{ from: string; to: string } | null>(null)
+  // Where a drag across the cells began, while it goes on.
+  const dragging = useRef('')
+  const [said, setSaid] = useState('')
+  const bounds = (r: { from: string; to: string }) => {
+    const XLSX = lib.current!
+    const a = XLSX.utils.decode_cell(r.from), b = XLSX.utils.decode_cell(r.to)
+    return { r0: Math.min(a.r, b.r), r1: Math.max(a.r, b.r), c0: Math.min(a.c, b.c), c1: Math.max(a.c, b.c) }
+  }
+  useEffect(() => {
+    const host = sheetHost.current, XLSX = lib.current
+    if (!host || !XLSX) return
+    host.querySelectorAll('td.in-range').forEach(cell => cell.classList.remove('in-range'))
+    if (!range || range.from === range.to) return
+    const { r0, r1, c0, c1 } = bounds(range)
+    for (const cell of host.querySelectorAll<HTMLElement>('td[data-a]')) {
+      const { r, c } = XLSX.utils.decode_cell(cell.dataset.a!)
+      if (r >= r0 && r <= r1 && c >= c0 && c <= c1) cell.classList.add('in-range')
+    }
+  }, [range, html]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setRange(null), [html])
+  const tally = (() => {
+    const XLSX = lib.current, read = book.current
+    if (!range || range.from === range.to || !XLSX || !read) return null
+    const { r0, r1, c0, c1 } = bounds(range)
+    const sheet = read.Sheets[names[shown]] ?? {}
+    let count = 0, numbers = 0, sum = 0, least = Infinity, most = -Infinity
+    for (let r = r0; r <= r1 && r - r0 < 5000; r++) for (let c = c0; c <= c1; c++) {
+      const cell = sheet[XLSX.utils.encode_cell({ r, c })]
+      if (!cell || cell.v === '' || cell.v == null) continue
+      count++
+      if (typeof cell.v === 'number') { numbers++; sum += cell.v; least = Math.min(least, cell.v); most = Math.max(most, cell.v) }
+    }
+    const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 })
+    return { address: `${XLSX.utils.encode_cell({ r: r0, c: c0 })}:${XLSX.utils.encode_cell({ r: r1, c: c1 })}`, size: `${r1 - r0 + 1}R × ${c1 - c0 + 1}C`, count,
+      sums: numbers ? [`Average ${fmt(sum / numbers)}`, `Count ${count}`, `Sum ${fmt(sum)}`, ...(numbers > 1 ? [`Min ${fmt(least)}`, `Max ${fmt(most)}`] : [])] : [`Count ${count}`] }
+  })()
+  const cellAt = (address: string) => sheetHost.current?.querySelector<HTMLElement>(`td[data-a="${address}"]`)
+  const press = (e: React.PointerEvent) => {
+    if (editingCells || e.button !== 0) return
+    const cell = (e.target as HTMLElement).closest?.('td[data-a]') as HTMLElement | null
+    if (!cell) return
+    sheetHost.current?.focus({ preventScroll: true })
+    if (e.shiftKey && picked) { e.preventDefault(); setRange({ from: range?.from ?? picked.address, to: cell.dataset.a! }); return }
+    pick(cell)
+    setRange({ from: cell.dataset.a!, to: cell.dataset.a! })
+    dragging.current = cell.dataset.a!
+    const up = () => { dragging.current = ''; removeEventListener('pointerup', up) }
+    addEventListener('pointerup', up)
+  }
+  const over = (e: React.PointerEvent) => {
+    if (!dragging.current || editingCells) return
+    const cell = (e.target as HTMLElement).closest?.('td[data-a]') as HTMLElement | null
+    if (cell) { e.preventDefault(); window.getSelection()?.removeAllRanges(); setRange({ from: dragging.current, to: cell.dataset.a! }) }
+  }
+  const sheetKeys = (e: React.KeyboardEvent) => {
+    const XLSX = lib.current, read = book.current
+    if (editingCells || !XLSX || !read || !picked) return
+    const ctrl = e.ctrlKey || e.metaKey
+    if (ctrl && e.key.toLowerCase() === 'c') {
+      e.preventDefault()
+      const { r0, r1, c0, c1 } = bounds(range ?? { from: picked.address, to: picked.address })
+      const sheet = read.Sheets[names[shown]] ?? {}
+      const rows: string[] = []
+      for (let r = r0; r <= r1; r++) { const row: string[] = []; for (let c = c0; c <= c1; c++) { const cell = sheet[XLSX.utils.encode_cell({ r, c })]; row.push(String(cell?.w ?? cell?.v ?? '').replace(/[\t\n]/g, ' ')) } rows.push(row.join('\t')) }
+      void navigator.clipboard?.writeText(rows.join('\n'))
+      setSaid(`Copied ${range && range.from !== range.to ? tally?.size ?? '' : picked.address}: paste it into any spreadsheet`); setTimeout(() => setSaid(''), 2500)
+      return
+    }
+    if (ctrl && e.key.toLowerCase() === 'a') { e.preventDefault(); const ref = XLSX.utils.decode_range(read.Sheets[names[shown]]?.['!ref'] ?? 'A1:A1'); setRange({ from: XLSX.utils.encode_cell(ref.s), to: XLSX.utils.encode_cell(ref.e) }); return }
+    const step: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], Enter: [e.shiftKey ? -1 : 1, 0], Tab: [0, e.shiftKey ? -1 : 1] }
+    const move = step[e.key]
+    if (!move) return
+    e.preventDefault()
+    const stretch = e.shiftKey && e.key.startsWith('Arrow')
+    const from = XLSX.utils.decode_cell(stretch ? (range?.to ?? picked.address) : picked.address)
+    const to = XLSX.utils.encode_cell({ r: Math.max(0, from.r + move[0]), c: Math.max(0, from.c + move[1]) })
+    const cell = cellAt(to)
+    if (!cell) return
+    cell.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    if (stretch) setRange({ from: range?.from ?? picked.address, to })
+    else { pick(cell); setRange({ from: to, to }) }
+  }
   // The shown sheet into the notes as a table.
   const intoNotes = () => {
     const XLSX = lib.current, read = book.current
@@ -330,14 +415,16 @@ export function SheetView({ file }: { file: File }) {
       <WithAside>
         <div className="aside-main">
           {charted && <div className="sheet-chart"><div ref={chartHost} /><button className="soft" onClick={() => void chartIntoNotes()}>Chart into my notes</button></div>}
-          {names.length > 0 && <div className="sheet-formula" aria-live="polite"><b>{picked?.address ?? ''}</b><span>{picked?.content ?? ''}</span></div>}
-          <div ref={sheetHost} className={editingCells ? 'sheet-host editing' : 'sheet-host'} onClick={e => pick(e.target)} suppressContentEditableWarning dangerouslySetInnerHTML={{ __html: html }} />
+          {names.length > 0 && <div className="sheet-formula" aria-live="polite"><b>{tally?.size ?? picked?.address ?? ''}</b><span>{tally ? tally.address : picked?.content ?? ''}</span></div>}
+          <div ref={sheetHost} tabIndex={editingCells ? undefined : 0} className={editingCells ? 'sheet-host editing' : 'sheet-host'} onClick={e => { if (editingCells) pick(e.target) }}
+            onPointerDown={press} onPointerOver={over} onKeyDown={sheetKeys} suppressContentEditableWarning dangerouslySetInnerHTML={{ __html: html }} />
         </div>
         <Aside id="sheet-sql" title="Ask with SQL" open={asking && names.length > 0} onClose={() => setAsking(false)}>
           {(source.file || source.text !== undefined) && <SqlPane compact source={source} />}
         </Aside>
       </WithAside>
       {/* The sheets of the workbook, as tabs along the foot, where Excel, Numbers and Sheets keep them. */}
+      {(tally || said) && <div className="sheet-sums" aria-live="polite">{said && <span className="said">{said}</span>}{tally?.sums.map(part => <span key={part}>{part}</span>)}</div>}
       {names.length > 1 && <div className="sheet-tabs" role="tablist">{names.map((name, i) => <button key={name} role="tab" aria-selected={i === shown} className={i === shown ? 'on' : ''} onClick={() => void keepEdits().then(() => setShown(i))}>{name}</button>)}</div>}
     </Frame>
   )
