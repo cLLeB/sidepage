@@ -2969,3 +2969,13 @@ html[data-bars='quiet'] .viewer.quiet-bars.editing > .viewer-bar, html[data-bars
 .present-time span:first-of-type { margin-left: auto; }
 /* Nothing over a slide show. */
 body:has(.present) .first-tip { display: none; }
+/* Find and replace in a sheet, as Excel's Ctrl+F and Ctrl+H. */
+.sheet-find { position: sticky; top: 0; left: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; background: var(--surface, var(--panel)); border-bottom: 1px solid var(--line, var(--border)); font-size: 13px; }
+.sheet-find input { width: 180px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+.sheet-find button { padding: 4px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+.sheet-find button:disabled { opacity: 0.5; }
+.sheet-find small { color: var(--muted); min-width: 56px; }
+.sheet-find .menu-x { margin-left: auto; border: 0; background: none; font-size: 18px; }
+.sheet-host td.found { background: color-mix(in srgb, #f5c518 30%, transparent); }
+.sheet-find ~ .sheet-formula { top: 41px; }
+.aside-main:has(> .sheet-find) .sheet-host :is(.grid-letters th, th.grid-corner) { top: 71px; }

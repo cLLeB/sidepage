@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { artOf, MediaTransport } from './Transport'
-import { ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Music, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
+import { Search, ArrowRightLeft, AudioWaveform, Box, Camera, Captions, LocateFixed, Ruler, Play, Music, RotateCw, Square, ChartLine, ClipboardList, Copy, DatabaseZap, Download, PenLine, PictureInPicture2, Repeat, FileText, Gauge, Rewind, FastForward, StickyNote, ZoomIn, ZoomOut } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { Menu, Tool } from '../ui'
 import { Aside, Spill, WithAside, useAsideOpen } from './Aside'
@@ -339,8 +339,50 @@ export function SheetView({ file }: { file: File }) {
     const cell = (e.target as HTMLElement).closest?.('td[data-a]') as HTMLElement | null
     if (cell) { e.preventDefault(); window.getSelection()?.removeAllRanges(); setRange({ from: dragging.current, to: cell.dataset.a! }) }
   }
+  // Find and replace, as Excel's Ctrl+F and Ctrl+H: every cell holding the words lit, Enter going from one to the next,
+  // and Replace all changing the cells that hold values (a formula is left as it is).
+  const [finding, setFinding] = useState<{ find: string; replace: string; replacing: boolean; at: number } | null>(null)
+  const matches = (() => {
+    const XLSX = lib.current, read = book.current
+    if (!finding?.find || !XLSX || !read) return []
+    const sheet = read.Sheets[names[shown]] ?? {}
+    const wanted = finding.find.toLowerCase()
+    return Object.keys(sheet).filter(at => at[0] !== '!' && String(sheet[at]?.w ?? sheet[at]?.v ?? '').toLowerCase().includes(wanted))
+      .sort((a, b) => { const x = XLSX.utils.decode_cell(a), y = XLSX.utils.decode_cell(b); return x.r - y.r || x.c - y.c })
+  })()
+  useEffect(() => {
+    const host = sheetHost.current
+    if (!host) return
+    host.querySelectorAll('td.found').forEach(cell => cell.classList.remove('found'))
+    for (const at of matches) cellAt(at)?.classList.add('found')
+  }) // eslint-disable-line react-hooks/exhaustive-deps
+  const findNext = (back = false) => {
+    if (!finding || !matches.length) return
+    const at = (finding.at + (back ? -1 : 1) + matches.length) % matches.length
+    const cell = cellAt(matches[at])
+    if (cell) { pick(cell); setRange({ from: matches[at], to: matches[at] }); cell.scrollIntoView({ block: 'center', inline: 'nearest' }) }
+    setFinding({ ...finding, at })
+  }
+  const replaceAll = async () => {
+    const XLSX = lib.current, read = book.current
+    if (!finding?.find || !XLSX || !read) return
+    const sheet = read.Sheets[names[shown]] ?? {}
+    const { typeInto, calculate } = await import('../lib/sheetMath')
+    const pattern = new RegExp(finding.find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')
+    let changed = 0
+    for (const at of matches) {
+      const cell = sheet[at]
+      if (!cell || cell.f) continue
+      typeInto(XLSX, sheet, at, String(cell.w ?? cell.v ?? '').replace(pattern, () => finding.replace), ['csv', 'tsv'].includes(extensionOf(file.name)))
+      changed++
+    }
+    if (changed && read.SheetNames.some((name: string) => Object.values(read.Sheets[name]).some(c => (c as O3D)?.f))) await calculate(XLSX, read).catch(() => {})
+    setWorked(n => n + 1)
+    setSaid(changed ? `Replaced in ${changed} ${changed === 1 ? 'cell' : 'cells'}: Save as keeps it` : 'Only formulas hold those words: they are left as they are'); setTimeout(() => setSaid(''), 4000)
+  }
   const sheetKeys = (e: React.KeyboardEvent) => {
     const XLSX = lib.current, read = book.current
+    if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'h') && !editingCells) { e.preventDefault(); e.stopPropagation(); setFinding({ find: finding?.find ?? '', replace: finding?.replace ?? '', replacing: e.key.toLowerCase() === 'h', at: -1 }); return }
     if (editingCells || !XLSX || !read || !picked) return
     const ctrl = e.ctrlKey || e.metaKey
     if (ctrl && e.key.toLowerCase() === 'c') {
@@ -474,11 +516,21 @@ export function SheetView({ file }: { file: File }) {
             }}><Download size={16} />{name}</button>)}
         </div>
       </Menu>}
+      {names.length > 0 && <Tool quiet icon={Search} label="Find" hint="Find and replace in this sheet (Ctrl+F, Ctrl+H)" on={!!finding} onClick={() => setFinding(finding ? null : { find: '', replace: '', replacing: false, at: -1 })} />}
       {names.length > 0 && <Tool quiet icon={DatabaseZap} label="Ask with SQL" hint="Ask this sheet questions in SQL, answered on this device (DuckDB)" on={asking} onClick={() => setAsking(!asking)} />}
     </>}>
       <WithAside>
         <div className="aside-main">
           {charted && <div className="sheet-chart"><div ref={chartHost} /><button className="soft" onClick={() => void chartIntoNotes()}>Chart into my notes</button></div>}
+          {finding && <div className="sheet-find" onKeyDown={e => { if (e.key === 'Escape') { setFinding(null); sheetHost.current?.focus() } }}>
+            <input autoFocus placeholder="Find in this sheet" value={finding.find} onChange={e => setFinding({ ...finding, find: e.target.value, at: -1 })} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); findNext(e.shiftKey) } }} />
+            {finding.replacing && <input placeholder="Replace with" value={finding.replace} onChange={e => setFinding({ ...finding, replace: e.target.value })} />}
+            <small>{finding.find ? matches.length ? `${finding.at >= 0 ? finding.at + 1 : '–'} of ${matches.length}` : 'Not found' : ''}</small>
+            <button onClick={() => findNext(true)} disabled={!matches.length}>Before</button>
+            <button onClick={() => findNext()} disabled={!matches.length}>Next</button>
+            {finding.replacing ? <button onClick={() => void replaceAll()} disabled={!matches.length}>Replace all</button> : <button onClick={() => setFinding({ ...finding, replacing: true })}>Replace…</button>}
+            <button className="menu-x" aria-label="Close" onClick={() => setFinding(null)}>×</button>
+          </div>}
           {names.length > 0 && <div className="sheet-formula" aria-live="polite"><b>{tally?.size ?? picked?.address ?? ''}</b><span>{tally ? tally.address : picked?.content ?? ''}</span></div>}
           <div ref={sheetHost} tabIndex={editingCells ? undefined : 0} className={editingCells ? 'sheet-host editing' : 'sheet-host'} onClick={e => { if (editingCells) pick(e.target) }}
             onPointerDown={press} onPointerOver={over} onKeyDown={sheetKeys} suppressContentEditableWarning dangerouslySetInnerHTML={{ __html: html }} />
