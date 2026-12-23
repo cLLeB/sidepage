@@ -27,8 +27,40 @@ export function useBookmarks(fileName: string) {
 }
 
 // ── How far into each book the reader is (0–1), shown on the home screen ──
-export const setProgress = (fileName: string, fraction: number) =>
+export const setProgress = (fileName: string, fraction: number) => {
   localStorage.setItem(`sidepage:progress:${fileName}`, String(Math.max(0, Math.min(1, fraction))))
+  // Reaching the end of a book read for a while counts it as read, on that day.
+  if (fraction >= 0.97 && spentOn(fileName) >= 15 && !finishedOn(fileName)) markFinished(fileName, true)
+}
+
+// ── Books read, by the day they were finished, and a goal for the year, as Goodreads' Reading Challenge keeps them ──
+const FINISHED = 'sidepage:finished'
+const finishedAll = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(FINISHED) ?? '{}') as Record<string, string> } catch { return {} } }
+export const finishedOn = (fileName: string): string | undefined => finishedAll()[fileName]
+export function markFinished(fileName: string, read: boolean) {
+  const all = finishedAll()
+  if (read) all[fileName] = day(new Date()); else delete all[fileName]
+  try { localStorage.setItem(FINISHED, JSON.stringify(all)) } catch { /* not kept */ }
+  dispatchEvent(new Event('sidepage:finished'))
+}
+export const finishedIn = (year: number) => Object.entries(finishedAll()).filter(([, date]) => date.startsWith(`${year}-`)).sort((a, b) => a[1].localeCompare(b[1])).map(([name, date]) => ({ name, date }))
+export const yearGoal = () => Number(localStorage.getItem('sidepage:year-goal')) || 0
+export const setYearGoal = (books: number) => { try { localStorage.setItem('sidepage:year-goal', String(Math.max(0, Math.round(books)))) } catch { /* not kept */ } dispatchEvent(new Event('sidepage:finished')) }
+
+// A year of reading told back, as Goodreads' Year in Books and Kindle's Reading Insights tell it: the books read, the
+// time, the days and the longest run of them, the busiest month and the longest day.
+export function yearInBooks(year: number) {
+  const books = finishedIn(year)
+  const days: { date: Date; minutes: number }[] = []
+  for (let date = new Date(year, 0, 1); date.getFullYear() === year && date <= new Date(); date = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)) days.push({ date, minutes: minutesOn(date) })
+  const minutes = days.reduce((sum, d) => sum + d.minutes, 0)
+  let run = 0, longest = 0
+  for (const d of days) { run = d.minutes >= 1 ? run + 1 : 0; longest = Math.max(longest, run) }
+  const months = Array.from({ length: 12 }, (_, m) => days.filter(d => d.date.getMonth() === m).reduce((sum, d) => sum + d.minutes, 0))
+  const busiest = months.indexOf(Math.max(...months))
+  const top = days.reduce((best, d) => (d.minutes > best.minutes ? d : best), { date: new Date(year, 0, 1), minutes: 0 })
+  return { books, minutes: Math.round(minutes), daysRead: days.filter(d => d.minutes >= 1).length, longest, months: months.map(Math.round), busiest: months[busiest] ? busiest : -1, top: top.minutes ? top : null }
+}
 export const progressOf = (fileName: string) => Number(localStorage.getItem(`sidepage:progress:${fileName}`)) || 0
 
 // ── A small picture of each book's cover, for the home screen ──

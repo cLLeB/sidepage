@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { uiLocale } from './lib/language'
-import { Ellipsis, Folders, Globe, BookOpenText, CalendarCheck, CalendarClock, Clock, Flame, FolderOpen, LayoutGrid, FolderPlus, Library, NotebookText, Pencil, Quote, Star, Target, Trash2, X } from 'lucide-react'
+import { BookCheck, Trophy, Ellipsis, Folders, Globe, BookOpenText, CalendarCheck, CalendarClock, Clock, Flame, FolderOpen, LayoutGrid, FolderPlus, Library, NotebookText, Pencil, Quote, Star, Target, Trash2, X } from 'lucide-react'
 import { usePref } from './lib/prefs'
 import { baseName, extensionOf, loadNote, PICTURE_EXTENSIONS, type Shelved } from './lib/platform'
 import { KINDS as FAMILIES } from './lib/kinds'
-import { asTime, planToday, progressOf, readingDays, readingStats, setPlan, spentOn, timeLeft, type Plan } from './lib/reading'
+import { asTime, finishedIn, finishedOn, markFinished, planToday, progressOf, readingDays, readingStats, setPlan, setYearGoal, spentOn, timeLeft, yearGoal, type Plan } from './lib/reading'
+const YearInBooks = lazy(() => import('./YearInBooks'))
 import { folders } from './lib/folders'
 import { Menu, Tool } from './ui'
 import { markTried, type Feature } from './lib/features'
@@ -87,6 +88,14 @@ export default function Home({ switcher, books, covers, favourites, goal, onOpen
   const [shelfName, setShelfName] = useState('All')
   const [order, setOrder] = useState(() => localStorage.getItem('sidepage:order') ?? 'recent')
   const stats = readingStats()
+  // Books read this year against the year's goal; marking one read or not shows at once.
+  const [, setMarked] = useState(0)
+  useEffect(() => { const again = () => setMarked(n => n + 1); addEventListener('sidepage:finished', again); return () => removeEventListener('sidepage:finished', again) }, [])
+  const thisYear = new Date().getFullYear()
+  const readThisYear = finishedIn(thisYear).length
+  const goalBooks = yearGoal()
+  const [telling, setTelling] = useState(false)
+  const readDay = (name: string) => { const date = finishedOn(name); return date ? new Date(`${date}T12:00`).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', year: date.startsWith(String(thisYear)) ? undefined : 'numeric' }) : '' }
   // Plans: re-read whenever one is set, so the list below follows.
   const [planned] = usePref<Record<string, Plan>>('plans', {})
   const plannedBooks = books.filter(book => planned[book.name])
@@ -193,7 +202,7 @@ export default function Home({ switcher, books, covers, favourites, goal, onOpen
               <span className="hero-text">
                 <span className="eyebrow">Continue reading</span>
                 <span className="hero-title">{baseName(last.name)}</span>
-                <span className="hero-meta">{kindOf(last.name).replace(/s$/, '')}{goesOn(last.name) ? ` · ${Math.round(progressOf(last.name) * 100)}% ${doneWord(last.name)}${timeLeft(last.name) ? ` · about ${asTime(timeLeft(last.name))} left` : ''}` : ''}</span>
+                <span className="hero-meta">{kindOf(last.name).replace(/s$/, '')}{finishedOn(last.name) ? ` · read on ${readDay(last.name)}` : goesOn(last.name) ? ` · ${Math.round(progressOf(last.name) * 100)}% ${doneWord(last.name)}${timeLeft(last.name) ? ` · about ${asTime(timeLeft(last.name))} left` : ''}` : ''}</span>
                 {goesOn(last.name) && <span className="meter"><i style={{ width: `${Math.round(progressOf(last.name) * 100)}%` }} /></span>}
                 <span className="hero-go"><BookOpenText size={17} aria-hidden /> {goesOn(last.name) ? 'Pick up where you left off' : 'Open it again'}</span>
                 {goesOn(last.name) && !planned[last.name] && <span className="hero-plan" role="button" tabIndex={0} onClick={e => { e.stopPropagation(); pickDate(last.name) }}><CalendarClock size={14} aria-hidden /> Set a day to finish it by</span>}
@@ -204,7 +213,18 @@ export default function Home({ switcher, books, covers, favourites, goal, onOpen
                 <span><Clock size={15} aria-hidden /> {goal > 0 ? `${asTime(stats.today)} of ${asTime(goal)} today` : `${asTime(stats.today)} today`}</span>
                 <span><Target size={15} aria-hidden /> {`${asTime(stats.week)} this week`}</span>
                 <span><Flame size={15} aria-hidden /> {`${stats.streak} ${stats.streak === 1 ? 'day' : 'days'} in a row`}</span>
+                {(goalBooks > 0 || readThisYear > 0) && <span><Trophy size={15} aria-hidden /> {goalBooks > 0 ? `${readThisYear} of ${goalBooks} books in ${thisYear}` : `${readThisYear} ${readThisYear === 1 ? 'book' : 'books'} read in ${thisYear}`}</span>}
               </summary>
+              <div className="tile wide year-goal">
+                <span className="eyebrow">{thisYear} reading challenge</span>
+                <span className="year-goal-line">
+                  <b>{readThisYear}</b> of
+                  <input type="number" min={0} max={999} value={goalBooks || ''} placeholder="?" aria-label={`Books to read in ${thisYear}`} onChange={e => setYearGoal(Number(e.target.value))} />
+                  books{goalBooks > 0 && readThisYear >= goalBooks ? ': done!' : goalBooks > 0 ? `, ${Math.max(0, Math.ceil((goalBooks - readThisYear) / Math.max(1, 12 - new Date().getMonth())))} a month to get there` : ''}
+                </span>
+                {goalBooks > 0 && <span className="meter"><i style={{ width: `${Math.min(100, Math.round((readThisYear / goalBooks) * 100))}%` }} /></span>}
+                <button className="soft" onClick={() => setTelling(true)}><BookCheck size={15} aria-hidden /> Your year in books</button>
+              </div>
               <div className="tile wide">
                 <span className="eyebrow">Last twelve weeks</span>
                 <div className="heat" role="img" aria-label="Minutes read on each of the last 84 days">
@@ -322,7 +342,7 @@ export default function Home({ switcher, books, covers, favourites, goal, onOpen
                 <button className="book" onClick={() => onOpen(book.name)}>
                   <Cover name={book.name} cover={covers[book.name]} />
                   <span className="book-name">{baseName(book.name)}</span>
-                  <span className="book-meta">{goesOn(book.name) ? `${Math.round(progressOf(book.name) * 100)}% ${doneWord(book.name)}` : kindOf(book.name).replace(/s$/, '')}{spentOn(book.name) >= 1 ? ` · ${asTime(Math.round(spentOn(book.name)))}` : ''}</span>
+                  <span className="book-meta">{finishedOn(book.name) ? `Read · ${readDay(book.name)}` : goesOn(book.name) ? `${Math.round(progressOf(book.name) * 100)}% ${doneWord(book.name)}` : kindOf(book.name).replace(/s$/, '')}{spentOn(book.name) >= 1 ? ` · ${asTime(Math.round(spentOn(book.name)))}` : ''}</span>
                   {goesOn(book.name) && <span className="meter"><i style={{ width: `${Math.round(progressOf(book.name) * 100)}%` }} /></span>}
                 </button>
                 <button
@@ -345,6 +365,7 @@ export default function Home({ switcher, books, covers, favourites, goal, onOpen
                     </form>
                   </div>
                 </>}
+                {goesOn(book.name) && <button className={finishedOn(book.name) ? 'book-done on' : 'book-done'} title={finishedOn(book.name) ? `Read on ${readDay(book.name)}: mark it not read` : 'Mark it read, for this year’s count'} aria-label="Read" aria-pressed={!!finishedOn(book.name)} onClick={() => markFinished(book.name, !finishedOn(book.name))}><BookCheck size={15} aria-hidden /></button>}
                 <button className="book-remove" title="Remove from the library" aria-label="Remove from the library" onClick={() => onRemove(book.name)}><X size={15} aria-hidden /></button>
               </li>
             ))}
@@ -359,6 +380,7 @@ export default function Home({ switcher, books, covers, favourites, goal, onOpen
           </button>
         )}
       </div>
+      {telling && <Suspense fallback={null}><YearInBooks covers={covers} onClose={() => setTelling(false)} onOpen={name => { setTelling(false); onOpen(name) }} /></Suspense>}
     </div>
   )
 }
