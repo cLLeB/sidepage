@@ -88,3 +88,7 @@ These are done on your device. Passwords and tight packing use QPDF, downloaded 
 ## Cut double pages in two
 
 For a book scanned open, two pages at a time. Under **Keep**, click **Cut double pages in two**, say which page comes first (the left, or the right for Arabic, Hebrew and manga), and click **Save a copy**. Every page wider than it is tall becomes two; upright pages, such as the cover, stay whole. Nothing is redrawn, so the pages stay as sharp, and searchable words stay searchable.
+
+## Take the pictures out
+
+**Keep**, **Take the pictures out of a PDF** saves every photo and figure in the PDF as a file of its own, in a zip. Photos come out just as they were put in, not drawn again; see-through parts are kept. Lines and icons smaller than 32 points are left out.

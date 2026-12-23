@@ -690,6 +690,7 @@ export default function PdfView({ file }: { file: File }) {
     stamp: () => setStamping(true), 'crop-margins': () => setCropping({ alike: true, pad: 8 }),
     pictures: () => void import('../lib/pdfTools').then(({ pagesAsPictures }) => pagesAsPictures(file, step => setBusy(step))).then(n => setBusy(`Saved ${n} ${n === 1 ? 'page' : 'pages'} as pictures.`, 5000), error => setBusy(String((error as Error)?.message ?? error), 7000)), protect: () => setLocking('protect'), unprotect: () => setLocking('unprotect'),
     compress: () => setLightening(true),
+    'take-pictures': () => { setBusy('Looking for pictures…'); void import('../lib/pdfPictures').then(({ takePictures }) => takePictures(file, step => setBusy(step))).then(n => setBusy(n ? `Saved ${n} ${n === 1 ? 'picture' : 'pictures'} from this PDF.` : 'There are no pictures in this PDF to take out.', 6000), error => setBusy(plainProblem(error), 7000)) },
     'split': () => void import('../lib/pdfTools').then(({ splitPdf }) => splitPdf(file)).then(n => setBusy(`Saved ${n} PDFs, one for each page, in a zip.`, 5000)),
   }
   useEffect(() => {

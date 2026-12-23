@@ -146,6 +146,11 @@ export const FRENCH: Record<string, string> = {
   'As small as it reads': 'Le plus petit lisible',
   'Pictures at 96 dots an inch': 'Images à 96 points par pouce',
   'Its pictures are already as light as that: a copy would be no smaller.': 'Ses images sont déjà aussi légères : une copie ne serait pas plus petite.',
+  // ── Pictures out of a PDF ──
+  'Take the pictures out of a PDF': 'Extraire les images d’un PDF',
+  'Every photo and figure in it as a file of its own, just as it was put in': 'Chaque photo et figure dans un fichier à part, telle qu’elle y a été mise',
+  'Looking for pictures…': 'Recherche d’images…',
+  'There are no pictures in this PDF to take out.': 'Il n’y a pas d’image à extraire de ce PDF.',
   // ── The top bar, the home screen ──
   'Sidepage': 'Sidepage',
   'Open': 'Ouvrir',
@@ -2961,5 +2966,7 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Reading (\d+) of (\d+)…( \d+%)?$/, 'Lecture de $1 sur $2…$3'],
   [/^“(.+)” is not a recording that can be read\.$/, '« $1 » n’est pas un enregistrement lisible.'],
   [/^Packing picture (\d+) of (\d+)…$/, 'Compression de l’image $1 sur $2…'],
+  [/^Taking out picture (\d+) of (\d+)…$/, 'Extraction de l’image $1 sur $2…'],
+  [/^Saved (\d+) pictures? from this PDF\.$/, '$1 image(s) de ce PDF enregistrée(s).'],
   [/^(Less than )?([\d.]+)% is different(.*)$/, '$2 % diffère$3'],
 ]

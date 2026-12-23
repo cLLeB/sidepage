@@ -1304,6 +1304,7 @@ export default function App() {
     { id: 'pdf-halves', verb: 'keep', name: 'Cut double pages in two', does: 'A book scanned open, two pages at a time, made into single pages in a copy', icon: SquareSplitHorizontal, kinds: PDF, fresh: true, run: pdfTool('halves') },
     { id: 'pdf-details', verb: 'keep', name: 'Title, author and keywords', does: 'What the PDF says about itself, changed or emptied in a copy', icon: Tags, kinds: PDF, fresh: true, run: pdfTool('details') },
     { id: 'pdf-split', verb: 'keep', name: 'Split into pages', does: 'One PDF for every page, saved together in a zip', icon: Shapes, kinds: PDF, fresh: true, run: pdfTool('split') },
+    { id: 'pdf-take', verb: 'keep', name: 'Take the pictures out of a PDF', does: 'Every photo and figure in it as a file of its own, just as it was put in', icon: ImageDown, kinds: PDF, fresh: true, run: pdfTool('take-pictures') },
     { id: 'pdf-protect', verb: 'keep', name: 'Lock a PDF with a password', does: 'A copy that asks for a password before it opens (AES-256)', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('protect') },
     { id: 'pdf-unprotect', verb: 'keep', name: 'Take a PDF’s password off', does: 'A copy that opens without one, if you know the password', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('unprotect') },
     { id: 'pdf-compress', verb: 'keep', name: 'Make a PDF smaller', does: 'Packed tighter with nothing taken out, or its photos and scans made lighter, for print or for a screen', icon: Package, kinds: PDF, fresh: true, run: pdfTool('compress') },
