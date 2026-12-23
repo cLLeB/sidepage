@@ -1963,6 +1963,8 @@ button.recording { background: #e5484d !important; color: #fff !important; }
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent), var(--shadow); animation: rise 0.18s ease-out;
 }
 .dock .rail-verb { width: 68px; flex: none; min-height: 52px; font-size: 11px; }
+/* In the bar along the bottom, Settings stands in line with the others. */
+.dock .rail-verb.small { padding: 8px 2px 6px; } .dock .rail-verb.small svg { width: 20px; height: 20px; }
 .dock .rail-verb.on { box-shadow: var(--shadow-soft), inset 0 -3px 0 var(--accent); }
 .dock .rail-gap { flex: none; width: 1px; height: 30px; margin: 0 4px; background: var(--border); }
 .dock-handle {
