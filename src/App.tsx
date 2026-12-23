@@ -140,6 +140,7 @@ const ScanPages = lazy(() => import('./notes/ScanPages'))
 const BringIn = lazy(() => import('./notes/BringIn'))
 const Stitch = lazy(() => import('./notes/Stitch'))
 const ShrinkPictures = lazy(() => import('./notes/Shrink'))
+const PackFiles = lazy(() => import('./notes/Pack'))
 const DiffView = lazy(() => import('./viewers/DiffView').then(m => ({ default: m.DiffView })))
 const GitBackup = lazy(() => import('./notes/GitBackup'))
 const VoiceCommands = lazy(() => import('./notes/VoiceCommands'))
@@ -339,6 +340,7 @@ export default function App() {
   const [bringing, setBringing] = useState(false)
   const [stitching, setStitching] = useState<string[] | null>(null)
   const [shrinking, setShrinking] = useState(false)
+  const [packing, setPacking] = useState(false)
   const [diffing, setDiffing] = useState<{ older: string; newer: string; olderName: string; newerName: string } | null>(null)
   // A slim strip beside other apps (a computer only), and a note caught from one of them.
   const [strip, setStrip] = useState(false)
@@ -1290,8 +1292,8 @@ export default function App() {
     { id: 'pdf-protect', verb: 'keep', name: 'Lock a PDF with a password', does: 'A copy that asks for a password before it opens (AES-256)', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('protect') },
     { id: 'pdf-unprotect', verb: 'keep', name: 'Take a PDF’s password off', does: 'A copy that opens without one, if you know the password', icon: FileSearch, kinds: PDF, fresh: true, run: pdfTool('unprotect') },
     { id: 'pdf-compress', verb: 'keep', name: 'Make a PDF smaller', does: 'Packed tighter, nothing taken out (QPDF)', icon: Package, kinds: PDF, fresh: true, run: pdfTool('compress') },
-    { id: 'zip', verb: 'keep', name: 'Pack files into a zip', does: 'Pick files; they are packed together into one zip to send or keep', icon: ArchiveIcon, fresh: true,
-      run: () => void import('./lib/batch').then(({ zipFiles }) => zipFiles(setNotice)).then(said => { if (said) setNotice(said) }) },
+    { id: 'zip', verb: 'keep', name: 'Pack files into a zip or 7z', does: 'Pick files; they are packed together into one zip or 7z to send or keep, locked with a password if you like', icon: ArchiveIcon, fresh: true,
+      run: () => setPacking(true) },
     { id: 'pictures-jpeg', verb: 'keep', name: 'Convert pictures to JPEG', does: 'Many at once: iPhone photos (HEIC), camera RAW, Photoshop, TIFF, PNG and more', icon: ImageIcon, fresh: true,
       run: () => void import('./lib/batch').then(({ convertPictures }) => convertPictures('jpeg', setNotice)).then(said => { if (said) setNotice(said) }) },
     { id: 'pictures-png', verb: 'keep', name: 'Convert pictures to PNG', does: 'Many at once, see-through parts kept', icon: ImageIcon, fresh: true,
@@ -1461,6 +1463,7 @@ export default function App() {
         <button className="menu-x diff-close" aria-label="Close" onClick={() => setDiffing(null)}><X size={16} aria-hidden /></button>
         <Suspense fallback={null}><DiffView {...diffing} /></Suspense>
       </div></div>}
+      {packing && <Suspense fallback={null}><PackFiles onClose={() => setPacking(false)} onGo={pack => { setPacking(false); void import('./lib/batch').then(({ zipFiles }) => zipFiles(setNotice, pack)).then(said => { if (said) setNotice(said) }, error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
       {shrinking && <Suspense fallback={null}><ShrinkPictures onClose={() => setShrinking(false)} onGo={shrink => { setShrinking(false); void import('./lib/batch').then(async ({ shrinkPictures }) => { const { pickFiles } = await import('./lib/pdfTools'); const files = await pickFiles(['*'], 'Pictures'); if (files.length) setNotice(await shrinkPictures(files, shrink, setNotice)) }).catch(error => setNotice(String((error as Error)?.message ?? error))) }} /></Suspense>}
       {bringing && <Suspense fallback={null}><BringIn onClose={() => setBringing(false)} /></Suspense>}
       {gitting && <Suspense fallback={null}><GitBackup onClose={() => setGitting(false)} /></Suspense>}

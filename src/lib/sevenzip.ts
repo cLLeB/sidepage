@@ -19,6 +19,16 @@ onmessage = async ({ data }) => {
       const walk = dir => { for (const name of z.FS.readdir(dir)) { if (name === '.' || name === '..') continue; const p = dir + '/' + name; if (z.FS.isDir(z.FS.stat(p).mode)) walk(p); else { out.push([p.slice(5), z.FS.readFile(p)]); z.FS.unlink(p) } } }
       walk('/out')
       postMessage({ id: data.id, out }, out.map(([, b]) => b.buffer))
+    } else if (data.kind === 'pack') {
+      z.FS.mkdir('/pack'); z.FS.chdir('/pack')
+      for (const [name, bytes] of data.files) z.FS.writeFile(name, bytes)
+      const target = '/made.' + data.type
+      const args = ['a', '-t' + data.type, '-mx=' + data.level, target, ...data.files.map(([name]) => name)]
+      if (data.password) args.push('-p' + data.password, data.type === '7z' ? '-mhe=on' : '-mem=AES256')
+      const said = run(args)
+      if (!z.FS.analyzePath(target).exists) throw new Error(said.filter(l => /error/i.test(l)).join(' ') || 'The archive could not be made.')
+      const made = z.FS.readFile(target)
+      postMessage({ id: data.id, out: made }, [made.buffer])
     }
   } catch (error) { postMessage({ id: data.id, error: String(error?.message ?? error) }) }
 }
@@ -71,4 +81,20 @@ export async function openSeven(file: File): Promise<Seven> {
       extract: async paths => new Map(await ask<[string, Uint8Array][]>({ kind: 'extract', name: named.name, paths })),
     }
   } catch (error) { close(); throw error }
+}
+
+// Files packed into a .7z or a .zip by 7-Zip, locked with a password if one is given: AES-256, and in a .7z the names
+// of the files hidden too, as 7-Zip and WinRAR lock them. Any 7-Zip, WinRAR, Windows or macOS opens them.
+export async function packSeven(files: { name: string; bytes: Uint8Array }[], type: '7z' | 'zip', password: string, level = 7): Promise<Uint8Array> {
+  const url = URL.createObjectURL(new Blob([SOURCE], { type: 'text/javascript' }))
+  const worker = new Worker(url, { type: 'module' })
+  try {
+    return await new Promise<Uint8Array>((resolve, reject) => {
+      worker.onmessage = ({ data }) => {
+        if (data?.ready) { worker.postMessage({ kind: 'pack', id: 0, type, password, level, files: files.map(f => [f.name, f.bytes]) }, files.map(f => f.bytes.buffer as ArrayBuffer)); return }
+        if (data?.error) reject(new Error(data.error)); else resolve(data.out as Uint8Array)
+      }
+      worker.onerror = e => reject(new Error(e.message || 'The archive maker stopped.'))
+    })
+  } finally { worker.terminate(); URL.revokeObjectURL(url) }
 }

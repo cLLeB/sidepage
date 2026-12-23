@@ -264,3 +264,4 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 .shrink-row select { grid-column: span 2; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
 .shrink-go { display: flex; justify-content: flex-end; gap: 8px; }
 .shrink-go button { display: inline-flex; align-items: center; gap: 6px; }
+.pack-password input { padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; min-width: 0; }

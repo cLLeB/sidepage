@@ -3,25 +3,34 @@ import { pickFiles } from './pdfTools'
 
 // Jobs on many files at once, as a file manager or a photo app does them.
 
-// Several files packed into one zip (JSZip, MIT).
-export async function zipFiles(onStep: (step: string) => void): Promise<string> {
+// Several files packed into one zip (JSZip, MIT); or, locked with a password or as a .7z, by 7-Zip (lib/sevenzip.ts).
+export type Pack = { type: 'zip' | '7z'; password: string }
+export async function zipFiles(onStep: (step: string) => void, pack: Pack = { type: 'zip', password: '' }): Promise<string> {
   const files = await pickFiles(['*'], 'Files to pack')
   if (!files.length) return ''
-  const { default: JSZip } = await import('jszip')
-  const zip = new JSZip()
   const used = new Set<string>()
-  for (const file of files) {
+  const named = files.map(file => {
     // Two files of the same name both go in.
     let name = file.name, n = 2
     while (used.has(name)) name = `${baseName(file.name)} (${n++}).${extensionOf(file.name)}`
     used.add(name)
-    zip.file(name, file)
-  }
+    return { name, file }
+  })
   onStep(`Packing ${files.length} files…`)
-  const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } }, meta => onStep(`Packing… ${Math.round(meta.percent)}%`))
-  await saveFileAs(files.length === 1 ? `${baseName(files[0].name)}.zip` : 'Files.zip', bytes)
+  let bytes: Uint8Array
+  if (pack.type === 'zip' && !pack.password) {
+    const { default: JSZip } = await import('jszip')
+    const zip = new JSZip()
+    for (const { name, file } of named) zip.file(name, file)
+    bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } }, meta => onStep(`Packing… ${Math.round(meta.percent)}%`))
+  } else {
+    onStep(pack.password ? `Packing and locking ${files.length} files…` : `Packing ${files.length} files…`)
+    const { packSeven } = await import('./sevenzip')
+    bytes = await packSeven(await Promise.all(named.map(async ({ name, file }) => ({ name, bytes: new Uint8Array(await file.arrayBuffer()) }))), pack.type, pack.password)
+  }
+  await saveFileAs(`${files.length === 1 ? baseName(files[0].name) : 'Files'}.${pack.type}`, bytes)
   const before = files.reduce((sum, f) => sum + f.size, 0)
-  return `Packed ${files.length} file${files.length === 1 ? '' : 's'} into a zip${before > bytes.length ? `, ${Math.round((1 - bytes.length / before) * 100)}% smaller` : ''}.`
+  return `Packed ${files.length} file${files.length === 1 ? '' : 's'} into a ${pack.type === '7z' ? '.7z' : 'zip'}${pack.password ? ' locked with the password' : ''}${before > bytes.length ? `, ${Math.round((1 - bytes.length / before) * 100)}% smaller` : ''}.`
 }
 
 // Many pictures made into JPEG or PNG: photos from an iPhone (HEIC), a camera (RAW), Photoshop, TIFF and the rest,
