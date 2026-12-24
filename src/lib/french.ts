@@ -659,6 +659,16 @@ export const FRENCH: Record<string, string> = {
   'Save the tiles': 'Enregistrer les carreaux',
   'Rows': 'Lignes',
   'Every tile a square': 'Chaque carreau carré',
+  // ── Faces hidden ──
+  'Hide faces in a photo': 'Cacher les visages d’une photo',
+  'Found on this device and hidden for good, before you post or send it': 'Trouvés sur cet appareil et cachés pour de bon, avant de la publier ou de l’envoyer',
+  'Found on this device: the photo is sent nowhere.': 'Trouvés sur cet appareil : la photo n’est envoyée nulle part.',
+  'Hidden by': 'Cachés par',
+  'Large squares': 'De grands carrés',
+  'A smile': 'Un sourire',
+  'Fetching what finds faces, once (about 10 MB)…': 'Téléchargement de ce qui trouve les visages, une seule fois (environ 10 Mo)…',
+  'No faces were found. Tap anywhere to hide what is there.': 'Aucun visage trouvé. Touchez n’importe où pour cacher ce qui s’y trouve.',
+  'Saved a copy, without when and where it was taken.': 'Copie enregistrée, sans la date ni le lieu de la prise de vue.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3318,6 +3328,8 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^([\d.,\s\u202f\u00a0]+) faces? found\. Tap one to show it, or tap anywhere to hide what is there\.$/, 'Visages trouvés : $1. Touchez-en un pour le montrer, ou touchez n’importe où pour cacher ce qui s’y trouve.'],
+  [/^Looking for faces… (\d+)%$/, 'Recherche de visages… $1 %'],
   [/^Saved (\d+) tiles, together in a zip\.$/, '$1 carreaux enregistrés, réunis dans un zip.'],
   [/^Saved a copy with ([\d.,\s\u202f\u00a0]+) more files? inside\.$/, 'Copie enregistrée avec $1 fichier(s) de plus.'],
   [/^Saved (\d+) parts, together in a zip\.$/, '$1 parties enregistrées, réunies dans un zip.'],

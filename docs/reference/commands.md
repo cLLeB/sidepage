@@ -114,6 +114,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Files inside a PDF | See, save, add or leave out the files a PDF carries |
 | A frame round a picture | A ground, round corners and a shadow for a screenshot |
 | Cut a picture into tiles | Columns and rows, numbered, in a zip |
+| Hide faces in a photo | Found on this device and covered for good |
 | Record the screen | The screen, a window or a tab, with your voice (computers) |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |
