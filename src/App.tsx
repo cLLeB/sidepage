@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import { ListMusic, SquareSplitHorizontal, QrCode,
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform, Film, Scissors, Contrast, Paperclip, Frame, Grid3x3, ScanFace, ContactRound, Dices, Percent, CalendarRange, Printer, StretchHorizontal, CalendarHeart, FileCheck2, TextSearch, Grid2x2Check, Award, Receipt, ImagePlay, Diff, Atom } from 'lucide-react'
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform, Film, Scissors, Contrast, Paperclip, Frame, Grid3x3, ScanFace, ContactRound, Dices, Percent, CalendarRange, Printer, StretchHorizontal, CalendarHeart, FileCheck2, TextSearch, Grid2x2Check, Award, Receipt, ImagePlay, Diff, Atom, Keyboard } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
 import { coverOf } from './lib/reading'
@@ -181,6 +181,7 @@ const TOOL_SHEETS = {
   'invoice': lazy(() => import('./notes/InvoiceSheet')),
   'picture-change': lazy(() => import('./notes/PictureChange')),
   'elements': lazy(() => import('./notes/PeriodicTable')),
+  'type-book': lazy(() => import('./notes/TypeBook')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1306,6 +1307,7 @@ export default function App() {
     { id: 'anki-in', verb: 'study', name: 'Bring in an Anki deck', does: 'Its cards join yours, pictures and sounds included', icon: FileUp, fresh: true, run: openReview },
     { id: 'picture-cards', verb: 'study', name: 'Picture cards from a diagram', does: 'Cover a diagram’s labels; each becomes a card', icon: Shapes, kinds: PDF, run: pdfTool('picture-cards') },
     { id: 'methods', verb: 'study', name: 'Study methods', does: 'Memorise a passage, blurt it out, questions before reading, learn in order, mnemonics, past exam papers', icon: Brain, run: openMethods },
+    { id: 'type-book', verb: 'study', name: 'Type the book', does: 'Learn to type on the page you are reading, with your speed and what you get right', icon: Keyboard, fresh: true, run: () => setToolSheet('type-book') },
     { id: 'explore', verb: 'study', name: 'Explore this book', does: 'Its people and who meets whom, its mood from start to end, the phrases it repeats, its places on a map, how it is written', icon: Telescope, kinds: BOOK, needsBook: true, run: openExplore },
     { id: 'next-to-learn', verb: 'study', name: 'Next page I do not know yet', does: 'Skip to the next page your cards say you have not learnt', icon: GraduationCap, kinds: PDF, run: pdfTool('next-to-learn') },
     { id: 'study-pack', verb: 'study', name: 'Make a study pack', does: 'Notes, highlights, glossary and questions for this book, as one document to print', icon: BookMarked, needsBook: true, run: () => void makeStudyPack() },

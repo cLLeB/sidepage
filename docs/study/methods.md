@@ -64,3 +64,7 @@ The cards made here are kept with the book's notes, so they are in [backups](/da
 ## Periodic table
 
 **Periodic table** has every element with its mass, its place and its electrons; find one by its name, sign or number, or light up one family. Under it, type a formula such as `Ca(OH)2` or `CuSO4·5H2O` to know what a mole of it weighs and how much of that is each element; give the grams to know how many moles they are. **Into notes** writes the sum down.
+
+## Learn to type on your book
+
+**Type the book** takes the page you are on, a few lines at a time. Type them as they stand: each letter is marked right or wrong, and at the end you see how many words a minute you type, how much was right, and your best so far. Without a book open it has a few lines of its own.

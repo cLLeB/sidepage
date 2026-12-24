@@ -128,6 +128,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Invoice or receipt | With your logo, a discount and tax added up |
 | Compare two pictures | What changed between two versions, marked |
 | Periodic table | Every element, and what a formula weighs |
+| Type the book | Learn to type on the page you are reading |
 | Record the screen | The screen, a window or a tab, with your voice (computers) |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |

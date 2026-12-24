@@ -875,6 +875,17 @@ export const FRENCH: Record<string, string> = {
   'What a formula weighs': 'Ce que pèse une formule',
   'Grams, to know how many moles': 'Grammes, pour connaître les moles',
   'This is not a formula that can be read. Write it as H2SO4 or Ca(OH)2.': 'Cette formule ne peut pas être lue. Écrivez-la comme H2SO4 ou Ca(OH)2.',
+  // ── Type the book ──
+  'Type the book': 'Taper le livre',
+  'Learn to type on the page you are reading, with your speed and what you get right': 'Apprenez à taper sur la page que vous lisez, avec votre vitesse et votre précision',
+  'Learn to type on the pages you read.': 'Apprenez à taper sur les pages que vous lisez.',
+  'Typing': 'Frappe de',
+  'From the page I am on': 'À partir de ma page',
+  'Next lines': 'Lignes suivantes',
+  'Type here': 'Tapez ici',
+  'Begin typing: the time starts with your first letter.': 'Commencez à taper : le temps part à votre première lettre.',
+  'Open a book, and this will use the page you are on.': 'Ouvrez un livre, et votre page servira ici.',
+  'No words could be read on this page.': 'Aucun mot n’a pu être lu sur cette page.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3534,6 +3545,10 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^(\d+) words a minute$/, '$1 mots par minute'],
+  [/^(\d+) % right$/, '$1 % juste'],
+  [/^Best: (\d+)$/, 'Record : $1'],
+  [/^(\d+) wrong$/, '$1 faute(s)'],
   [/^([\d,.\s\u202f]+) places? changed, ([\d.,]+) % of the picture\.( The second was made as large as the first\.)?$/, (_: string, n: string, p: string, r?: string) => `${n} endroit(s) modifié(s), ${p} % de l’image.${r ? ' La seconde a été mise à la taille de la première.' : ''}`],
   [/^Saved ([\d,.\s\u202f]+) certificates?, each on a page\.$/, '$1 certificat(s) enregistré(s), un par page.'],
   [/^This size needs at least (\d+) words; there are (\d+)\.$/, 'Cette taille demande au moins $1 mots ; il y en a $2.'],
