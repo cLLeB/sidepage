@@ -83,6 +83,10 @@ When data becomes a table, the first list in it makes the rows, and what lies de
 
 Each person's letter is a Word document of its own, together in a zip. A name the list does not have is pointed out before you save. The letters are made on your device.
 
+## A spreadsheet into contacts
+
+**A spreadsheet into contacts** makes a list of people into one **.vcf** file: open it on a phone, or in Google Contacts or Outlook, and everyone is added at once. Sidepage guesses which column is the name, the phone, the email and so on from the first row; put right what it missed. To go the other way, open a .vcf file and save it as a spreadsheet.
+
 ## Labels, name badges and cards
 
 1. Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Labels, badges and cards**.

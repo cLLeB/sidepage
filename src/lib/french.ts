@@ -669,6 +669,21 @@ export const FRENCH: Record<string, string> = {
   'Fetching what finds faces, once (about 10 MB)…': 'Téléchargement de ce qui trouve les visages, une seule fois (environ 10 Mo)…',
   'No faces were found. Tap anywhere to hide what is there.': 'Aucun visage trouvé. Touchez n’importe où pour cacher ce qui s’y trouve.',
   'Saved a copy, without when and where it was taken.': 'Copie enregistrée, sans la date ni le lieu de la prise de vue.',
+  // ── A spreadsheet into contacts ──
+  'A spreadsheet into contacts': 'Un tableur en contacts',
+  'A class, a club or customers in a list, made into one file your phone adds to its contacts': 'Une classe, un club ou des clients dans une liste, réunis en un fichier que votre téléphone ajoute à ses contacts',
+  'A class, a club or customers in a spreadsheet, made into one file that a phone, Google or Outlook adds to its contacts.': 'Une classe, un club ou des clients dans un tableur, réunis en un fichier qu’un téléphone, Google ou Outlook ajoute à ses contacts.',
+  'Save the contacts': 'Enregistrer les contacts',
+  'First name': 'Prénom',
+  'Last name': 'Nom de famille',
+  'Another phone': 'Autre téléphone',
+  'Company or school': 'Entreprise ou école',
+  'Job': 'Fonction',
+  'Address': 'Adresse',
+  'Town': 'Ville',
+  'Birthday': 'Anniversaire',
+  'Note': 'Note',
+  'No names, phones or emails were found in these columns.': 'Aucun nom, téléphone ou e-mail trouvé dans ces colonnes.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3328,6 +3343,8 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^([\d.,\s\u202f\u00a0]+) (?:person|people) in it\.$/, 'Personnes dans la liste : $1.'],
+  [/^Saved ([\d.,\s\u202f\u00a0]+) contacts?\. Open the file on your phone to add them all\.$/, 'Contacts enregistrés : $1. Ouvrez le fichier sur votre téléphone pour les ajouter tous.'],
   [/^([\d.,\s\u202f\u00a0]+) faces? found\. Tap one to show it, or tap anywhere to hide what is there\.$/, 'Visages trouvés : $1. Touchez-en un pour le montrer, ou touchez n’importe où pour cacher ce qui s’y trouve.'],
   [/^Looking for faces… (\d+)%$/, 'Recherche de visages… $1 %'],
   [/^Saved (\d+) tiles, together in a zip\.$/, '$1 carreaux enregistrés, réunis dans un zip.'],
