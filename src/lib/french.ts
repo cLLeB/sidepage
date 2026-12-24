@@ -503,6 +503,16 @@ export const FRENCH: Record<string, string> = {
   'They overlap by': 'Recouvrement',
   'Nothing': 'Aucun',
   'This picture is small for this size: it will look blocky from near.': 'Cette image est petite pour cette taille : elle paraîtra pixelisée de près.',
+  // ── The colours of a picture ──
+  'The colours of a picture': 'Les couleurs d’une image',
+  'The few colours a photo or a logo is made of, to copy or to save for a web page, GIMP or Photoshop': 'Les quelques couleurs d’une photo ou d’un logo, à copier ou à enregistrer pour une page web, GIMP ou Photoshop',
+  'Tap one to copy it.': 'Touchez-en une pour la copier.',
+  'The colours of it': 'Ses couleurs',
+  'All of them copied': 'Toutes copiées',
+  'This device would not copy it.': 'Cet appareil n’a pas voulu la copier.',
+  'For a web page': 'Pour une page web',
+  'For GIMP, Inkscape and Krita': 'Pour GIMP, Inkscape et Krita',
+  'For Photoshop, Illustrator and InDesign': 'Pour Photoshop, Illustrator et InDesign',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3162,6 +3172,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^(\d+)% of the picture$/, '$1 % de l’image'],
   [/^(\d+) × (\d+) cm, on (\d+) sheets?$/, (_, w, h, n) => `${w} × ${h} cm, sur ${n} feuille${Number(n) > 1 ? 's' : ''}`],
   [/^Saved (\d+) sheets?\. Print them at their own size \(100%\), cut along the marks and glue\.$/, (_, n) => `${n} feuille${Number(n) > 1 ? 's' : ''} : imprimez à taille réelle (100 %), découpez le long des repères et collez.`],
   [/^(\d+) half steps? (higher|lower)$/, (_, n, way) => `${n} demi-ton${Number(n) > 1 ? 's' : ''} plus ${way === 'higher' ? 'haut' : 'bas'}`],

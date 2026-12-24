@@ -79,6 +79,10 @@ To keep a whole page, a chat or a receipt as one picture, scroll and take screen
 
 Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **A picture as a wall poster**. Choose a picture and how many **Sheets across** it should be: the size it makes is shown in centimetres. **Save the sheets** makes a PDF with a page for each. Print it at its own size (100%), cut along the small marks in the margins, and glue each sheet over the strip of the one before (A1, A2, then B1…).
 
+## The colours of a picture
+
+With a picture open, choose **Adjust and save**, then **The colours of it** (or press <kbd>Ctrl</kbd> <kbd>K</kbd> and type **The colours of a picture**). The colours it is made of are shown, those of most of it largest; choose **How many**. Tap one to copy its code, or save them all: **CSS** for a web page, **GPL** for GIMP, Inkscape and Krita, **ASE** for Photoshop, Illustrator and InDesign.
+
 ## Make a passport or ID photo
 
 1. Under **Keep**, click **Passport or ID photo** and choose a photo taken from the front, in even light.

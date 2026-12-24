@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import { usePinchZoom } from '../lib/pinch'
-import { Info, Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, QrCode, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download, Crop, PenTool , WandSparkles, Contrast , Shapes } from 'lucide-react'
+import { Info, Eraser, ImagePlus, RotateCw, ScanText, SquareDashed, QrCode, ZoomIn, ZoomOut, SlidersHorizontal, FlipHorizontal2, FlipVertical2, Copy, Download, Crop, PenTool , WandSparkles, Contrast , Shapes, SwatchBook } from 'lucide-react'
 import { PictureCardMaker, addPictureCards } from '../notes/PictureCards'
 import { readText } from '../lib/ocr'
 import { Menu, Tool } from '../ui'
 import { WithAside, useAsideOpen } from './Aside'
 import { PhotoInfoAside } from './PhotoInfo'
 import { ColourTool, useColourPick } from './ColourPick'
+import PaletteSheet from '../notes/PaletteSheet'
 import { CodesFound } from './Codes'
 import type { Code } from '../lib/codes'
 import { baseName, saveFileAs, sendClip, sendQuote } from '../lib/platform'
@@ -178,6 +179,7 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
     try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); setBusy('Copied: paste it anywhere'); } catch { setBusy('This device would not take a picture to paste') }
     setTimeout(() => setBusy(''), 3000)
   }
+  const [palette, setPalette] = useState(false)
   // Light and contrast found from the picture, as a phone's Auto button does it.
   const auto = async () => { const plain = await openPicture(file, 400); setTone({ ...tone, ...autoTone(plain) }) }
   const tilt = tone.tilt ? tiltClip(shape.w, shape.h, crop ?? { x: 0, y: 0, w: 1, h: 1 }, tone.tilt * (flip.x !== flip.y ? -1 : 1)) : null
@@ -220,10 +222,12 @@ function PicturePane({ file, original, extra, onEdited }: { file: File; original
               <button title="A signature, a stamp or ink on paper" onClick={() => void saveSvg(2)}>One colour</button>
             </div>}
             <button onClick={() => void copyPicture()}><Copy size={16} />Copy the picture</button>
+            <button onClick={() => setPalette(true)}><SwatchBook size={16} />The colours of it</button>
             <p className="menu-note">{size}{size ? ' · ' : ''}{(file.size / 1024 < 1024 ? `${Math.round(file.size / 1024)} KB` : `${(file.size / 1048576).toFixed(1)} MB`)}</p>
           </div>
         </Menu>
         {(busy || colour.said || colour.aiming) && <span className="viewer-pos">{busy || colour.said || 'Click a spot on the picture'}</span>}
+        {palette && <PaletteSheet given={file} onClose={() => setPalette(false)} />}
         <span className="spacer" />
         <ColourTool pick={colour} />
         <Tool icon={SquareDashed} label="Picture cards" hint="Cover the labels on this picture: each one becomes a flashcard" on={carding} onClick={() => setCarding(true)} />
