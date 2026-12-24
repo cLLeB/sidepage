@@ -123,6 +123,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | A calendar to print | Month by month or the year, with your own days |
 | A test to print | From your flashcards or your own questions, with the answers |
 | Word search | Your words hidden in a square of letters |
+| Bingo cards | From your own words or numbers, with a list to call |
 | Record the screen | The screen, a window or a tab, with your voice (computers) |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |

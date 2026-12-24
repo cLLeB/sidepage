@@ -17,3 +17,7 @@ Tests, puzzles, paper, calendars, certificates and invoices, made on your device
 ## A word search
 
 **Word search** hides your words in a square of letters: across and down, slanting, or backwards too. The second page shows where they are. Words in any writing can be used, and those of two words are written together.
+
+## Bingo cards
+
+**Bingo cards** are made from your own words (new vocabulary, capitals, sums whose answers are on the cards) or from numbers. Choose 3 × 3, 4 × 4 or 5 × 5 and how many: no two are alike. Two come on each page, and the last page is the list to call, already mixed.

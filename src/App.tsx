@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import { ListMusic, SquareSplitHorizontal, QrCode,
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform, Film, Scissors, Contrast, Paperclip, Frame, Grid3x3, ScanFace, ContactRound, Dices, Percent, CalendarRange, Printer, StretchHorizontal, CalendarHeart, FileCheck2, TextSearch } from 'lucide-react'
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform, Film, Scissors, Contrast, Paperclip, Frame, Grid3x3, ScanFace, ContactRound, Dices, Percent, CalendarRange, Printer, StretchHorizontal, CalendarHeart, FileCheck2, TextSearch, Grid2x2Check } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
 import { coverOf } from './lib/reading'
@@ -176,6 +176,7 @@ const TOOL_SHEETS = {
   'year-calendar': lazy(() => import('./notes/YearCalendar')),
   'test-paper': lazy(() => import('./notes/TestPaper')),
   'word-search': lazy(() => import('./notes/WordSearch')),
+  'bingo': lazy(() => import('./notes/BingoSheet')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1297,6 +1298,7 @@ export default function App() {
     { id: 'review', verb: 'study', name: 'Review flashcards', does: 'Go through the flashcards made from your highlights and notes', icon: GraduationCap, run: openReview },
     { id: 'test-paper', verb: 'study', name: 'A test to print', does: 'From your flashcards or questions you type: a choice of four, written answers or matching, with the answers', icon: FileCheck2, fresh: true, run: () => setToolSheet('test-paper') },
     { id: 'word-search', verb: 'study', name: 'Word search', does: 'Your words hidden in a square of letters, to print, with where they are', icon: TextSearch, fresh: true, run: () => setToolSheet('word-search') },
+    { id: 'bingo', verb: 'study', name: 'Bingo cards', does: 'From your own words or numbers, no two alike, with a list to call', icon: Grid2x2Check, fresh: true, run: () => setToolSheet('bingo') },
     { id: 'anki-in', verb: 'study', name: 'Bring in an Anki deck', does: 'Its cards join yours, pictures and sounds included', icon: FileUp, fresh: true, run: openReview },
     { id: 'picture-cards', verb: 'study', name: 'Picture cards from a diagram', does: 'Cover a diagram’s labels; each becomes a card', icon: Shapes, kinds: PDF, run: pdfTool('picture-cards') },
     { id: 'methods', verb: 'study', name: 'Study methods', does: 'Memorise a passage, blurt it out, questions before reading, learn in order, mnemonics, past exam papers', icon: Brain, run: openMethods },

@@ -781,6 +781,17 @@ export const FRENCH: Record<string, string> = {
   'Slanting too': 'En diagonale aussi',
   'Backwards too': 'À l’envers aussi',
   'Saved, with where the words are on the second page.': 'Enregistré, avec la solution sur la deuxième page.',
+  // ── Bingo cards ──
+  'Bingo cards': 'Cartes de bingo',
+  'From your own words or numbers, no two alike, with a list to call': 'Avec vos mots ou des nombres, toutes différentes, et une liste à appeler',
+  'From your own words or the numbers, no two alike, with a list to call.': 'Avec vos mots ou les nombres, toutes différentes, et une liste à appeler.',
+  'Made from': 'Faites de',
+  'My words': 'Mes mots',
+  'Numbers': 'Nombres',
+  'How many cards': 'Nombre de cartes',
+  'The middle one is free': 'Celle du milieu est offerte',
+  'To call, in this order': 'À appeler, dans cet ordre',
+  'Saved: two cards on each page, and the list to call on the last.': 'Enregistré : deux cartes par page, et la liste à appeler sur la dernière.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3440,6 +3451,8 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^This size needs at least (\d+) words; there are (\d+)\.$/, 'Cette taille demande au moins $1 mots ; il y en a $2.'],
+  [/^Only (\d+) cards that differ can be made from these words\.$/, 'Seules $1 cartes différentes peuvent être faites avec ces mots.'],
   [/^No room was found for: (.+)$/, 'Pas de place trouvée pour : $1'],
   [/^(\d[\d,.\s\u202f]*) questions?$/, '$1 questions'],
   [/^Not read as a day: (.+)$/, 'Pas lu comme un jour : $1'],
