@@ -36,6 +36,8 @@ const INSIDE = [
 const TAB = '.dv-default-tab-content'
 
 let table: Record<string, string> = {}
+// For words drawn into a file made here (a certificate, an invoice), which the translator of the screen never sees.
+export const t = (text: string) => table[text] ?? text
 let patterns: [RegExp, string | ((...parts: string[]) => string)][] = []
 const originals = new Map<Node, string>()
 const originalAttributes = new Map<Element, Record<string, string>>()

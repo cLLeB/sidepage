@@ -792,6 +792,24 @@ export const FRENCH: Record<string, string> = {
   'The middle one is free': 'Celle du milieu est offerte',
   'To call, in this order': 'À appeler, dans cet ordre',
   'Saved: two cards on each page, and the list to call on the last.': 'Enregistré : deux cartes par page, et la liste à appeler sur la dernière.',
+  // ── Certificates ──
+  'Certificates': 'Certificats',
+  'One for everyone on a list, with a frame or a design of your own, on a page each': 'Un pour chaque personne d’une liste, avec un cadre ou votre propre modèle, sur une page chacun',
+  'One for everyone on a list, on a page each, to print or send.': 'Un pour chaque personne d’une liste, sur une page chacun, à imprimer ou à envoyer.',
+  'Certificate of achievement': 'Certificat de réussite',
+  'This is to certify that': 'Ce certificat est décerné à',
+  'for finishing the course with distinction': 'pour avoir terminé le cours avec mention',
+  'A design of your own': 'Votre propre modèle',
+  'Save the certificates': 'Enregistrer les certificats',
+  'Names, one on each line': 'Noms, un par ligne',
+  'Without this list': 'Sans cette liste',
+  'Before the name': 'Avant le nom',
+  'After the name': 'Après le nom',
+  'Who signs it (several with ;)': 'Qui le signe (plusieurs avec ;)',
+  'Without the design': 'Sans le modèle',
+  'A frame': 'Un cadre',
+  'Bands': 'Des bandes',
+  'Other columns can be used in the words below, as in {': 'D’autres colonnes peuvent servir dans les mots ci-dessous, comme {',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3451,6 +3469,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^Saved ([\d,.\s\u202f]+) certificates?, each on a page\.$/, '$1 certificat(s) enregistré(s), un par page.'],
   [/^This size needs at least (\d+) words; there are (\d+)\.$/, 'Cette taille demande au moins $1 mots ; il y en a $2.'],
   [/^Only (\d+) cards that differ can be made from these words\.$/, 'Seules $1 cartes différentes peuvent être faites avec ces mots.'],
   [/^No room was found for: (.+)$/, 'Pas de place trouvée pour : $1'],

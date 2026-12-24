@@ -21,3 +21,7 @@ Tests, puzzles, paper, calendars, certificates and invoices, made on your device
 ## Bingo cards
 
 **Bingo cards** are made from your own words (new vocabulary, capitals, sums whose answers are on the cards) or from numbers. Choose 3 × 3, 4 × 4 or 5 × 5 and how many: no two are alike. Two come on each page, and the last page is the list to call, already mixed.
+
+## Certificates
+
+**Certificates** makes one for everyone on a list. Type the names, one on each line, or take a spreadsheet; its other columns can then be used in the words, as in `for a mark of {Mark}`. Write what stands before and after the name, the date, and who signs. Choose a frame, bands or none, or put **A design of your own** behind it: a picture made in Canva or Word.
