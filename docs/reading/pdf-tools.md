@@ -105,6 +105,10 @@ A PDF's contents is the list of chapters a reader shows beside the pages. Choose
 
 Some PDFs carry other files: an invoice its data, a form its instructions, a thesis its tables. **Files inside a PDF** lists them; **Open** one here or **Save** it. **Put files in a copy** adds your own, of any kind, and **Save a copy without them** leaves them all out before you send it.
 
+## Find and black out
+
+**Find and black out** goes through the whole PDF for email addresses, phone numbers, card, account and ID numbers, dates, or names and words you type, and marks every place. Look them over: take a mark away if it should stay, and add any that were missed. Nothing is covered until you apply them; then what was under them is gone from the file for good, not only hidden. A scan must be made searchable first.
+
 ## Take out empty pages
 
 For a pile scanned on both sides. Choose **Take out empty pages**, then **Find them**. Change the list if you like, and click **Save a copy without them**.

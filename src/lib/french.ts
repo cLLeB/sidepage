@@ -809,7 +809,7 @@ export const FRENCH: Record<string, string> = {
   'Without the design': 'Sans le modèle',
   'A frame': 'Un cadre',
   'Bands': 'Des bandes',
-  'Other columns can be used in the words below, as in {': 'D’autres colonnes peuvent servir dans les mots ci-dessous, comme {',
+  'Other columns can be used in the words below, as in': 'D’autres colonnes peuvent servir dans les mots ci-dessous, comme',
   // ── Invoice or receipt ──
   'Invoice or receipt': 'Facture ou reçu',
   'With your logo, a discount and tax added up, and the next number ready': 'Avec votre logo, remise et taxe calculées, et le numéro suivant prêt',
@@ -886,6 +886,24 @@ export const FRENCH: Record<string, string> = {
   'Begin typing: the time starts with your first letter.': 'Commencez à taper : le temps part à votre première lettre.',
   'Open a book, and this will use the page you are on.': 'Ouvrez un livre, et votre page servira ici.',
   'No words could be read on this page.': 'Aucun mot n’a pu être lu sur cette page.',
+  // ── Find and black out ──
+  'Find and black out': 'Trouver et noircir',
+  'Every email address, phone, card number or name marked in the whole PDF, to look over and cover for good': 'Adresses e-mail, téléphones, numéros de carte ou noms marqués dans tout le PDF, à vérifier puis à couvrir pour de bon',
+  'Every place found is marked for you to look over. Nothing is covered yet.': 'Chaque endroit trouvé est marqué pour que vous le vérifiiez. Rien n’est encore couvert.',
+  'Mark them all': 'Tout marquer',
+  'Email addresses': 'Adresses e-mail',
+  'Phone numbers': 'Numéros de téléphone',
+  'Card, account and ID numbers': 'Numéros de carte, de compte et d’identité',
+  'Dates': 'Dates',
+  'Names or other words, one on each line': 'Noms ou autres mots, un par ligne',
+  'Looking through every page…': 'Recherche dans toutes les pages…',
+  'Nothing like that was found. A scan must be made searchable first.': 'Rien de tel n’a été trouvé. Un scan doit d’abord être rendu interrogeable.',
+  'This PDF cannot be blacked out here.': 'Ce PDF ne peut pas être noirci ici.',
+  // ── Days and numbers of the pages to print ──
+  'Monday': 'lundi',
+  'Sunday': 'dimanche',
+  'Number': 'Numéro',
+  'Begin again': 'Recommencer',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3545,6 +3563,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^([\d,.\s\u202f]+) places? marked\. Close this, look them over, then apply them: only then are they gone for good\.$/, '$1 endroit(s) marqué(s). Fermez ceci, vérifiez-les, puis appliquez : alors seulement ils disparaissent pour de bon.'],
   [/^(\d+) words a minute$/, '$1 mots par minute'],
   [/^(\d+) % right$/, '$1 % juste'],
   [/^Best: (\d+)$/, 'Record : $1'],

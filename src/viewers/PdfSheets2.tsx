@@ -90,3 +90,34 @@ export function PdfAttachedSheet({ file, onClose }: { file: File; onClose(): voi
     </ToolSheet>
   )
 }
+
+// What is private found by its shape or by its words, to be blacked out (Acrobat's Search & Redact). It is only marked here.
+const SHAPES = {
+  mail: { name: 'Email addresses', on: true, query: { text: '[\\p{L}\\p{N}._%+\\-]+@[\\p{L}\\p{N}.\\-]+\\.\\p{L}{2,}', regex: true } },
+  phone: { name: 'Phone numbers', on: true, query: { text: '(\\+\\d|\\(\\+?\\d|\\b0\\d)[\\d ().\\-/]{6,16}\\d|\\b\\d{3}[\\-.]\\d{3}[\\-.]\\d{4}\\b', regex: true } },
+  number: { name: 'Card, account and ID numbers', on: true, query: { text: '\\b\\d{4}[ \\-]?\\d{4}[ \\-]?\\d{4}[ \\-]?\\d{1,7}\\b|\\b[A-Z]{2}\\d{2}( ?[A-Z\\d]{4}){3,7}( ?[A-Z\\d]{1,3})?\\b|\\b[A-Z]{2,3}-?\\d{6,10}(-\\d)?\\b|\\b\\d{3}-\\d{2}-\\d{4}\\b', regex: true, matchCase: true } },
+  date: { name: 'Dates', on: false, query: { text: '\\b\\d{1,2}[/.\\-]\\d{1,2}[/.\\-]\\d{2,4}\\b|\\b\\d{4}-\\d{2}-\\d{2}\\b', regex: true } },
+} as const
+export function PdfRedactFind({ onClose, onMark }: { onClose(): void; onMark(queries: { text: string; regex?: boolean; wholeWord?: boolean; matchCase?: boolean }[]): Promise<number> }) {
+  const [on, setOn] = useState<Record<string, boolean>>(() => Object.fromEntries(Object.entries(SHAPES).map(([id, shape]) => [id, shape.on])))
+  const [words, setWords] = useState('')
+  const [whole, setWhole] = useState(true)
+  const [said, setSaid] = useState('')
+  const [busy, setBusy] = useState(false)
+  const list = words.split('\n').map(word => word.trim()).filter(Boolean)
+  const mark = async () => {
+    setBusy(true); setSaid('Looking through every page…')
+    try {
+      const count = await onMark([...Object.entries(SHAPES).filter(([id]) => on[id]).map(([, shape]) => shape.query), ...list.map(text => ({ text, wholeWord: whole }))])
+      setSaid(count ? `${many(count, 'place')} marked. Close this, look them over, then apply them: only then are they gone for good.` : 'Nothing like that was found. A scan must be made searchable first.')
+    } catch (error) { setSaid(plainProblem(error)) }
+    setBusy(false)
+  }
+  return (
+    <ToolSheet name="Find and black out" note="Every place found is marked for you to look over. Nothing is covered yet." said={said} busy={busy} onClose={onClose} actions={<button className="primary" disabled={busy || (!list.length && !Object.values(on).some(Boolean))} onClick={() => void mark()}><Search size={16} aria-hidden /> Mark them all</button>}>
+      <div className="tool-checks">{Object.entries(SHAPES).map(([id, shape]) => <label key={id}><input type="checkbox" checked={on[id]} onChange={e => setOn({ ...on, [id]: e.target.checked })} /> {shape.name}</label>)}</div>
+      <label className="tool-words">Names or other words, one on each line<textarea translate="no" rows={4} value={words} onChange={e => setWords(e.target.value)} /></label>
+      <div className="tool-checks"><label><input type="checkbox" checked={whole} onChange={e => setWhole(e.target.checked)} /> Whole words only</label></div>
+    </ToolSheet>
+  )
+}

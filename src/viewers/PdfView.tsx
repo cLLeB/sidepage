@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as pdfjs from 'pdfjs-dist'
 import { PdfStampCard } from './PdfStamp'
 import { PdfDetailsCard, PdfHalvesCard, PdfSheetsCard } from './PdfSheets'
-import { PdfAttachedSheet, PdfBlankSheet, PdfContentsSheet } from './PdfSheets2'
+import { PdfAttachedSheet, PdfBlankSheet, PdfContentsSheet, PdfRedactFind } from './PdfSheets2'
 import type { Halves } from '../lib/pdfHalves'
 import { PdfLighterCard, PdfPartsCard } from './PdfParts'
 import type { Parts } from '../lib/pdfParts'
@@ -633,7 +633,7 @@ export default function PdfView({ file }: { file: File }) {
   const [halving, setHalving] = useState(false)
   const [detailing, setDetailing] = useState(false)
   // Its contents written, its empty pages taken out, and the files inside it (viewers/PdfSheets2.tsx).
-  const [toolSheet, setToolSheet] = useState<'contents' | 'blank' | 'attached' | ''>('')
+  const [toolSheet, setToolSheet] = useState<'contents' | 'blank' | 'attached' | 'redact-find' | ''>('')
   const sheetsNow = (sheets: Sheets) => {
     setSheeting(false)
     setBusy('Laying out the pages…')
@@ -679,6 +679,15 @@ export default function PdfView({ file }: { file: File }) {
   }
 
   // ── The PDF tools by name, from the palette (Ctrl K) ──
+  // Everything found marked to be blacked out, and shown to be looked over: nothing is covered until it is applied.
+  const markAll = async (queries: { text: string; regex?: boolean; wholeWord?: boolean; matchCase?: boolean }[]) => {
+    const redaction = viewerRef.current?.tryGet('redaction')
+    if (!redaction) throw new Error('This PDF cannot be blacked out here.')
+    let count = 0
+    for (const query of queries) count += (await redaction.markMatches(query)).marks.length
+    if (count) void viewerRef.current?.commands.execute('mode:redact')
+    return count
+  }
   const startSnapshot = () => void viewerRef.current?.commands.execute('tool:snapshot')
   const toolsByName = useRef<Record<string, () => void>>({})
   toolsByName.current = {
@@ -693,7 +702,7 @@ export default function PdfView({ file }: { file: File }) {
     // What a PDF program offers, from the engine's own modes: fill in a form, sign, black out, measure, add the pages of
     // another PDF, and move, turn, copy or take out pages (in the page pictures).
     form: () => void viewerRef.current?.commands.execute('mode:form'), sign: () => void viewerRef.current?.commands.execute('tool:signature'),
-    redact: () => void viewerRef.current?.commands.execute('mode:redact'), measure: () => void viewerRef.current?.commands.execute('mode:measure'),
+    redact: () => void viewerRef.current?.commands.execute('mode:redact'), 'redact-find': () => setToolSheet('redact-find'), measure: () => void viewerRef.current?.commands.execute('mode:measure'),
     'insert-file': () => void viewerRef.current?.commands.execute('page:insert-file'), 'edit-pages': () => void viewerRef.current?.commands.execute('panel:thumbnails'),
     'add-text': () => void viewerRef.current?.commands.execute('tool:free-text'), 'add-image': () => void viewerRef.current?.commands.execute('tool:image'),
     halves: () => setHalving(true), sheets: () => setSheeting(true), details: () => setDetailing(true),
@@ -835,6 +844,7 @@ export default function PdfView({ file }: { file: File }) {
       {halving && <PdfHalvesCard onCancel={() => setHalving(false)} onSave={halvesNow} />}
       {sheeting && <PdfSheetsCard onCancel={() => setSheeting(false)} onSave={sheetsNow} />}
       {toolSheet === 'contents' && <PdfContentsSheet file={file} onClose={() => setToolSheet('')} />}
+      {toolSheet === 'redact-find' && <PdfRedactFind onClose={() => setToolSheet('')} onMark={markAll} />}
       {toolSheet === 'attached' && <PdfAttachedSheet file={file} onClose={() => setToolSheet('')} />}
       {toolSheet === 'blank' && <PdfBlankSheet file={file} onClose={() => setToolSheet('')} />}
       {detailing && <PdfDetailsCard file={file} onCancel={() => setDetailing(false)} onSave={detailsNow} onProblem={error => { setDetailing(false); setBusy(plainProblem(error), 7000) }} />}
