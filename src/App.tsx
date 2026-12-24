@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import { ListMusic, SquareSplitHorizontal, QrCode,
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform, Film, Scissors, Contrast, Paperclip, Frame, Grid3x3, ScanFace, ContactRound, Dices, Percent, CalendarRange, Printer, StretchHorizontal, CalendarHeart, FileCheck2, TextSearch, Grid2x2Check, Award, Receipt } from 'lucide-react'
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform, Film, Scissors, Contrast, Paperclip, Frame, Grid3x3, ScanFace, ContactRound, Dices, Percent, CalendarRange, Printer, StretchHorizontal, CalendarHeart, FileCheck2, TextSearch, Grid2x2Check, Award, Receipt, ImagePlay, Diff } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
 import { coverOf } from './lib/reading'
@@ -179,6 +179,7 @@ const TOOL_SHEETS = {
   'bingo': lazy(() => import('./notes/BingoSheet')),
   'certificates': lazy(() => import('./notes/Certificates')),
   'invoice': lazy(() => import('./notes/InvoiceSheet')),
+  'picture-change': lazy(() => import('./notes/PictureChange')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1404,6 +1405,7 @@ export default function App() {
     { id: 'id-photo', verb: 'keep', name: 'Passport or ID photo', does: 'Your photo at the exact size a passport, a visa or a form asks for, alone or as a sheet to print', icon: IdCard, fresh: true, run: () => setToolSheet('id-photo') },
     { id: 'poster', verb: 'keep', name: 'A picture as a wall poster', does: 'Large, over several sheets of A4 or A3, to print, cut and glue into one', icon: Grid2x2, fresh: true, run: () => setToolSheet('poster') },
     { id: 'palette', verb: 'keep', name: 'The colours of a picture', does: 'The few colours a photo or a logo is made of, to copy or to save for a web page, GIMP or Photoshop', icon: SwatchBook, fresh: true, run: () => setToolSheet('palette') },
+    { id: 'picture-change', verb: 'keep', name: 'Compare two pictures', does: 'Two versions of a poster, a plan or a screenshot, with what changed marked', icon: Diff, fresh: true, run: () => setToolSheet('picture-change') },
     { id: 'frame-picture', verb: 'keep', name: 'A frame round a picture', does: 'A screenshot or a photo on a ground of its own, with round corners and a shadow, to post or put in slides', icon: Frame, fresh: true, run: () => setToolSheet('frame-picture') },
     { id: 'picture-tiles', verb: 'keep', name: 'Cut a picture into tiles', does: 'For a grid of posts, a puzzle or a map in pieces, numbered row by row', icon: Grid3x3, fresh: true, run: () => setToolSheet('picture-tiles') },
     { id: 'hide-faces', verb: 'keep', name: 'Hide faces in a photo', does: 'Found on this device and hidden for good, before you post or send it', icon: ScanFace, fresh: true, run: () => setToolSheet('hide-faces') },

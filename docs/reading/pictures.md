@@ -83,6 +83,10 @@ Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Photos into a video**. Choose th
 
 **Hide faces in a photo** finds the faces and covers them before you post or send it: with large squares, a smile or plain black. Tap a face to show it again, or tap anywhere to hide what is there, such as a number plate. **Save a copy** saves a new picture with nothing left under the covers, and without when and where it was taken. The faces are found on your device by [MediaPipe](https://github.com/google-ai-edge/mediapipe); about 10 MB is downloaded the first time, and the photo is sent nowhere.
 
+## Compare two pictures
+
+**Compare two pictures** shows what changed between two versions of a poster, a plan or a screenshot. What is not the same is drawn in red with a box round it, or **One across the other** lets you slide from the first to the second. Edges that were only drawn a little differently are left out; choose how small a change counts.
+
 ## Put your mark on pictures
 
 Under **Keep**, click **Put your mark on pictures**, choose them, and write your name or pick **A logo instead** (a PNG with a see-through background suits best). Place it in the corner, in the middle or all across, and set its size and strength on the first picture shown. **Save the copies** marks them all; your own pictures stay as they are. The words are remembered for next time.

@@ -345,6 +345,8 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 /* The lines of an invoice (notes/InvoiceSheet.tsx). */
 .invoice-items { display: grid; grid-template-columns: minmax(0, 1fr) 64px 90px 26px; gap: 6px; align-items: center; } .invoice-items > div { display: contents; } .invoice-items small { color: var(--muted); font-size: 12px; } .invoice-items input { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: var(--sunken, var(--bg)); box-shadow: var(--ring); color: var(--text); font: inherit; font-size: 13.5px; }
 .invoice-sum { margin-left: auto; align-self: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+/* Two pictures compared (notes/PictureChange.tsx). */
+.change-view { max-height: 56dvh; }
 /* ── Tools that work on files picked in them (notes/ToolSheet.tsx) ── */
 .palette.tool-sheet { grid-template-columns: minmax(0, 1fr); } .tool-sheet > .study-sheet-head, .tool-sheet > .menu-note { margin: 0; padding: 0; max-width: none; }
 .tool-sheet .shrink-go { flex-wrap: wrap; } .tool-sheet .shrink-go button { white-space: nowrap; }

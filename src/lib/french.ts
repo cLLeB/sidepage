@@ -841,6 +841,20 @@ export const FRENCH: Record<string, string> = {
   'Total': 'Total',
   'Save as a PDF': 'Enregistrer en PDF',
   'Saved. Press New for the next one: your details and the logo stay.': 'Enregistré. Appuyez sur Nouveau pour le suivant : vos informations et le logo restent.',
+  // ── Compare two pictures ──
+  'Two versions of a poster, a plan or a screenshot, with what changed marked': 'Deux versions d’une affiche, d’un plan ou d’une capture, avec ce qui a changé marqué',
+  'Two versions of a poster, a plan or a screenshot: what is not the same is marked.': 'Deux versions d’une affiche, d’un plan ou d’une capture : ce qui diffère est marqué.',
+  'The first': 'La première',
+  'The second': 'La seconde',
+  'Save what changed': 'Enregistrer ce qui a changé',
+  'What changed': 'Ce qui a changé',
+  'One across the other': 'L’une sur l’autre',
+  'From the first to the second': 'De la première à la seconde',
+  'Small changes': 'Petits changements',
+  'Mark them too': 'Les marquer aussi',
+  'Leave out the smallest': 'Ignorer les plus petits',
+  'Only what stands out': 'Seulement ce qui se voit',
+  'They are the same.': 'Elles sont identiques.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3500,6 +3514,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^([\d,.\s\u202f]+) places? changed, ([\d.,]+) % of the picture\.( The second was made as large as the first\.)?$/, (_: string, n: string, p: string, r?: string) => `${n} endroit(s) modifié(s), ${p} % de l’image.${r ? ' La seconde a été mise à la taille de la première.' : ''}`],
   [/^Saved ([\d,.\s\u202f]+) certificates?, each on a page\.$/, '$1 certificat(s) enregistré(s), un par page.'],
   [/^This size needs at least (\d+) words; there are (\d+)\.$/, 'Cette taille demande au moins $1 mots ; il y en a $2.'],
   [/^Only (\d+) cards that differ can be made from these words\.$/, 'Seules $1 cartes différentes peuvent être faites avec ces mots.'],

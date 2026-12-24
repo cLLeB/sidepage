@@ -126,6 +126,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Bingo cards | From your own words or numbers, with a list to call |
 | Certificates | One for everyone on a list, on a page each |
 | Invoice or receipt | With your logo, a discount and tax added up |
+| Compare two pictures | What changed between two versions, marked |
 | Record the screen | The screen, a window or a tab, with your voice (computers) |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |
