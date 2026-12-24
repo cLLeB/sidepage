@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import { ListMusic, SquareSplitHorizontal, QrCode,
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform, Film, Scissors, Contrast, Paperclip, Frame, Grid3x3, ScanFace, ContactRound, Dices, Percent, CalendarRange, Printer, StretchHorizontal, CalendarHeart, FileCheck2, TextSearch, Grid2x2Check, Award, Receipt, ImagePlay, Diff } from 'lucide-react'
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform, Film, Scissors, Contrast, Paperclip, Frame, Grid3x3, ScanFace, ContactRound, Dices, Percent, CalendarRange, Printer, StretchHorizontal, CalendarHeart, FileCheck2, TextSearch, Grid2x2Check, Award, Receipt, ImagePlay, Diff, Atom } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
 import { coverOf } from './lib/reading'
@@ -180,6 +180,7 @@ const TOOL_SHEETS = {
   'certificates': lazy(() => import('./notes/Certificates')),
   'invoice': lazy(() => import('./notes/InvoiceSheet')),
   'picture-change': lazy(() => import('./notes/PictureChange')),
+  'elements': lazy(() => import('./notes/PeriodicTable')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1313,6 +1314,7 @@ export default function App() {
     { id: 'timetable', verb: 'study', name: 'Timetable', does: 'Your lessons in a week, to print or to put into your calendar with a reminder', icon: CalendarRange, fresh: true, run: () => setToolSheet('timetable') },
     { id: 'year-calendar', verb: 'study', name: 'A calendar to print', does: 'A month on each page or the year on one, with your own days in it', icon: CalendarHeart, fresh: true, run: () => setToolSheet('year-calendar') },
     { id: 'metronome', verb: 'study', name: 'Metronome', does: 'A steady beat to practise with, set by the slider or by tapping along', icon: Metronome, fresh: true, run: () => setToolSheet('metronome') },
+    { id: 'elements', verb: 'study', name: 'Periodic table', does: 'Every element, and what a formula weighs in grams for a mole', icon: Atom, fresh: true, run: () => setToolSheet('elements') },
     { id: 'tuner', verb: 'study', name: 'Tuner', does: 'Tune a guitar, a violin or a voice: the note heard, how far it is from true, and each string to listen to', icon: AudioWaveform, fresh: true, run: () => setToolSheet('tuner') },
     { id: 'together', verb: 'study', name: 'Study together', does: 'A room for your study group: see where each is reading, follow someone, send a few words, play a quiz duel', icon: Users, run: openTogether },
     { id: 'pick-names', verb: 'study', name: 'Pick a name, make groups', does: 'Someone drawn fairly from a list, or the list made into groups, for a class or a game', icon: Dices, fresh: true, run: () => setToolSheet('pick-names') },

@@ -347,6 +347,13 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 .invoice-sum { margin-left: auto; align-self: center; font-size: 17px; font-variant-numeric: tabular-nums; }
 /* Two pictures compared (notes/PictureChange.tsx). */
 .change-view { max-height: 56dvh; }
+/* The periodic table (notes/PeriodicTable.tsx): a colour for each family. */
+.elements { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); grid-template-rows: repeat(7, auto) 8px repeat(2, auto); gap: 2px; }
+.elements button { display: grid; justify-items: center; min-width: 0; padding: 3px 0 4px; border: 0; border-radius: 5px; background: color-mix(in srgb, var(--fam) 34%, var(--surface, var(--bg))); color: var(--text); cursor: pointer; } .elements small { font-size: 9px; line-height: 1.2; opacity: 0.7; } .elements b { font-size: 13px; line-height: 1.15; }
+.elements .on { outline: 2px solid var(--accent); } .elements [data-dim] { opacity: 0.22; }
+.elements [data-family='alkali'] { --fam: #f0806e; } .elements [data-family='earth'] { --fam: #f2b85c; } .elements [data-family='metal'] { --fam: #8fa8d6; } .elements [data-family='post'] { --fam: #9fb8b0; } .elements [data-family='half'] { --fam: #b9b25c; } .elements [data-family='non'] { --fam: #6fc08a; } .elements [data-family='halogen'] { --fam: #55bfc4; } .elements [data-family='noble'] { --fam: #b48ae0; } .elements [data-family='lanthanide'] { --fam: #e39ac0; } .elements [data-family='actinide'] { --fam: #d08a9c; }
+.element-card { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; } .element-card > b { font-size: 34px; } .element-card > div { display: grid; } .element-card span { color: var(--muted); font-size: 12.5px; } .element-card dl { display: grid; grid-template-columns: auto auto; gap: 1px 12px; margin: 0 0 0 auto; font-size: 13px; } .element-card dt { color: var(--muted); } .element-card dd { margin: 0; }
+@media (max-width: 640px) { .elements { gap: 1px; } .elements small { display: none; } .elements b { font-size: 9.5px; } .elements button { padding: 5px 0; border-radius: 3px; } .element-card dl { margin: 0; } }
 /* ── Tools that work on files picked in them (notes/ToolSheet.tsx) ── */
 .palette.tool-sheet { grid-template-columns: minmax(0, 1fr); } .tool-sheet > .study-sheet-head, .tool-sheet > .menu-note { margin: 0; padding: 0; max-width: none; }
 .tool-sheet .shrink-go { flex-wrap: wrap; } .tool-sheet .shrink-go button { white-space: nowrap; }

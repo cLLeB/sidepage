@@ -60,3 +60,7 @@ In the [study guide](/study/guide), under a key term, **Teach it back** asks you
 - **Cards I keep forgetting**: the cards forgotten again and again after you had learned them, each with its book and page. Reading the page again often helps more than more turns of the card.
 
 The cards made here are kept with the book's notes, so they are in [backups](/data/backup) and in [Anki decks](/study/flashcards).
+
+## Periodic table
+
+**Periodic table** has every element with its mass, its place and its electrons; find one by its name, sign or number, or light up one family. Under it, type a formula such as `Ca(OH)2` or `CuSO4·5H2O` to know what a mole of it weighs and how much of that is each element; give the grams to know how many moles they are. **Into notes** writes the sum down.
