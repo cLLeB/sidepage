@@ -701,6 +701,7 @@ export default function PdfView({ file }: { file: File }) {
     flatten: () => { setBusy('Making it final…'); void import('../lib/qpdf').then(({ flattenPdf }) => flattenPdf(file)).then(() => setBusy('Saved a copy whose answers and marks are part of the page.', 6000), error => setBusy(plainProblem(error), 7000)) },
     'take-pictures': () => { setBusy('Looking for pictures…'); void import('../lib/pdfPictures').then(({ takePictures }) => takePictures(file, step => setBusy(step))).then(n => setBusy(n ? `Saved ${n} ${n === 1 ? 'picture' : 'pictures'} from this PDF.` : 'There are no pictures in this PDF to take out.', 6000), error => setBusy(plainProblem(error), 7000)) },
     split: () => setParting(true),
+    tables: () => { setBusy('Looking for tables…'); void import('../lib/pdfTables').then(({ savePdfTables }) => savePdfTables(file, step => setBusy(step))).then(n => setBusy(n ? `Saved ${n} ${n === 1 ? 'table' : 'tables'} in a spreadsheet, a sheet for each.` : 'No tables were found in this PDF.', 7000), error => setBusy(plainProblem(error), 7000)) },
   }
   useEffect(() => {
     const run = (e: Event) => { if (placeNow()?.book === file.name) toolsByName.current[(e as CustomEvent<string>).detail]?.() }

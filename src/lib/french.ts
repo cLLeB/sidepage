@@ -452,6 +452,12 @@ export const FRENCH: Record<string, string> = {
   // ── Moments of a video ──
   'Moments of it on one picture': 'Des moments réunis sur une image',
   'This video could not be read frame by frame.': 'Cette vidéo n’a pas pu être lue image par image.',
+  // ── Tables of a PDF ──
+  'Tables of a PDF into Excel': 'Tableaux d’un PDF vers Excel',
+  'Every table found in its pages, a sheet for each, with its numbers as numbers': 'Chaque tableau trouvé dans ses pages, une feuille pour chacun, avec ses nombres comme nombres',
+  'Looking for tables…': 'Recherche de tableaux…',
+  'Writing the spreadsheet…': 'Écriture du classeur…',
+  'No tables were found in this PDF.': 'Aucun tableau n’a été trouvé dans ce PDF.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3111,6 +3117,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^Saved (\d+) tables? in a spreadsheet, a sheet for each\.$/, (_, n) => `${n} ${Number(n) > 1 ? 'tableaux enregistrés' : 'tableau enregistré'} dans un classeur, une feuille pour chacun.`],
   // Notes
   [/^([\d.,\s\u202f\u00a0]+) notes? brought in\.(?: ([\d.,\s\u202f\u00a0]+) already here\.)?$/, (_, n, m) => `${n} note${Number(n.replace(/\D/g, '')) > 1 ? 's importées' : ' importée'}.${m ? ` ${m} déjà ici.` : ''}`],
   [/^Press (.+) in any app to catch a note\.$/, 'Appuyez sur $1 dans n’importe quelle application pour noter.'],

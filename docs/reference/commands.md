@@ -98,6 +98,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Put your mark on pictures | A name or a logo over many pictures at once |
 | Join screenshots into a long one | A whole page or chat in one picture |
 | Passport or ID photo | A photo at the exact size asked for, or a sheet of them to print |
+| Tables of a PDF into Excel | Every table of the PDF in a workbook |
 | Record the screen | The screen, a window or a tab, with your voice (computers) |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |

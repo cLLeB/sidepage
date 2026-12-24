@@ -123,6 +123,24 @@ function blocksOf(rows: Row[], body: number, wide: number, side: number): { top:
   return out
 }
 
+// The size most of the words are written in, and what is only said again at the edge of every page (its number, a running
+// head), left out.
+function bodyOf(pages: { rows: Row[]; height: number }[]): { body: number; own: (page: { rows: Row[]; height: number }) => Row[] } {
+  const all = pages.flatMap(page => page.rows)
+  if (!all.length) throw new Error('This PDF has no words to take: its pages are pictures. Make it searchable first, from its tools.')
+  // The size most of the words are in is the body's; a line in the same place on many pages is a running head.
+  const weight = new Map<number, number>()
+  for (const row of all) { const size = Math.round(row.size * 2) / 2; weight.set(size, (weight.get(size) ?? 0) + wordsIn(row.cells.flat()).length) }
+  const body = [...weight].sort((a, b) => b[1] - a[1])[0][0]
+  const key = (row: Row) => `${wordsIn(row.cells.flat()).replace(/\d+/g, '#').toLowerCase().trim()}@${Math.round(row.top / 6)}`
+  const seen = new Map<string, number>()
+  for (const row of all) seen.set(key(row), (seen.get(key(row)) ?? 0) + 1)
+  return { body, own: page => page.rows.filter(row => {
+    const edge = row.top < page.height * 0.1 || row.bottom > page.height * 0.9
+    return !(edge && row.size < body * 1.3 && (/^[-–\s]*\d{1,4}[-–\s]*$/.test(wordsIn(row.cells.flat())) || (pages.length > 2 && (seen.get(key(row)) ?? 0) > Math.max(2, pages.length * 0.4))))
+  }) }
+}
+
 export async function pdfAsWord(file: File, onStep?: (step: string) => void): Promise<Uint8Array> {
   const pdfjs = await import('pdfjs-dist')
   const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
@@ -135,21 +153,10 @@ export async function pdfAsWord(file: File, onStep?: (step: string) => void): Pr
       pages.push({ rows: await rowsOf(page, n), pictures: await pictureBlocks(pdf, n).catch(() => []), width: page.view[2] - page.view[0], height: page.view[3] - page.view[1] })
       page.cleanup()
     }
-    const all = pages.flatMap(page => page.rows)
-    if (!all.length) throw new Error('This PDF has no words to take: its pages are pictures. Make it searchable first, from its tools.')
-    // The size most of the words are in is the body's; a line in the same place on many pages is a running head.
-    const weight = new Map<number, number>()
-    for (const row of all) { const size = Math.round(row.size * 2) / 2; weight.set(size, (weight.get(size) ?? 0) + wordsIn(row.cells.flat()).length) }
-    const body = [...weight].sort((a, b) => b[1] - a[1])[0][0]
-    const key = (row: Row) => `${wordsIn(row.cells.flat()).replace(/\d+/g, '#').toLowerCase().trim()}@${Math.round(row.top / 6)}`
-    const seen = new Map<string, number>()
-    for (const row of all) seen.set(key(row), (seen.get(key(row)) ?? 0) + 1)
+    const { body, own } = bodyOf(pages)
     const blocks: Block[] = []
     for (const page of pages) {
-      const rows = page.rows.filter(row => {
-        const edge = row.top < page.height * 0.1 || row.bottom > page.height * 0.9
-        return !(edge && row.size < body * 1.3 && (/^[-–\s]*\d{1,4}[-–\s]*$/.test(wordsIn(row.cells.flat())) || (pages.length > 2 && (seen.get(key(row)) ?? 0) > Math.max(2, pages.length * 0.4))))
-      })
+      const rows = own(page)
       const side = Math.min(...rows.map(row => row.x), page.width / 3)
       const here = blocksOf(rows, body, page.width, side)
       // Each picture before the first words that stand under it.
@@ -190,4 +197,41 @@ export async function pdfAsWord(file: File, onStep?: (step: string) => void): Pr
     const doc = new D.Document({ sections: [{ properties: { page: { size: { width: Math.round(width * 20), height: Math.round(height * 20) }, margin: { top: margin, bottom: margin, left: margin, right: margin } } }, children: spaced }] })
     return new Uint8Array(await (await D.Packer.toBlob(doc)).arrayBuffer())
   } finally { void task.destroy() }
+}
+
+// The words of every page, read once, for what only wants its tables or its headings.
+async function everyPage(file: File, onStep?: (step: string) => void) {
+  const pdfjs = await import('pdfjs-dist')
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
+  try {
+    const pdf = await task.promise, pages: { rows: Row[]; width: number; height: number }[] = []
+    for (let n = 1; n <= pdf.numPages; n++) {
+      onStep?.(`Reading page ${n} of ${pdf.numPages}…`)
+      const page = await pdf.getPage(n)
+      pages.push({ rows: await rowsOf(page, n), width: page.view[2] - page.view[0], height: page.view[3] - page.view[1] })
+      page.cleanup()
+    }
+    return pages
+  } finally { void task.destroy() }
+}
+
+// Its tables, page by page (lib/pdfTables.ts): and whether each is the first or the last thing on its page.
+export async function pdfTableRows(file: File, onStep?: (step: string) => void) {
+  const pages = await everyPage(file, onStep), { body, own } = bodyOf(pages)
+  return pages.map((page, i) => {
+    const rows = own(page), blocks = blocksOf(rows, body, page.width, Math.min(...rows.map(row => row.x), page.width / 3))
+    return { page: i + 1, tables: blocks.flatMap(({ block }, n) => block.kind === 'table' ? [{ rows: block.rows, first: n === 0, last: n === blocks.length - 1 }] : []) }
+  })
+}
+
+// Its headings, in order, with their page and the size they are written in (lib/pdfContents.ts). One over two lines is one.
+export async function pdfHeadings(file: File, onStep?: (step: string) => void): Promise<{ text: string; page: number; size: number }[]> {
+  const pages = await everyPage(file, onStep), { body, own } = bodyOf(pages)
+  return pages.flatMap((page, i) => {
+    const rows = own(page)
+    return blocksOf(rows, body, page.width, Math.min(...rows.map(row => row.x), page.width / 3)).flatMap(({ block }) => {
+      const text = block.kind === 'text' ? wordsIn(block.pieces).replace(/\s+/g, ' ').trim() : ''
+      return block.kind === 'text' && block.heading && /\p{L}/u.test(text) ? [{ text, page: i + 1, size: Math.round(block.size) }] : []
+    })
+  })
 }
