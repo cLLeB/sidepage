@@ -9,3 +9,7 @@ Tests, puzzles, paper, calendars, certificates and invoices, made on your device
 ## A calendar
 
 **A calendar to print** has a month on each page, or the whole year on one. Write your own days in it, one on each line: `6 March Independence Day` comes back every year, and `2027-05-14 Biology exam` only that once. **Days from a calendar file** takes them from an .ics file, as Google Calendar and Outlook export it. The week can begin on Monday or Sunday, and its number can stand beside it.
+
+## A test
+
+**A test to print** makes a test from your flashcards of a book, or from questions typed or pasted in, one on each line: `Capital of Ghana = Accra`. A list copied from Quizlet or a spreadsheet works too. It can be a choice of four (the wrong ones come from the other answers), written answers with lines as long as they need, or two columns to match. Make up to six versions, each in its own order, for a class that sits close together; the answers to each are at the end.

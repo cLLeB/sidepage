@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Copy, Dices, NotebookPen, Users } from 'lucide-react'
+import { chance, shuffled } from '../lib/chance'
 import { usePref } from '../lib/prefs'
 import { sendQuote } from '../lib/platform'
 import { ToolSheet } from './ToolSheet'
 
-// Fair chance, from the computer's own source of it: every name as likely as any other.
-const chance = (below: number) => { const most = Math.floor(2 ** 32 / below) * below, box = new Uint32Array(1); do crypto.getRandomValues(box); while (box[0] >= most); return box[0] % below }
-export const shuffled = <T,>(list: T[]): T[] => { const out = [...list]; for (let i = out.length - 1; i > 0; i--) { const j = chance(i + 1); [out[i], out[j]] = [out[j], out[i]] } return out }
 export function groupsOf(names: string[], by: 'size' | 'count', n: number): string[][] {
   // Never one left alone: those left over are spread among the others.
   const count = Math.max(1, Math.min(names.length, by === 'count' ? n : Math.max(1, Math.floor(names.length / n)))), out: string[][] = Array.from({ length: count }, () => [])

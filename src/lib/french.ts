@@ -752,6 +752,24 @@ export const FRENCH: Record<string, string> = {
   'With the numbers of the weeks': 'Avec les numéros des semaines',
   'There are no days in this calendar.': 'Ce calendrier ne contient aucun jour.',
   '6 March Independence Day\n2027-05-14 Biology exam': '14 juillet Fête nationale\n2027-05-14 Examen de biologie',
+  // ── A test to print ──
+  'A test to print': 'Un contrôle à imprimer',
+  'From your flashcards or questions you type: a choice of four, written answers or matching, with the answers': 'À partir de vos cartes ou de questions tapées : choix multiple, réponses écrites ou association, avec le corrigé',
+  'From your flashcards, or from questions typed here, with the answers on a page of their own.': 'À partir de vos cartes, ou de questions tapées ici, avec les réponses sur une page à part.',
+  'Mix them again': 'Mélanger à nouveau',
+  'Take my flashcards of': 'Prendre mes cartes de',
+  'Choose a book': 'Choisir un livre',
+  'All of them': 'Toutes',
+  'Questions and answers, one on each line': 'Questions et réponses, une par ligne',
+  'Capital of Ghana = Accra\nH₂O = Water': 'Capitale du Ghana = Accra\nH₂O = Eau',
+  'A choice of four': 'Un choix de quatre',
+  'Written answers': 'Réponses écrites',
+  'Two columns to match': 'Deux colonnes à associer',
+  'How many questions': 'Nombre de questions',
+  'Ask for the question from the answer': 'Demander la question à partir de la réponse',
+  'With the answers at the end': 'Avec les réponses à la fin',
+  'Test': 'Contrôle',
+  'Answers': 'Réponses',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3411,6 +3429,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^(\d[\d,.\s\u202f]*) questions?$/, '$1 questions'],
   [/^Not read as a day: (.+)$/, 'Pas lu comme un jour : $1'],
   [/^Drawing page (\d+) of (\d+)…$/, 'Dessin de la page $1 sur $2…'],
   [/^Course (\d+)$/, 'Cours $1'],
