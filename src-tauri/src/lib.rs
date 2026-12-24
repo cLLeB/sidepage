@@ -184,7 +184,7 @@ fn copy_file(path: String) -> Result<(), String> {
 // A folder the reader opened in Sidepage: its readable files and subfolders, as a tree (hidden folders and the
 // usual heaps of program files left out, at most a few thousand entries).
 #[derive(serde::Serialize)]
-struct Entry { id: String, name: String, children: Option<Vec<Entry>>, size: u64 }
+struct Entry { id: String, name: String, children: Option<Vec<Entry>>, size: u64, changed: Option<u64> }
 
 // Whether a file belongs in a folder's list: of a kind asked for, or ("*") any file that is not the system's own
 // clutter (Windows' and macOS's hidden notes, an Office document's lock file, a download not finished).
@@ -210,10 +210,13 @@ fn walk(root: &std::path::Path, dir: &std::path::Path, kinds: &[String], depth: 
     let id = path.strip_prefix(root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
     if path.is_dir() {
       let children = walk(root, &path, kinds, depth + 1, budget);
-      if !children.is_empty() { found.push(Entry { id, name, children: Some(children), size: 0 }); }
+      if !children.is_empty() { found.push(Entry { id, name, children: Some(children), size: 0, changed: None }); }
     } else if wanted(&name, kinds) {
       *budget -= 1;
-      found.push(Entry { id, name, children: None, size: item.metadata().map(|m| m.len()).unwrap_or(0) });
+      let about = item.metadata().ok();
+      // When it was last changed, in milliseconds, as the page counts time.
+      let changed = about.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|t| t.as_millis() as u64);
+      found.push(Entry { id, name, children: None, size: about.map(|m| m.len()).unwrap_or(0), changed });
     }
   }
   found

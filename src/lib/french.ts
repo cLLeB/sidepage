@@ -513,6 +513,11 @@ export const FRENCH: Record<string, string> = {
   'For a web page': 'Pour une page web',
   'For GIMP, Inkscape and Krita': 'Pour GIMP, Inkscape et Krita',
   'For Photoshop, Illustrator and InDesign': 'Pour Photoshop, Illustrator et InDesign',
+  // ── The files of a folder listed ──
+  'List the files of a folder': 'Lister les fichiers d’un dossier',
+  'A spreadsheet of every file in it: its name, kind, size and when it was last changed': 'Un tableur de tous ses fichiers : nom, type, taille et dernière modification',
+  'A spreadsheet of every file in it and in its folders: its name, kind, size and when it was last changed.': 'Un tableur de tous ses fichiers et de ceux de ses dossiers : nom, type, taille et dernière modification.',
+  'There are no files in this folder.': 'Il n’y a aucun fichier dans ce dossier.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3172,6 +3177,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^Saved a list of ([\d.,\s\u202f\u00a0]+) files?\.( Only the first 5,000 are in it\.)?$/, (_, n, cut) => `Liste enregistrée : ${n} fichier${n === '1' ? '' : 's'}.${cut ? ' Seuls les 5 000 premiers y sont.' : ''}`],
   [/^(\d+)% of the picture$/, '$1 % de l’image'],
   [/^(\d+) × (\d+) cm, on (\d+) sheets?$/, (_, w, h, n) => `${w} × ${h} cm, sur ${n} feuille${Number(n) > 1 ? 's' : ''}`],
   [/^Saved (\d+) sheets?\. Print them at their own size \(100%\), cut along the marks and glue\.$/, (_, n) => `${n} feuille${Number(n) > 1 ? 's' : ''} : imprimez à taille réelle (100 %), découpez le long des repères et collez.`],

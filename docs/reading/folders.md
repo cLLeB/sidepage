@@ -85,6 +85,10 @@ It looks in texts, code, PDFs, Word, PowerPoint, Excel, OpenDocument, e-books an
 
 Each tile is as large as the file or folder it stands for, coloured by its kind. Click a folder to go into it, or a file to open it. Below, the room each kind of file takes. Nothing is ever changed or deleted.
 
+## List the files of a folder
+
+Press <kbd>Ctrl</kbd> <kbd>K</kbd>, choose **List the files of a folder**, pick the folder and click **Save the list**. You get an Excel file with a line for every file in it and in its folders (up to 5,000): where it is, its name, kind, size and when it was last changed, ready to sort and filter.
+
 ## Compare two folders
 
 1. Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Compare two folders**.

@@ -9,7 +9,7 @@ import { getPref, setPref } from './prefs'
 //   • "kept":   files chosen together where a folder cannot be kept (an iPhone, Safari, Android before 0.41.7):
 //               Sidepage keeps a copy of them, as one folder
 export type Folder = { id: string; name: string; kind: 'path' | 'handle' | 'tree' | 'kept'; path?: string; added: number }
-export type Entry = { id: string; name: string; children?: Entry[]; size: number }
+export type Entry = { id: string; name: string; children?: Entry[]; size: number; changed?: number }
 
 const KINDS = BOOK_EXTENSIONS.filter(kind => kind !== 'zip' && kind !== 'sidepage')
 // Every file opens in Sidepage (one it has no viewer for shows what it is), so a folder lists every file, but for

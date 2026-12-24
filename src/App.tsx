@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import { ListMusic, SquareSplitHorizontal, QrCode,
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook } from 'lucide-react'
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
 import { coverOf } from './lib/reading'
@@ -158,6 +158,7 @@ const TOOL_SHEETS = {
   'record-screen': lazy(() => import('./notes/RecordScreen')),
   'poster': lazy(() => import('./notes/Poster')),
   'palette': lazy(() => import('./notes/PaletteSheet')),
+  'folder-list': lazy(() => import('./notes/FolderList')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1346,6 +1347,7 @@ export default function App() {
     { id: 'pdf-compress', verb: 'keep', name: 'Make a PDF smaller', does: 'Packed tighter with nothing taken out, or its photos and scans made lighter, for print or for a screen', icon: Package, kinds: PDF, fresh: true, run: pdfTool('compress') },
     { id: 'folder-search', verb: 'find', name: 'Find words in a folder', does: 'Inside every text, PDF, Word, PowerPoint, Excel, e-book and email of a folder, with the page or line they are on', icon: FileSearch, fresh: true, run: () => setToolSheet('folder-search') },
     { id: 'folder-sizes', verb: 'keep', name: 'What takes up the room', does: 'A folder drawn as tiles as large as its files, to see at a glance what fills it', icon: ChartPie, fresh: true, run: () => setToolSheet('folder-sizes') },
+    { id: 'folder-list', verb: 'keep', name: 'List the files of a folder', does: 'A spreadsheet of every file in it: its name, kind, size and when it was last changed', icon: TableProperties, fresh: true, run: () => setToolSheet('folder-list') },
     { id: 'duplicates', verb: 'keep', name: 'Find files kept twice', does: 'The files of a folder with the very same contents, whatever they are called, and the room they take', icon: CopyCheck, fresh: true, run: () => setDoubles(true) },
     { id: 'rename-files', verb: 'keep', name: 'Rename many files', does: 'Numbered, dated by the day a photo was taken, or with some words replaced: copies under their new names', icon: PencilLine, fresh: true, run: () => setToolSheet('rename-files') },
     { id: 'data-convert', verb: 'keep', name: 'Convert a data file', does: 'JSON, YAML, TOML, XML, CSV and Excel, one into another: open it, then ⋯, Convert to…', icon: ArrowLeftRight, kinds: ['json', 'yaml', 'yml', 'toml', 'xml', 'jsonl', ...TABLES], fresh: true, run: () => pickAndOpen('Data', ['json', 'yaml', 'yml', 'toml', 'xml', 'jsonl', ...TABLES])() },

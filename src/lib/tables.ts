@@ -3,10 +3,11 @@ import { decodeText } from './encoding'
 import { extensionOf } from './platform'
 
 type Any = any // eslint-disable-line @typescript-eslint/no-explicit-any
+export const sheetJs = () => addon<Any>('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs')
 // Any spreadsheet opened to work on its cells (SheetJS). In one written as text, only what is plainly a number is one: a
 // telephone number keeps its first nought, and a date stays as it was typed.
 export async function openTable(file: File): Promise<{ XLSX: Any; book: Any; text: boolean }> {
-  const XLSX = await addon<Any>('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs')
+  const XLSX = await sheetJs()
   const ext = extensionOf(file.name), bytes = new Uint8Array(await file.arrayBuffer())
   if (ext !== 'csv' && ext !== 'tsv') return { XLSX, book: XLSX.read(bytes, { cellDates: true }), text: false }
   const book = XLSX.read(decodeText(bytes).text, { type: 'string', raw: true, FS: ext === 'tsv' ? '\t' : undefined })
