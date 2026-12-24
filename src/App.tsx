@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import { ListMusic, SquareSplitHorizontal, QrCode,
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform, Film, Scissors, Contrast, Paperclip, Frame, Grid3x3, ScanFace, ContactRound, Dices, Percent, CalendarRange, Printer, StretchHorizontal, CalendarHeart, FileCheck2, TextSearch, Grid2x2Check, Award } from 'lucide-react'
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform, Film, Scissors, Contrast, Paperclip, Frame, Grid3x3, ScanFace, ContactRound, Dices, Percent, CalendarRange, Printer, StretchHorizontal, CalendarHeart, FileCheck2, TextSearch, Grid2x2Check, Award, Receipt } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
 import { coverOf } from './lib/reading'
@@ -178,6 +178,7 @@ const TOOL_SHEETS = {
   'word-search': lazy(() => import('./notes/WordSearch')),
   'bingo': lazy(() => import('./notes/BingoSheet')),
   'certificates': lazy(() => import('./notes/Certificates')),
+  'invoice': lazy(() => import('./notes/InvoiceSheet')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1386,6 +1387,7 @@ export default function App() {
     { id: 'mail-merge', verb: 'keep', name: 'Letters from a list', does: 'Mail merge: a Word letter filled in for everyone on a spreadsheet, each in a file of its own', icon: Mails, fresh: true, run: () => setToolSheet('mail-merge') },
     { id: 'labels', verb: 'keep', name: 'Labels, badges and cards', does: 'Sticky labels, name badges or cards on the sheets sold for them, filled in from a list or all the same', icon: Tags, fresh: true, run: () => setToolSheet('labels') },
     { id: 'certificates', verb: 'keep', name: 'Certificates', does: 'One for everyone on a list, with a frame or a design of your own, on a page each', icon: Award, fresh: true, run: () => setToolSheet('certificates') },
+    { id: 'invoice', verb: 'keep', name: 'Invoice or receipt', does: 'With your logo, a discount and tax added up, and the next number ready', icon: Receipt, fresh: true, run: () => setToolSheet('invoice') },
     { id: 'table-contacts', verb: 'keep', name: 'A spreadsheet into contacts', does: 'A class, a club or customers in a list, made into one file your phone adds to its contacts', icon: ContactRound, fresh: true, run: () => setToolSheet('table-contacts') },
     { id: 'zip', verb: 'keep', name: 'Pack files into a zip or 7z', does: 'Pick files; they are packed together into one zip or 7z to send or keep, locked with a password if you like', icon: ArchiveIcon, fresh: true,
       run: () => setPacking(true) },

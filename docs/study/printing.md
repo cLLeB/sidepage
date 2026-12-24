@@ -25,3 +25,7 @@ Tests, puzzles, paper, calendars, certificates and invoices, made on your device
 ## Certificates
 
 **Certificates** makes one for everyone on a list. Type the names, one on each line, or take a spreadsheet; its other columns can then be used in the words, as in `for a mark of {Mark}`. Write what stands before and after the name, the date, and who signs. Choose a frame, bands or none, or put **A design of your own** behind it: a picture made in Canva or Word.
+
+## An invoice or a receipt
+
+**Invoice or receipt** makes an invoice, a receipt or a quotation. Fill in your details once, with a logo if you have one: they stay on this device for the next. Each line has what it is, how many and its price; a discount and a tax are added up for you, in any currency (type its three letters, such as GHS). A long one goes on over several pages. **New** keeps your details and moves the number on by one.
