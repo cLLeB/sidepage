@@ -590,6 +590,19 @@ export const FRENCH: Record<string, string> = {
   // ── Without the singer ──
   'Without the singer, to sing along (songs in stereo)': 'Sans le chanteur, pour chanter par-dessus (chansons en stéréo)',
   'For songs in stereo with the singer in the middle, as most are': 'Pour les chansons en stéréo avec le chanteur au milieu, comme la plupart',
+  // ── Photos into a video ──
+  'Photos into a video': 'Des photos en vidéo',
+  'A slideshow with a title and music, each photo melting into the next, saved as an MP4': 'Un diaporama avec un titre et de la musique, chaque photo fondant dans la suivante, enregistré en MP4',
+  'One after another, with music under them if you like. Made on this device; it takes about as long as the video lasts.': 'L’une après l’autre, avec de la musique si vous voulez. Fait sur cet appareil ; cela prend à peu près la durée de la vidéo.',
+  'Save the video': 'Enregistrer la vidéo',
+  'Add music': 'Ajouter de la musique',
+  'Without music': 'Sans musique',
+  'A title at the start': 'Un titre au début',
+  'Each for': 'Chacune pendant',
+  'Each melts into the next': 'Chacune fond dans la suivante',
+  'Fill the frame, trimming what stands out': 'Remplir le cadre, en coupant ce qui dépasse',
+  '7 seconds': '7 secondes',
+  '4 seconds': '4 secondes',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3249,6 +3262,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^Drawing (\d+) of (\d+)…$/, 'Dessin de $1 sur $2…'],
   [/^Save ([\d.,\s\u202f\u00a0]+) pages?$/, (_, n) => `Enregistrer ${n} page${n === '1' ? '' : 's'}`],
   [/^ · ([\d.,\s\u202f\u00a0]+) bytes$/, ' · $1 octets'],
   [/^([\d.,\s\u202f\u00a0]+) labels?, on ([\d.,\s\u202f\u00a0]+) sheets?$/, 'Étiquettes : $1, feuilles : $2'],

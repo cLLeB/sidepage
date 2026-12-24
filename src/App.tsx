@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import { ListMusic, SquareSplitHorizontal, QrCode,
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform } from 'lucide-react'
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform, Film } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
 import { coverOf } from './lib/reading'
@@ -163,6 +163,7 @@ const TOOL_SHEETS = {
   'metronome': lazy(() => import('./notes/Metronome')),
   'tuner': lazy(() => import('./notes/Tuner')),
   'note-site': lazy(() => import('./notes/NoteSite')),
+  'slideshow': lazy(() => import('./notes/Slideshow')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1369,6 +1370,7 @@ export default function App() {
     { id: 'pictures-smaller', verb: 'keep', name: 'Make pictures smaller', does: 'Many at once, to send or to post: no side longer than you choose, packed tighter', icon: ImageDown, fresh: true, run: () => setShrinking(true) },
     { id: 'collage', verb: 'keep', name: 'Pictures on one sheet', does: 'A collage, a before and after, or a contact sheet with names, saved as one picture', icon: LayoutGrid, fresh: true, run: () => setCollaging(true) },
     { id: 'make-gif', verb: 'keep', name: 'Make an animated GIF', does: 'From photos, drawings or screenshots one after another, at the speed you choose', icon: Clapperboard, fresh: true, run: () => setToolSheet('make-gif') },
+    { id: 'slideshow', verb: 'keep', name: 'Photos into a video', does: 'A slideshow with a title and music, each photo melting into the next, saved as an MP4', icon: Film, fresh: true, run: () => setToolSheet('slideshow') },
     { id: 'watermark', verb: 'keep', name: 'Put your mark on pictures', does: 'Your name or your logo over many pictures at once, in the corner or all across', icon: Stamp, fresh: true, run: () => setToolSheet('watermark') },
     { id: 'long-picture', verb: 'keep', name: 'Join screenshots into a long one', does: 'A whole page or chat from screenshots that overlap, joined where they meet', icon: GalleryVertical, fresh: true, run: () => setToolSheet('long-picture') },
     { id: 'id-photo', verb: 'keep', name: 'Passport or ID photo', does: 'Your photo at the exact size a passport, a visa or a form asks for, alone or as a sheet to print', icon: IdCard, fresh: true, run: () => setToolSheet('id-photo') },

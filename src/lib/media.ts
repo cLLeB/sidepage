@@ -182,3 +182,32 @@ export async function joinRecordings(files: File[], onStep: (step: string) => vo
     for (const part of [...parts, 'parts.txt']) await made.deleteFile(part).catch(() => {})
   }
 }
+
+// Any other work for FFmpeg: files put in, one command, and every file that came out (their names begin with out).
+export async function runMedia(files: { name: string; bytes: Uint8Array }[], args: string[], onStep: (step: string) => void, seconds = 0): Promise<{ name: string; bytes: Uint8Array }[]> {
+  const made = await ffmpeg(onStep)
+  let log = ''
+  const hear = ({ message }: { message: string }) => { log = message }
+  const progress = ({ time, progress }: { time: number; progress: number }) => onStep(`Converting… ${Math.max(0, Math.min(100, Math.round(seconds ? time / 1e4 / seconds : progress * 100)))}%`)
+  made.on('progress', progress); made.on('log', hear)
+  const mine = async () => (await made.listDir('/')).filter(entry => !entry.isDir && /^out/.test(entry.name)).map(entry => entry.name).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+  try {
+    // Copied: what is handed to the converter is taken away from here.
+    for (const file of files) await made.writeFile(file.name, file.bytes.slice())
+    if (await made.exec(args).catch(async error => { await forget(error); throw error })) throw new Error('The converter could not make this file.', { cause: log })
+    const out: { name: string; bytes: Uint8Array }[] = []
+    for (const name of await mine()) out.push({ name, bytes: await made.readFile(name) as Uint8Array })
+    return out
+  } finally {
+    made.off('progress', progress); made.off('log', hear)
+    for (const name of [...files.map(file => file.name), ...await mine().catch(() => [])]) await made.deleteFile(name).catch(() => {})
+  }
+}
+// What FFmpeg says of a recording as it works on it, line by line.
+export async function listenMedia(file: { name: string; bytes: Uint8Array }, args: string[], onStep: (step: string) => void): Promise<string> {
+  const made = await ffmpeg(onStep)
+  let log = ''
+  const hear = ({ message }: { message: string }) => { log += `${message}\n` }
+  made.on('log', hear)
+  try { await made.writeFile(file.name, file.bytes.slice()); await made.exec(args).catch(async error => { await forget(error); throw error }); return log } finally { made.off('log', hear); await made.deleteFile(file.name).catch(() => {}) }
+}
