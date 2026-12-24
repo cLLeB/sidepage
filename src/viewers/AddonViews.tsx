@@ -1103,18 +1103,15 @@ function Recording({ file }: { file: File }) {
     }).catch(error => setBusy(addonProblem(error)))
     return () => { gone = true; surfer.current?.destroy(); surfer.current = null; setStretch(null) }
   }, [wave, pitches, url]) // eslint-disable-line react-hooks/exhaustive-deps
-  const saveStretch = () => {
-    const sound = surfer.current?.getDecodedData() as AudioBuffer | undefined
-    if (!sound || !stretch) return
-    const from = Math.floor(stretch.start * sound.sampleRate), to = Math.floor(stretch.end * sound.sampleRate)
-    const channels = Math.min(2, sound.numberOfChannels), frames = to - from
-    const wav = new DataView(new ArrayBuffer(44 + frames * channels * 2))
-    const text = (at: number, s: string) => [...s].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)))
-    text(0, 'RIFF'); wav.setUint32(4, 36 + frames * channels * 2, true); text(8, 'WAVEfmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, channels, true)
-    wav.setUint32(24, sound.sampleRate, true); wav.setUint32(28, sound.sampleRate * channels * 2, true); wav.setUint16(32, channels * 2, true); wav.setUint16(34, 16, true); text(36, 'data'); wav.setUint32(40, frames * channels * 2, true)
-    const data = [...Array(channels)].map((_, c) => sound.getChannelData(c))
-    for (let i = 0, at = 44; i < frames; i++) for (let c = 0; c < channels; c++, at += 2) wav.setInt16(at, Math.max(-1, Math.min(1, data[c][from + i])) * 0x7fff, true)
-    void saveFileAs(`${title} ${clock(stretch.start).replace(/:/g, '.')}–${clock(stretch.end).replace(/:/g, '.')}.wav`, new Uint8Array(wav.buffer))
+  // Cut from the recording itself: the waveform is drawn from a coarse reading of it, which would sound like a telephone.
+  const saveStretch = async () => {
+    if (!stretch) return
+    try {
+      const { runMedia } = await import('../lib/media')
+      const [cut] = await runMedia([{ name: 'whole', bytes: new Uint8Array(await file.arrayBuffer()) }], ['-ss', stretch.start.toFixed(3), '-t', (stretch.end - stretch.start).toFixed(3), '-i', 'whole', '-vn', '-c:a', 'pcm_s16le', 'out.wav'], setBusy, stretch.end - stretch.start)
+      await saveFileAs(`${title} ${clock(stretch.start).replace(/:/g, '.')}–${clock(stretch.end).replace(/:/g, '.')}.wav`, cut.bytes)
+      setBusy('Saved.'); setTimeout(() => setBusy(''), 3000)
+    } catch (error) { setBusy(addonProblem(error)); setTimeout(() => setBusy(''), 6000) }
   }
   return (
     <Frame state={busy} bar={<>
@@ -1178,7 +1175,7 @@ function Recording({ file }: { file: File }) {
           {stretch ? <div className="device-ai-row">
             <span className="viewer-pos">{clock(stretch.start)} – {clock(stretch.end)}</span>
             <button className="soft" onClick={() => { if (player.current) { player.current.currentTime = stretch.start; void player.current.play() } }}>Play it</button>
-            <button className="soft" onClick={saveStretch}>Keep as a sound file</button>
+            <button className="soft" onClick={() => void saveStretch()}>Keep as a sound file</button>
             <button className="primary" onClick={() => sendQuote({ text: `${clock(stretch.start)} – ${clock(stretch.end)}`, source: title, book: file.name, place: `t=${Math.floor(stretch.start)}` })}>Into notes</button>
           </div> : <p className="menu-note">Drag across the waveform to mark a stretch.</p>}
           <label className="wave-pitches"><input type="checkbox" checked={pitches} onChange={e => setPitches(e.target.checked)} /> Its pitches as colours</label>
