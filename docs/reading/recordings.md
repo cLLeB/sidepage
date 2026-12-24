@@ -41,6 +41,8 @@ With **A** and **B** set, only that stretch is kept. The converter (about 30 MB)
 
 In **Convert and cut**, click **Louder, faster, turned, faded…** and choose any of these together: how loud, how fast (voices keep their pitch), its **Musical key** (to sing or play along, in half steps, at the same speed), less **Hiss and hum**, a **Fade in** and a **Fade out**, and for a video, a **Turn**, a **Shape** and **Without its sound**. **Save the copy** makes an MP3 or an MP4; with **A** and **B** set, only of that stretch.
 
+**Without the singer** takes the voice out of a song to sing along to. It works for songs in stereo with the singer in the middle, as most are; what else stands in the middle goes a little too.
+
 **Shape** makes a video tall for a phone, square, or wide for a television. What stands out is trimmed evenly; tick **Keep the whole picture, on a blurred ground** to lose nothing.
 
 ### Subtitles inside the video

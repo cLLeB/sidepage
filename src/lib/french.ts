@@ -587,6 +587,9 @@ export const FRENCH: Record<string, string> = {
   'All of these': 'Toutes celles-ci',
   'There are no notes yet.': 'Il n’y a pas encore de notes.',
   'Saved. Unzip it and open index.html, or put the folder on any web host.': 'Enregistré. Décompressez-le et ouvrez index.html, ou placez le dossier chez un hébergeur.',
+  // ── Without the singer ──
+  'Without the singer, to sing along (songs in stereo)': 'Sans le chanteur, pour chanter par-dessus (chansons en stéréo)',
+  'For songs in stereo with the singer in the middle, as most are': 'Pour les chansons en stéréo avec le chanteur au milieu, comme la plupart',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
