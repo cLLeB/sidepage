@@ -627,6 +627,15 @@ export const FRENCH: Record<string, string> = {
   'A copy without its colours, to print without using up the colour ink': 'Une copie sans ses couleurs, pour imprimer sans user l’encre de couleur',
   'Taking the colours out…': 'Retrait des couleurs…',
   'Saved a copy in shades of grey.': 'Copie enregistrée en nuances de gris.',
+  // ── Files inside a PDF ──
+  'Files inside a PDF': 'Fichiers dans un PDF',
+  'What was put in it as with a paper clip: open or save it, put files in, or leave them out of a copy': 'Ce qui y a été joint : ouvrez-le, enregistrez-le, ajoutez des fichiers, ou retirez-les d’une copie',
+  'Files inside this PDF': 'Fichiers dans ce PDF',
+  'Put in it as a paper clip holds them. Any PDF reader shows them.': 'Joints comme avec un trombone. Tout lecteur PDF les montre.',
+  'Looking for files…': 'Recherche de fichiers…',
+  'Put files in a copy': 'Joindre des fichiers à une copie',
+  'Saved a copy with no files inside.': 'Copie enregistrée sans fichiers joints.',
+  'There are none in it yet.': 'Il n’y en a pas encore.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3286,6 +3295,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^Saved a copy with ([\d.,\s\u202f\u00a0]+) more files? inside\.$/, 'Copie enregistrée avec $1 fichier(s) de plus.'],
   [/^Saved (\d+) parts, together in a zip\.$/, '$1 parties enregistrées, réunies dans un zip.'],
   [/^Drawing (\d+) of (\d+)…$/, 'Dessin de $1 sur $2…'],
   [/^Save ([\d.,\s\u202f\u00a0]+) pages?$/, (_, n) => `Enregistrer ${n} page${n === '1' ? '' : 's'}`],

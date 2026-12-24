@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as pdfjs from 'pdfjs-dist'
 import { PdfStampCard } from './PdfStamp'
 import { PdfDetailsCard, PdfHalvesCard, PdfSheetsCard } from './PdfSheets'
-import { PdfBlankSheet, PdfContentsSheet } from './PdfSheets2'
+import { PdfAttachedSheet, PdfBlankSheet, PdfContentsSheet } from './PdfSheets2'
 import type { Halves } from '../lib/pdfHalves'
 import { PdfLighterCard, PdfPartsCard } from './PdfParts'
 import type { Parts } from '../lib/pdfParts'
@@ -632,8 +632,8 @@ export default function PdfView({ file }: { file: File }) {
   const [sheeting, setSheeting] = useState(false)
   const [halving, setHalving] = useState(false)
   const [detailing, setDetailing] = useState(false)
-  // Its contents written, and its empty pages taken out (viewers/PdfSheets2.tsx).
-  const [toolSheet, setToolSheet] = useState<'contents' | 'blank' | ''>('')
+  // Its contents written, its empty pages taken out, and the files inside it (viewers/PdfSheets2.tsx).
+  const [toolSheet, setToolSheet] = useState<'contents' | 'blank' | 'attached' | ''>('')
   const sheetsNow = (sheets: Sheets) => {
     setSheeting(false)
     setBusy('Laying out the pages…')
@@ -703,7 +703,7 @@ export default function PdfView({ file }: { file: File }) {
     word: () => void import('../lib/convert').then(({ convertFile }) => convertFile(file, 'docx', step => setBusy(step))).then(() => setBusy('Saved as a Word document.', 6000), error => setBusy(plainProblem(error), 7000)),
     flatten: () => { setBusy('Making it final…'); void import('../lib/qpdf').then(({ flattenPdf }) => flattenPdf(file)).then(() => setBusy('Saved a copy whose answers and marks are part of the page.', 6000), error => setBusy(plainProblem(error), 7000)) },
     'take-pictures': () => { setBusy('Looking for pictures…'); void import('../lib/pdfPictures').then(({ takePictures }) => takePictures(file, step => setBusy(step))).then(n => setBusy(n ? `Saved ${n} ${n === 1 ? 'picture' : 'pictures'} from this PDF.` : 'There are no pictures in this PDF to take out.', 6000), error => setBusy(plainProblem(error), 7000)) },
-    split: () => setParting(true), contents: () => setToolSheet('contents'), blank: () => setToolSheet('blank'),
+    split: () => setParting(true), contents: () => setToolSheet('contents'), blank: () => setToolSheet('blank'), attached: () => setToolSheet('attached'),
     grey: () => { setBusy('Taking the colours out…'); void import('../lib/pdfGrey').then(({ greyPdf }) => greyPdf(file)).then(() => setBusy('Saved a copy in shades of grey.', 6000), error => setBusy(plainProblem(error), 7000)) },
     tables: () => { setBusy('Looking for tables…'); void import('../lib/pdfTables').then(({ savePdfTables }) => savePdfTables(file, step => setBusy(step))).then(n => setBusy(n ? `Saved ${n} ${n === 1 ? 'table' : 'tables'} in a spreadsheet, a sheet for each.` : 'No tables were found in this PDF.', 7000), error => setBusy(plainProblem(error), 7000)) },
   }
@@ -835,6 +835,7 @@ export default function PdfView({ file }: { file: File }) {
       {halving && <PdfHalvesCard onCancel={() => setHalving(false)} onSave={halvesNow} />}
       {sheeting && <PdfSheetsCard onCancel={() => setSheeting(false)} onSave={sheetsNow} />}
       {toolSheet === 'contents' && <PdfContentsSheet file={file} onClose={() => setToolSheet('')} />}
+      {toolSheet === 'attached' && <PdfAttachedSheet file={file} onClose={() => setToolSheet('')} />}
       {toolSheet === 'blank' && <PdfBlankSheet file={file} onClose={() => setToolSheet('')} />}
       {detailing && <PdfDetailsCard file={file} onCancel={() => setDetailing(false)} onSave={detailsNow} onProblem={error => { setDetailing(false); setBusy(plainProblem(error), 7000) }} />}
       {stamping && <PdfStampCard onCancel={() => setStamping(false)} onSave={stampNow} />}

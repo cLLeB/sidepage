@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookMarked, Eraser, Search, WandSparkles } from 'lucide-react'
+import { BookMarked, BookOpen, Download, Eraser, Paperclip, Search, WandSparkles } from 'lucide-react'
 import { ToolSheet } from '../notes/ToolSheet'
 import { plainProblem } from '../lib/problems'
 import { many } from '../lib/counts'
 import { asText, contentsNow, findHeadings, readContents, saveContents } from '../lib/pdfContents'
 import { findBlank, withoutPages } from '../lib/pdfBlank'
 import { readRanges } from '../lib/pdfParts'
+import { attach, attachedTo, withoutAttached, type Attached } from '../lib/pdfAttached'
+import { pickFiles } from '../lib/pdfTools'
+import { openFileNow, saveFileAs } from '../lib/platform'
 
 // A PDF's contents, a line for each, to write, mend or have found (lib/pdfContents.ts).
 export function PdfContentsSheet({ file, onClose }: { file: File; onClose(): void }) {
@@ -62,6 +65,28 @@ export function PdfBlankSheet({ file, onClose }: { file: File; onClose(): void }
       {pages !== null && <button className="primary" disabled={busy || !chosen?.length} onClick={() => void work(async () => { const left = await withoutPages(file, chosen!); return `Saved a copy with ${many(left, 'page')}.` })}><Eraser size={16} aria-hidden /> Save a copy without them</button>}
     </>}>
       {pages !== null && <div className="tool-row"><label>Pages to take out<input value={pages} placeholder="2, 4, 8-10" onChange={e => setPages(e.target.value)} /></label></div>}
+    </ToolSheet>
+  )
+}
+
+// The files inside a PDF (lib/pdfAttached.ts): opened here, saved, added to a copy or left out of one.
+export function PdfAttachedSheet({ file, onClose }: { file: File; onClose(): void }) {
+  const [list, setList] = useState<Attached[] | null>(null)
+  const [said, setSaid] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { let gone = false; void attachedTo(file).then(found => { if (!gone) setList(found) }, error => { if (!gone) { setList([]); setSaid(plainProblem(error)) } }); return () => { gone = true } }, [file])
+  const work = async (doing: () => Promise<string>) => { setBusy(true); try { setSaid(await doing()) } catch (error) { setSaid(plainProblem(error)) } setBusy(false) }
+  const add = () => void work(async () => { const extra = await pickFiles(['*'], 'Files'); if (!extra.length) return ''; await attach(file, extra); return `Saved a copy with ${many(extra.length, 'more file')} inside.` })
+  return (
+    <ToolSheet name="Files inside this PDF" note="Put in it as a paper clip holds them. Any PDF reader shows them." said={said || (list ? '' : 'Looking for files…')} busy={busy} onClose={onClose} actions={<>
+      {!!list?.length && <button className="soft" disabled={busy} onClick={() => void work(async () => { await withoutAttached(file); return 'Saved a copy with no files inside.' })}><Eraser size={16} aria-hidden /> Save a copy without them</button>}
+      <button className="primary" disabled={busy || !list} onClick={add}><Paperclip size={16} aria-hidden /> Put files in a copy</button>
+    </>}>
+      {list && (list.length ? <ul className="join-list">{list.map((one, i) => <li key={i}>
+        <span translate="no" title={one.about || one.name}>{one.name}</span>
+        <button aria-label="Open" title="Open" onClick={() => { openFileNow(new File([one.bytes as BlobPart], one.name)); onClose() }}><BookOpen size={15} aria-hidden /></button>
+        <button aria-label="Save" title="Save" onClick={() => void saveFileAs(one.name, one.bytes)}><Download size={15} aria-hidden /></button>
+      </li>)}</ul> : !said && <p className="menu-note">There are none in it yet.</p>)}
     </ToolSheet>
   )
 }

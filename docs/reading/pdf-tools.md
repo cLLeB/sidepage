@@ -101,6 +101,10 @@ A PDF's contents is the list of chapters a reader shows beside the pages. Choose
 
 **PDF in shades of grey** saves a copy with no colour in it, to print without using up the colour ink. Its words stay words that can be searched and copied, and its pictures stay as sharp. What lies on top of the pages, such as highlights and paper clips, keeps its colour.
 
+## Files inside a PDF
+
+Some PDFs carry other files: an invoice its data, a form its instructions, a thesis its tables. **Files inside a PDF** lists them; **Open** one here or **Save** it. **Put files in a copy** adds your own, of any kind, and **Save a copy without them** leaves them all out before you send it.
+
 ## Take out empty pages
 
 For a pile scanned on both sides. Choose **Take out empty pages**, then **Find them**. Change the list if you like, and click **Save a copy without them**.
