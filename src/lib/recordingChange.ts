@@ -2,18 +2,27 @@ import type { Job } from './media'
 import { baseName, extensionOf } from './platform'
 
 // A recording changed as Audacity, HandBrake and a phone's editor change it: louder, faster (its voice kept at its pitch),
-// turned, muted, or faded in and out; its subtitles put into it; what a player shows of it (title, artist, cover) written.
-export type Change = { loud: number; speed: number; turn: '' | 'right' | 'left' | 'half' | 'mirror'; mute: boolean; fadeIn: number; fadeOut: number }
-export const UNCHANGED: Change = { loud: 1, speed: 1, turn: '', mute: false, fadeIn: 0, fadeOut: 0 }
-export const isChanged = (change: Change) => JSON.stringify(change) !== JSON.stringify(UNCHANGED)
+// turned, trimmed to another shape, muted, or faded in and out; its subtitles put into it; what a player shows of it (title, artist, cover) written.
+export type Change = { loud: number; speed: number; turn: '' | 'right' | 'left' | 'half' | 'mirror'; mute: boolean; fadeIn: number; fadeOut: number; shape: '' | '9:16' | '4:5' | '1:1' | '16:9'; whole: boolean }
+export const UNCHANGED: Change = { loud: 1, speed: 1, turn: '', mute: false, fadeIn: 0, fadeOut: 0, shape: '', whole: false }
+export const isChanged = (change: Change) => JSON.stringify({ ...change, whole: false }) !== JSON.stringify(UNCHANGED)
 
 // The stretch cut as it is read, not as it is written: at twice the speed it comes out half as long.
 const cutFirst = (s: string[]) => { const t = s.indexOf('-t'), i = s.indexOf('-i'); if (t < i) return s; const limit = s.slice(t, t + 2), rest = [...s.slice(0, t), ...s.slice(t + 2)]; rest.splice(rest.indexOf('-i'), 0, ...limit); return rest }
 const TURNS = { right: 'transpose=1', left: 'transpose=2', half: 'hflip,vflip', mirror: 'hflip' }
-export function changeJob(video: boolean, change: Change, seconds: number): Job {
+// A video in the shape of a phone, a square or a television: what stands out trimmed evenly, or the whole picture kept on
+// a blurred one of itself, as Instagram and CapCut do it. No larger than the video was, or than a phone shows.
+function shaped(shape: string, whole: boolean, [w, h]: [number, number]): string {
+  const [a, b] = shape.split(':').map(Number)
+  if (!whole) return `crop='min(iw,ih*${a}/${b})':'min(ih,iw*${b}/${a})'`
+  const width = Math.max(w, h * a / b), most = Math.min(1920, Math.max(1280, w, h)), scale = Math.min(1, most / Math.max(width, width * b / a)), even = (n: number) => Math.max(2, Math.round(n / 2) * 2)
+  const W = even(width * scale), H = even(width * scale * b / a), small = `${even(W / 8)}:${even(H / 8)}`
+  return `split[back][front];[back]scale=${small}:force_original_aspect_ratio=increase,crop=${small},boxblur=5:2,scale=${W}:${H},eq=brightness=-0.06[ground];[front]scale=${W}:${H}:force_original_aspect_ratio=decrease[whole];[ground][whole]overlay=(W-w)/2:(H-h)/2,setsar=1`
+}
+export function changeJob(video: boolean, change: Change, seconds: number, size: [number, number] = [1280, 720]): Job {
   const length = seconds / change.speed, fades = (kind: 'fade' | 'afade') => [...(change.fadeIn ? [`${kind}=t=in:st=0:d=${change.fadeIn}`] : []), ...(change.fadeOut && length > change.fadeOut ? [`${kind}=t=out:st=${(length - change.fadeOut).toFixed(2)}:d=${change.fadeOut}`] : [])]
   const sound = [...(change.speed !== 1 ? [`atempo=${change.speed}`] : []), ...(change.loud !== 1 ? [`volume=${change.loud}`, ...(change.loud > 1 ? ['alimiter=limit=0.97:level=0'] : [])] : []), ...fades('afade')]
-  const picture = [...(change.turn ? [TURNS[change.turn]] : []), ...(change.speed !== 1 ? [`setpts=PTS/${change.speed}`] : []), ...fades('fade')]
+  const picture = [...(change.turn ? [TURNS[change.turn]] : []), ...(change.shape ? [shaped(change.shape, change.whole, change.turn === 'right' || change.turn === 'left' ? [size[1], size[0]] : size)] : []), ...(change.speed !== 1 ? [`setpts=PTS/${change.speed}`] : []), ...fades('fade')]
   const af = sound.length ? ['-af', sound.join(',')] : []
   if (!video) return { id: 'changed', name: '', ext: 'mp3', tag: 'changed', args: s => [...cutFirst(s), '-vn', ...af, '-codec:a', 'libmp3lame', '-q:a', '2'] }
   return { id: 'changed', name: '', ext: 'mp4', video: true, tag: 'changed', args: s => [...cutFirst(s), '-map', '0:v:0', ...(change.mute ? ['-an'] : ['-map', '0:a:0?', ...(af.length ? [...af, '-c:a', 'aac'] : ['-c:a', 'aac'])]),

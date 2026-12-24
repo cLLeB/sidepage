@@ -476,6 +476,12 @@ export const FRENCH: Record<string, string> = {
   'Pages to take out': 'Pages à retirer',
   'No empty pages were found. Type any you want taken out.': 'Aucune page vide trouvée. Saisissez celles à retirer.',
   'That would leave no pages at all.': 'Il ne resterait plus aucune page.',
+  // ── The shape of a video ──
+  'Tall, as a phone (9:16)': 'Vertical, comme un téléphone (9:16)',
+  'A little tall (4:5)': 'Un peu vertical (4:5)',
+  'Square': 'Carré',
+  'Wide, as a television (16:9)': 'Large, comme un téléviseur (16:9)',
+  'Keep the whole picture, on a blurred ground': 'Garder l’image entière, sur un fond flou',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',

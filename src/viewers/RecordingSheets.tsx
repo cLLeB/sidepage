@@ -23,8 +23,12 @@ export function ChangeSheet({ video, stretch, busy, onSave, onClose }: { video: 
         {pick('Fade in', change.fadeIn, fades, n => set('fadeIn', n))}
         {pick('Fade out', change.fadeOut, fades, n => set('fadeOut', n))}
       </div>
-      {video && <div className="tool-row"><label>Turn<select value={change.turn} onChange={e => set('turn', e.target.value as Change['turn'])}><option value="">As it is</option><option value="right">A quarter to the right</option><option value="left">A quarter to the left</option><option value="half">Upside down</option><option value="mirror">Mirrored</option></select></label></div>}
-      {video && <div className="tool-checks"><label><input type="checkbox" checked={change.mute} onChange={e => set('mute', e.target.checked)} /> Without its sound</label></div>}
+      {video && <div className="tool-row"><label>Turn<select value={change.turn} onChange={e => set('turn', e.target.value as Change['turn'])}><option value="">As it is</option><option value="right">A quarter to the right</option><option value="left">A quarter to the left</option><option value="half">Upside down</option><option value="mirror">Mirrored</option></select></label>
+        <label>Shape<select value={change.shape} onChange={e => set('shape', e.target.value as Change['shape'])}><option value="">As it is</option><option value="9:16">Tall, as a phone (9:16)</option><option value="4:5">A little tall (4:5)</option><option value="1:1">Square</option><option value="16:9">Wide, as a television (16:9)</option></select></label></div>}
+      {video && <div className="tool-checks">
+        {change.shape && <label><input type="checkbox" checked={change.whole} onChange={e => set('whole', e.target.checked)} /> Keep the whole picture, on a blurred ground</label>}
+        <label><input type="checkbox" checked={change.mute} onChange={e => set('mute', e.target.checked)} /> Without its sound</label>
+      </div>}
     </ToolSheet>
   )
 }

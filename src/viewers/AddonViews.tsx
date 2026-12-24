@@ -1066,7 +1066,7 @@ function Recording({ file }: { file: File }) {
   }
   // Louder, faster, turned, muted, faded (lib/recordingChange.ts).
   const [changing, setChanging] = useState(false)
-  const changeTo = (change: Change) => { const whole = player.current?.duration ?? 0, long = ab.a !== undefined && ab.b !== undefined ? ab.b - ab.a : whole; void import('../lib/recordingChange').then(({ changeJob }) => convertTo(changeJob(video, change, long))) }
+  const changeTo = (change: Change) => { const whole = player.current?.duration ?? 0, long = ab.a !== undefined && ab.b !== undefined ? ab.b - ab.a : whole; void import('../lib/recordingChange').then(({ changeJob }) => convertTo(changeJob(video, change, long, [player.current?.videoWidth || 1280, player.current?.videoHeight || 720]))) }
   const subtitled = async (drawn: boolean) => { try { await convertTo(await (await import('../lib/recordingChange')).subtitleJob(subsText.current, drawn)) } catch (error) { setBusy(addonProblem(error)); setTimeout(() => setBusy(''), 6000) } }
   // Its title, artist, album and cover, as they are in the file, to change in a copy.
   const [tagging, setTagging] = useState(false)
