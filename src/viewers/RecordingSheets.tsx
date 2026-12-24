@@ -19,7 +19,7 @@ export function ChangeSheet({ video, stretch, busy, onSave, onClose }: { video: 
         {pick('Loudness', change.loud, [[0.5, 'Half as loud'], [1, 'As it is'], [1.5, 'A little louder'], [2, 'Twice as loud'], [3, 'Three times as loud'], [5, 'As loud as it goes']], n => set('loud', n))}
         {pick('Speed', change.speed, [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map(n => [n, `${n}×`]), n => set('speed', n))}
       </div>
-      <div className="tool-row"><label>Hiss and hum<select value={change.hiss} onChange={e => set('hiss', e.target.value as Change['hiss'])}><option value="">As it is</option><option value="some">A little less</option><option value="strong">Much less</option></select></label></div>
+      <div className="tool-row">{pick('Musical key', change.key, Array.from({ length: 25 }, (_, i) => 12 - i).map(n => [n, n === 0 ? 'As it is' : n === 12 ? 'An octave higher' : n === -12 ? 'An octave lower' : `${Math.abs(n)} half ${Math.abs(n) === 1 ? 'step' : 'steps'} ${n > 0 ? 'higher' : 'lower'}`]), n => set('key', n))}<label>Hiss and hum<select value={change.hiss} onChange={e => set('hiss', e.target.value as Change['hiss'])}><option value="">As it is</option><option value="some">A little less</option><option value="strong">Much less</option></select></label></div>
       <div className="tool-row">
         {pick('Fade in', change.fadeIn, fades, n => set('fadeIn', n))}
         {pick('Fade out', change.fadeOut, fades, n => set('fadeOut', n))}

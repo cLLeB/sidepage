@@ -3,8 +3,8 @@ import { baseName, extensionOf } from './platform'
 
 // A recording changed as Audacity, HandBrake and a phone's editor change it: louder, faster (its voice kept at its pitch),
 // turned, trimmed to another shape, muted, or faded in and out; its subtitles put into it; what a player shows of it (title, artist, cover) written.
-export type Change = { loud: number; speed: number; turn: '' | 'right' | 'left' | 'half' | 'mirror'; mute: boolean; fadeIn: number; fadeOut: number; hiss: '' | 'some' | 'strong'; shape: '' | '9:16' | '4:5' | '1:1' | '16:9'; whole: boolean }
-export const UNCHANGED: Change = { loud: 1, speed: 1, turn: '', mute: false, fadeIn: 0, fadeOut: 0, hiss: '', shape: '', whole: false }
+export type Change = { loud: number; speed: number; key: number; turn: '' | 'right' | 'left' | 'half' | 'mirror'; mute: boolean; fadeIn: number; fadeOut: number; hiss: '' | 'some' | 'strong'; shape: '' | '9:16' | '4:5' | '1:1' | '16:9'; whole: boolean }
+export const UNCHANGED: Change = { loud: 1, speed: 1, key: 0, turn: '', mute: false, fadeIn: 0, fadeOut: 0, hiss: '', shape: '', whole: false }
 export const isChanged = (change: Change) => JSON.stringify({ ...change, whole: false }) !== JSON.stringify(UNCHANGED)
 
 // The stretch cut as it is read, not as it is written: at twice the speed it comes out half as long.
@@ -24,7 +24,9 @@ export function changeJob(video: boolean, change: Change, seconds: number, size:
   // Hiss is taken out before anything else, so that making it louder does not make the hiss louder too; the rumble of
   // wind, desks and fans goes with it.
   const clean = change.hiss ? [`highpass=f=${change.hiss === 'strong' ? 90 : 60}`, `afftdn=nr=${change.hiss === 'strong' ? 30 : 14}:nf=${change.hiss === 'strong' ? -30 : -40}:tn=1`] : []
-  const sound = [...clean, ...(change.speed !== 1 ? [`atempo=${change.speed}`] : []), ...(change.loud !== 1 ? [`volume=${change.loud}`, ...(change.loud > 1 ? ['alimiter=limit=0.97:level=0'] : [])] : []), ...fades('afade')]
+  // The key moved by half steps: played faster or slower, then brought back to its own length.
+  const step = 2 ** (change.key / 12), key = change.key ? ['aresample=48000', `asetrate=${Math.round(48000 * step)}`, 'aresample=48000'] : [], tempo = change.speed / (change.key ? step : 1)
+  const sound = [...clean, ...key, ...(Math.abs(tempo - 1) > 1e-6 ? tempo < 0.5 ? ['atempo=0.5', `atempo=${(tempo / 0.5).toFixed(5)}`] : [`atempo=${tempo.toFixed(5)}`] : []), ...(change.loud !== 1 ? [`volume=${change.loud}`, ...(change.loud > 1 ? ['alimiter=limit=0.97:level=0'] : [])] : []), ...fades('afade')]
   const picture = [...(change.turn ? [TURNS[change.turn]] : []), ...(change.shape ? [shaped(change.shape, change.whole, change.turn === 'right' || change.turn === 'left' ? [size[1], size[0]] : size)] : []), ...(change.speed !== 1 ? [`setpts=PTS/${change.speed}`] : []), ...fades('fade')]
   const af = sound.length ? ['-af', sound.join(',')] : []
   if (!video) return { id: 'changed', name: '', ext: 'mp3', tag: 'changed', args: s => [...cutFirst(s), '-vn', ...af, '-codec:a', 'libmp3lame', '-q:a', '2'] }

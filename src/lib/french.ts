@@ -485,6 +485,10 @@ export const FRENCH: Record<string, string> = {
   // ── Less hiss in a recording ──
   'Hiss and hum': 'Souffle et bourdonnement',
   'A little less': 'Un peu moins',
+  // ── The key of a recording ──
+  'Musical key': 'Tonalité',
+  'An octave higher': 'Une octave plus haut',
+  'An octave lower': 'Une octave plus bas',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3144,6 +3148,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^(\d+) half steps? (higher|lower)$/, (_, n, way) => `${n} demi-ton${Number(n) > 1 ? 's' : ''} plus ${way === 'higher' ? 'haut' : 'bas'}`],
   [/^Saved (\d+) tables? in a spreadsheet, a sheet for each\.$/, (_, n) => `${n} ${Number(n) > 1 ? 'tableaux enregistrés' : 'tableau enregistré'} dans un classeur, une feuille pour chacun.`],
   [/^([\d.,\s\u202f\u00a0]+) headings? found\. Look them over before you save\.$/, 'Titres trouvés : $1. Relisez-les avant d’enregistrer.'],
   [/^Line (\d+) needs a page between 1 and (\d+) at its end\.$/, 'La ligne $1 doit finir par une page entre 1 et $2.'],
