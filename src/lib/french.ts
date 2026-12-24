@@ -603,6 +603,23 @@ export const FRENCH: Record<string, string> = {
   'Fill the frame, trimming what stands out': 'Remplir le cadre, en coupant ce qui dépasse',
   '7 seconds': '7 secondes',
   '4 seconds': '4 secondes',
+  // ── A recording cut into parts ──
+  'Cut a recording into parts': 'Couper un enregistrement en parties',
+  'Every so many minutes, into equal parts, or wherever it falls silent, together in a zip': 'Toutes les tant de minutes, en parts égales, ou là où il se tait, réunis dans un zip',
+  'A long lecture, a tape side or an album in one file. The sound itself is not changed.': 'Un long cours, une face de cassette ou un album en un seul fichier. Le son lui-même n’est pas modifié.',
+  'Choose a recording': 'Choisir un enregistrement',
+  'Every so many minutes': 'Toutes les tant de minutes',
+  'Into equal parts': 'En parts égales',
+  'Where it falls silent': 'Là où il se tait',
+  'For at least': 'Pendant au moins',
+  '0.5 seconds': '0,5 seconde',
+  '1.5 seconds': '1,5 seconde',
+  'Minutes': 'Minutes',
+  'How many parts': 'Combien de parties',
+  'Putting them together…': 'Assemblage…',
+  'No silence that long was found. Try a shorter one.': 'Aucun silence aussi long trouvé. Essayez plus court.',
+  'It is shorter than that: there is nothing to cut.': 'Il est plus court que cela : il n’y a rien à couper.',
+  'That would make more than 400 parts.': 'Cela ferait plus de 400 parties.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3262,6 +3279,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^Saved (\d+) parts, together in a zip\.$/, '$1 parties enregistrées, réunies dans un zip.'],
   [/^Drawing (\d+) of (\d+)…$/, 'Dessin de $1 sur $2…'],
   [/^Save ([\d.,\s\u202f\u00a0]+) pages?$/, (_, n) => `Enregistrer ${n} page${n === '1' ? '' : 's'}`],
   [/^ · ([\d.,\s\u202f\u00a0]+) bytes$/, ' · $1 octets'],

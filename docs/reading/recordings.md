@@ -77,6 +77,10 @@ New episodes appear with your other feeds. Click **Listen** to play an episode i
 
 Under **Keep**, click **Join recordings** and choose two or more. Put them in order with the arrows and click **Join**: sound becomes one MP3, videos one MP4 (up to 1280 pixels, in the shape of the first). Voice notes, lectures in parts and clips from different phones all work. It is done on your device, so long videos take a while.
 
+## Cut a recording into parts
+
+Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Cut a recording into parts**. Choose a recording, then cut it every so many minutes, into equal parts, or **Where it falls silent**, which cuts an album or a tape at its songs. The parts come together in a zip, numbered in order. The sound is copied as it is, so nothing of it is lost.
+
 ## Metronome
 
 Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Metronome**. Set the speed with the slider or **−** and **+**, or tap along with **Tap the beat** (or <kbd>T</kbd>). <kbd>Space</kbd> starts and stops it. Choose the **Beats in a bar**, and **Each beat in** halves, thirds or quarters to hear what falls between.
