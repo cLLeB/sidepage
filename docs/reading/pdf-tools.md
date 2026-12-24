@@ -89,6 +89,14 @@ These are done on your device. Passwords and tight packing use QPDF, downloaded 
 
 With the PDF open, press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Tables of a PDF into Excel**. Every table is found by its columns, with or without lines around it, and saved in one workbook, a sheet for each. A table that runs over several pages stays whole, and numbers are numbers you can add up.
 
+## Make or mend the contents
+
+A PDF's contents is the list of chapters a reader shows beside the pages. Choose **Contents of a PDF**:
+
+1. Click **Find the headings** to have it made from the largest words in the book, or type it: a line for each chapter, with its page at the end.
+2. Step a chapter's parts in with <kbd>Tab</kbd>, or two spaces.
+3. Click **Save a copy**.
+
 ## Cut double pages in two
 
 For a book scanned open, two pages at a time. Under **Keep**, click **Cut double pages in two**, say which page comes first (the left, or the right for Arabic, Hebrew and manga), and click **Save a copy**. Every page wider than it is tall becomes two; upright pages, such as the cover, stay whole. Nothing is redrawn, so the pages stay as sharp, and searchable words stay searchable.

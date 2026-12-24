@@ -452,12 +452,22 @@ export const FRENCH: Record<string, string> = {
   // ── Moments of a video ──
   'Moments of it on one picture': 'Des moments réunis sur une image',
   'This video could not be read frame by frame.': 'Cette vidéo n’a pas pu être lue image par image.',
-  // ── Tables of a PDF ──
+  // ── Tables and contents of a PDF ──
   'Tables of a PDF into Excel': 'Tableaux d’un PDF vers Excel',
   'Every table found in its pages, a sheet for each, with its numbers as numbers': 'Chaque tableau trouvé dans ses pages, une feuille pour chacun, avec ses nombres comme nombres',
   'Looking for tables…': 'Recherche de tableaux…',
   'Writing the spreadsheet…': 'Écriture du classeur…',
   'No tables were found in this PDF.': 'Aucun tableau n’a été trouvé dans ce PDF.',
+  'Contents of a PDF': 'Sommaire d’un PDF',
+  'The list of chapters beside the pages: found from the headings, mended or typed, and written into a copy': 'La liste des chapitres à côté des pages : trouvée d’après les titres, corrigée ou saisie, et écrite dans une copie',
+  'Contents of this PDF': 'Sommaire de ce PDF',
+  'A line for each chapter, with its page at the end. Two spaces at the start step a line in. The contents show beside the pages in any PDF reader.': 'Une ligne par chapitre, avec sa page à la fin. Deux espaces au début décalent une ligne. Le sommaire s’affiche à côté des pages dans tout lecteur PDF.',
+  'Reading the contents…': 'Lecture du sommaire…',
+  'This PDF has no contents yet. Find its headings, or type them.': 'Ce PDF n’a pas encore de sommaire. Trouvez ses titres, ou saisissez-les.',
+  'Find the headings': 'Trouver les titres',
+  'No headings were found: all its words are the same size.': 'Aucun titre trouvé : tous ses mots sont de la même taille.',
+  'Saved a copy with these contents.': 'Copie enregistrée avec ce sommaire.',
+  'Saved a copy without contents.': 'Copie enregistrée sans sommaire.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3118,6 +3128,8 @@ const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un l
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
   [/^Saved (\d+) tables? in a spreadsheet, a sheet for each\.$/, (_, n) => `${n} ${Number(n) > 1 ? 'tableaux enregistrés' : 'tableau enregistré'} dans un classeur, une feuille pour chacun.`],
+  [/^([\d.,\s\u202f\u00a0]+) headings? found\. Look them over before you save\.$/, 'Titres trouvés : $1. Relisez-les avant d’enregistrer.'],
+  [/^Line (\d+) needs a page between 1 and (\d+) at its end\.$/, 'La ligne $1 doit finir par une page entre 1 et $2.'],
   // Notes
   [/^([\d.,\s\u202f\u00a0]+) notes? brought in\.(?: ([\d.,\s\u202f\u00a0]+) already here\.)?$/, (_, n, m) => `${n} note${Number(n.replace(/\D/g, '')) > 1 ? 's importées' : ' importée'}.${m ? ` ${m} déjà ici.` : ''}`],
   [/^Press (.+) in any app to catch a note\.$/, 'Appuyez sur $1 dans n’importe quelle application pour noter.'],

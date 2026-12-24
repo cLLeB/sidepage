@@ -290,6 +290,8 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 .qr-fields { display: grid; gap: 8px; font-size: 13.5px; } .qr-fields label { display: inline-flex; gap: 6px; align-items: center; }
 .qr-fields :is(textarea, input:not([type='checkbox'])) { width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
 .qr-shown:not([hidden]) { display: grid; justify-items: center; } .qr-shown canvas { border-radius: 12px; background: #fff; max-width: 100%; height: auto !important; }
+/* A PDF's contents, a line for each (viewers/PdfSheets2.tsx). */
+.tool-sheet textarea.contents-text { min-height: 44dvh; font-size: 13.5px; line-height: 1.6; white-space: pre; overflow: auto; }
 /* Recordings to join, in their order (notes/JoinRecordings.tsx). */
 .join-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; max-height: 40dvh; overflow: auto; }
 .join-list li { display: flex; gap: 4px; align-items: center; padding: 4px 4px 4px 12px; border-radius: 10px; background: var(--hover); font-size: 13.5px; }
