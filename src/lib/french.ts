@@ -696,6 +696,23 @@ export const FRENCH: Record<string, string> = {
   'Nobody twice': 'Personne deux fois',
   'In your notes.': 'Dans vos notes.',
   'Everyone has been picked. The next one begins again.': 'Tout le monde a été tiré. Le prochain recommence.',
+  // ── Marks ──
+  'My marks': 'Mes notes d’examen',
+  'What each course comes to, and what you need in the exam to end where you want': 'La moyenne de chaque cours, et ce qu’il vous faut à l’examen pour finir où vous voulez',
+  'What each course comes to, and what you need in the rest. A mark can be 17/20 or 85.': 'La moyenne de chaque cours, et ce qu’il vous faut dans le reste. Une note peut être 17/20 ou 85.',
+  'Another course': 'Un autre cours',
+  'Course': 'Cours',
+  'I want to end with': 'Je veux finir avec',
+  'Test or work': 'Contrôle ou devoir',
+  'Mark': 'Note',
+  'Counts for': 'Compte pour',
+  'Another mark': 'Une autre note',
+  'Remove this course': 'Supprimer ce cours',
+  'So far': 'Jusqu’ici',
+  'You have it already, whatever comes': 'Vous l’avez déjà, quoi qu’il arrive',
+  'Out of reach: it would take': 'Hors de portée : il faudrait',
+  'Needed in the rest': 'Nécessaire dans le reste',
+  'A mark is written 17/20 or 85, and what it counts for as a number.': 'Une note s’écrit 17/20 ou 85, et ce qu’elle compte par un nombre.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3355,6 +3372,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^Course (\d+)$/, 'Cours $1'],
   [/^(\d+) of (\d+) left$/, '$1 sur $2 restants'],
   [/^(\d+) in the list$/, '$1 dans la liste'],
   [/^([\d.,\s\u202f\u00a0]+) (?:person|people) in it\.$/, 'Personnes dans la liste : $1.'],

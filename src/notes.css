@@ -329,6 +329,10 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 /* A name drawn, and groups made (notes/PickNames.tsx). */
 .picked-name { margin: 0; padding: 22px 12px; border-radius: 14px; background: var(--hover); font-size: 34px; font-weight: 650; line-height: 1.2; text-align: center; overflow-wrap: anywhere; } .picked-name[data-turning] { color: var(--muted); }
 .made-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; max-height: 34dvh; overflow: auto; } .made-groups > div { padding: 10px 12px; border-radius: 10px; background: var(--hover); font-size: 13.5px; } .made-groups ul { margin: 4px 0 0; padding: 0; list-style: none; }
+/* The marks of a course (notes/MarksSheet.tsx). */
+.marks { width: 100%; border-collapse: collapse; font-size: 13.5px; } .marks th { padding: 0 4px 4px; color: var(--muted); font-size: 12px; font-weight: 500; text-align: left; } .marks td { padding: 2px; } .marks td:nth-child(2), .marks td:nth-child(3) { width: 21%; } .marks td:last-child { width: 30px; }
+.marks input { box-sizing: border-box; width: 100%; padding: 7px 9px; border: 0; border-radius: var(--r-xs); background: var(--sunken, var(--bg)); box-shadow: var(--ring); color: inherit; font: inherit; } .marks [data-bad] input { box-shadow: 0 0 0 1.5px #d9534f; } .marks button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; } .marks button:hover { background: var(--hover); }
+.marks-sum { display: grid; gap: 6px; } .marks-sum p { display: flex; justify-content: space-between; align-items: baseline; margin: 0; } .marks-sum b { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
 /* ── Tools that work on files picked in them (notes/ToolSheet.tsx) ── */
 .palette.tool-sheet { grid-template-columns: minmax(0, 1fr); } .tool-sheet > .study-sheet-head, .tool-sheet > .menu-note { margin: 0; padding: 0; max-width: none; }
 .tool-sheet .shrink-go { flex-wrap: wrap; } .tool-sheet .shrink-go button { white-space: nowrap; }

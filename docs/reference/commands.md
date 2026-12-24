@@ -117,6 +117,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Hide faces in a photo | Found on this device and covered for good |
 | A spreadsheet into contacts | A list of people into a file a phone adds to its contacts |
 | Pick a name, make groups | A name drawn fairly, or a list made into groups |
+| My marks | What a course comes to, and what you need in the rest |
 | Record the screen | The screen, a window or a tab, with your voice (computers) |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |

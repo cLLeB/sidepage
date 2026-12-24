@@ -22,3 +22,7 @@ In **Review flashcards**, once you are **All caught up**, the panel shows:
 - **Known, learning, new**: how many of your cards you know well (you remember them for three weeks or more), are still learning, or have not seen yet.
 - **The next two weeks**: how many cards come up each day, so you can plan.
 - **How often you remembered**, week by week: how many answers you gave and how many you got right.
+
+## What you need in the exam
+
+Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **My marks**. Put in each test or piece of work, your mark (`17/20` or `85`) and what it counts for (`20`, `30%`; left empty, each counts alike). **So far** shows what they come to. Say what you want to end with, leave the mark of what is still to come empty, and you see what you need in it. Keep a tab for each course.
