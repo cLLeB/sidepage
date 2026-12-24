@@ -71,6 +71,10 @@ Under **Keep**, click **Make an animated GIF** and choose the pictures. They pla
 
 Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Photos into a video**. Choose the pictures (up to 60) and tap one to move it earlier. **Add music**, give it a title, and choose how long each photo stays and the shape: wide for a television, tall for a phone, or square. The music goes round again if it is shorter, and fades at the end. The MP4 is made on your device; the converter (about 30 MB) is downloaded the first time.
 
+## Frame a screenshot
+
+**A frame round a picture** sets a screenshot or a photo on a coloured ground, with round corners, a shadow and, if you like, a window's bar. Choose a ground (**Its own colours** takes them from the picture), the space round it and a shape, then **Copy** it or **Save** it as a PNG.
+
 ## Put your mark on pictures
 
 Under **Keep**, click **Put your mark on pictures**, choose them, and write your name or pick **A logo instead** (a PNG with a see-through background suits best). Place it in the corner, in the middle or all across, and set its size and strength on the first picture shown. **Save the copies** marks them all; your own pictures stay as they are. The words are remembered for next time.

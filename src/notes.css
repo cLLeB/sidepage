@@ -321,6 +321,8 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 .site-notes { max-height: 40dvh; overflow: auto; }
 /* Under a recording's waveform (viewers/AddonViews.tsx). */
 .wave-pitches { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12.5px; } .wave-pitches input { margin: 0; }
+/* The grounds a framed picture can have (notes/FramePicture.tsx). */
+.frame-grounds { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .frame-grounds :is(button, input) { width: 38px; height: 38px; padding: 0; border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14); cursor: pointer; } .frame-grounds .on { outline: 2px solid var(--accent); outline-offset: 2px; } .frame-grounds input { background: none; } .frame-grounds input::-webkit-color-swatch-wrapper { padding: 0; } .frame-grounds input::-webkit-color-swatch { border: 0; border-radius: 10px; }
 /* ── Tools that work on files picked in them (notes/ToolSheet.tsx) ── */
 .palette.tool-sheet { grid-template-columns: minmax(0, 1fr); } .tool-sheet > .study-sheet-head, .tool-sheet > .menu-note { margin: 0; padding: 0; max-width: none; }
 .tool-sheet .shrink-go { flex-wrap: wrap; } .tool-sheet .shrink-go button { white-space: nowrap; }
