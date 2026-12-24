@@ -482,6 +482,9 @@ export const FRENCH: Record<string, string> = {
   'Square': 'Carré',
   'Wide, as a television (16:9)': 'Large, comme un téléviseur (16:9)',
   'Keep the whole picture, on a blurred ground': 'Garder l’image entière, sur un fond flou',
+  // ── Less hiss in a recording ──
+  'Hiss and hum': 'Souffle et bourdonnement',
+  'A little less': 'Un peu moins',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
