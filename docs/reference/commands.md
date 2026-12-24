@@ -119,6 +119,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Pick a name, make groups | A name drawn fairly, or a list made into groups |
 | My marks | What a course comes to, and what you need in the rest |
 | Timetable | The lessons of your week, to print or put into your calendar |
+| Paper to print | Lines, squares, dots, graph paper, staves, Cornell |
 | Record the screen | The screen, a window or a tab, with your voice (computers) |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |

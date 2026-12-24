@@ -3,7 +3,7 @@ import { DockviewReact, type DockviewApi, type DockviewTheme, type DockviewReady
 import { ErrorBoundary } from 'react-error-boundary'
 import { ListMusic, SquareSplitHorizontal, QrCode,
   Combine, PanelRight, Coffee, MoonStar, Columns2, FolderCog, FolderOpen, LayoutDashboard, Moon, NotebookPen, Package, PanelTop, PenLine, Rows2, Archive, ArchiveRestore, Highlighter, FileDown, GraduationCap, Maximize2, Minimize2, Share2, Send, Sun, SunMoon, Workflow, Command as CommandIcon, CircleHelp, RefreshCw, MonitorSmartphone, Gauge, ChevronDown, Timer, ChevronLeft, ChevronRight, Folders, MessageCircleQuestion, Network, ArrowLeftRight, BookOpen, CalendarPlus, Globe, BookMarked, BookOpenText, Home as HomeIcon, NotebookText, Ruler, Sparkles, Languages, Brain, Telescope, Users, Settings2, X, FileText, Cpu, Library, SpellCheck2, BookDown, ScanLine, Map as MapIcon, GitBranch, Mic,
-  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform, Film, Scissors, Contrast, Paperclip, Frame, Grid3x3, ScanFace, ContactRound, Dices, Percent, CalendarRange } from 'lucide-react'
+  Rss, Code, Sigma, Square, DatabaseZap, FileSearch, Archive as ArchiveIcon, Mail, Type, Image as ImageIcon, Music, FlaskConical, Calculator, ChartColumn, Waypoints, Volume2, Camera, FileUp, Database, Shapes, Table2, LayoutTemplate, Activity, LayoutGrid, Quote, Search, Zap, FilePlus2, ListTodo, Hash, FileImage, Images, ImageDown, GitCompareArrows, Crop, BookCopy, Tags, CopyCheck , Stamp , FileType , ChartPie , PencilLine , Mails , Clapperboard , GalleryVertical , IdCard , MonitorPlay, FileMinus2, Grid2x2, SwatchBook, TableProperties, Metronome, AudioWaveform, Film, Scissors, Contrast, Paperclip, Frame, Grid3x3, ScanFace, ContactRound, Dices, Percent, CalendarRange, Printer, StretchHorizontal } from 'lucide-react'
 import { bookmarksFile } from './lib/reading'
 import NotesSearch from './notes/NotesSearch'
 import { coverOf } from './lib/reading'
@@ -172,6 +172,7 @@ const TOOL_SHEETS = {
   'pick-names': lazy(() => import('./notes/PickNames')),
   'marks': lazy(() => import('./notes/MarksSheet')),
   'timetable': lazy(() => import('./notes/Timetable')),
+  'paper': lazy(() => import('./notes/PaperSheet')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1287,6 +1288,7 @@ export default function App() {
     { id: 'music', verb: 'write', name: 'Music', does: 'A tune written in ABC, shown as a score and played', icon: Music, run: insertBlock('Music (ABC notation)') },
     { id: 'geometry', verb: 'write', name: 'Geometry you can drag', does: 'Points, lines and circles you can move', icon: Shapes, run: insertBlock('Geometry you can drag') },
     { id: 'cornell', verb: 'write', name: 'Cornell notes', does: 'Cues, notes and a summary, ready to fill', icon: LayoutTemplate, run: insertBlock('Cornell notes') },
+    { id: 'paper', verb: 'write', name: 'Paper to print', does: 'Lines, squares, dots, graph paper, music staves and more, to write on by hand', icon: StretchHorizontal, fresh: true, run: () => setToolSheet('paper') },
     // Study
     { id: 'guide', verb: 'study', name: 'Guide', does: 'The gist of this page, the book\'s key terms, a quiz, and kindred places in your other books', icon: Sparkles, kinds: BOOK, run: openGuide },
     { id: 'review', verb: 'study', name: 'Review flashcards', does: 'Go through the flashcards made from your highlights and notes', icon: GraduationCap, run: openReview },

@@ -726,6 +726,20 @@ export const FRENCH: Record<string, string> = {
   'Put it in': 'Ajouter',
   'Save for the calendar': 'Enregistrer pour le calendrier',
   'Saved. Open it to add the lessons to your calendar.': 'Enregistré. Ouvrez-le pour ajouter les cours à votre calendrier.',
+  // ── Paper to print ──
+  'Paper to print': 'Papier à imprimer',
+  'Lines, squares, dots, graph paper, music staves and more, to write on by hand': 'Lignes, carreaux, points, papier millimétré, portées et plus, pour écrire à la main',
+  'Lines, squares, dots, staves and more, for writing by hand.': 'Lignes, carreaux, points, portées et plus, pour écrire à la main.',
+  'Graph paper': 'Papier millimétré',
+  'Triangles, for drawing solids': 'Triangles, pour dessiner des solides',
+  'For learning to write': 'Pour apprendre à écrire',
+  'Music staves': 'Portées de musique',
+  'A list to tick off': 'Une liste à cocher',
+  'Space between them (mm)': 'Espace entre elles (mm)',
+  'How many pages': 'Nombre de pages',
+  'On its side': 'En paysage',
+  'With a margin line': 'Avec une ligne de marge',
+  'Saved. Print it at its own size (100%).': 'Enregistré. Imprimez-le à sa taille réelle (100 %).',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3385,6 +3399,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^Drawing page (\d+) of (\d+)…$/, 'Dessin de la page $1 sur $2…'],
   [/^Course (\d+)$/, 'Cours $1'],
   [/^(\d+) of (\d+) left$/, '$1 sur $2 restants'],
   [/^(\d+) in the list$/, '$1 dans la liste'],

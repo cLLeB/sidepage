@@ -81,6 +81,7 @@ export default defineConfig({
         { text: 'Mock exams and progress', link: '/study/exams-and-progress' },
         { text: 'Reading plans, goals and the calendar', link: '/study/plans' },
         { text: 'Study timer', link: '/study/timer' },
+        { text: 'Things to print', link: '/study/printing' },
         { text: 'Compare two books', link: '/study/compare' },
         { text: 'Papers: what cites what', link: '/study/papers' },
         { text: 'Cite and bibliographies', link: '/study/cite' },
