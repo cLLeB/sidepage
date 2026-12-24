@@ -652,6 +652,13 @@ export const FRENCH: Record<string, string> = {
   'Round corners': 'Coins ronds',
   'A shadow under it': 'Une ombre dessous',
   'In a window': 'Dans une fenêtre',
+  // ── A picture cut into tiles ──
+  'Cut a picture into tiles': 'Couper une image en carreaux',
+  'For a grid of posts, a puzzle or a map in pieces, numbered row by row': 'Pour une grille de publications, un puzzle ou une carte en morceaux, numérotés rangée par rangée',
+  'For a grid of posts, a puzzle, or a map in pieces. They are numbered row by row.': 'Pour une grille de publications, un puzzle ou une carte en morceaux. Ils sont numérotés rangée par rangée.',
+  'Save the tiles': 'Enregistrer les carreaux',
+  'Rows': 'Lignes',
+  'Every tile a square': 'Chaque carreau carré',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3311,6 +3318,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^Saved (\d+) tiles, together in a zip\.$/, '$1 carreaux enregistrés, réunis dans un zip.'],
   [/^Saved a copy with ([\d.,\s\u202f\u00a0]+) more files? inside\.$/, 'Copie enregistrée avec $1 fichier(s) de plus.'],
   [/^Saved (\d+) parts, together in a zip\.$/, '$1 parties enregistrées, réunies dans un zip.'],
   [/^Drawing (\d+) of (\d+)…$/, 'Dessin de $1 sur $2…'],

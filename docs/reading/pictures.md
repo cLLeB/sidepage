@@ -75,6 +75,10 @@ Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Photos into a video**. Choose th
 
 **A frame round a picture** sets a screenshot or a photo on a coloured ground, with round corners, a shadow and, if you like, a window's bar. Choose a ground (**Its own colours** takes them from the picture), the space round it and a shape, then **Copy** it or **Save** it as a PNG.
 
+## Cut a picture into tiles
+
+**Cut a picture into tiles** cuts one into as many columns and rows as you choose, for a grid of posts, a puzzle or a map in pieces. Tick **Every tile a square** for posts. They come in a zip, numbered row by row.
+
 ## Put your mark on pictures
 
 Under **Keep**, click **Put your mark on pictures**, choose them, and write your name or pick **A logo instead** (a PNG with a see-through background suits best). Place it in the corner, in the middle or all across, and set its size and strength on the first picture shown. **Save the copies** marks them all; your own pictures stay as they are. The words are remembered for next time.
