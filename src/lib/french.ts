@@ -578,6 +578,15 @@ export const FRENCH: Record<string, string> = {
   'Cello': 'Violoncelle',
   'Mandolin': 'Mandoline',
   'Banjo': 'Banjo',
+  // ── Notes as a website ──
+  'Notes as a website': 'Des notes en site web',
+  'A page for each note you choose, linked as they are, with tags and a search, to put online or hand on': 'Une page par note choisie, liées comme elles le sont, avec étiquettes et recherche, à mettre en ligne ou à transmettre',
+  'A page for each note, linked as they are, with a search. Nothing is put online by itself: you get a zip.': 'Une page par note, liées comme elles le sont, avec une recherche. Rien n’est mis en ligne tout seul : vous obtenez un zip.',
+  'Its name': 'Son nom',
+  'All notes': 'Toutes les notes',
+  'All of these': 'Toutes celles-ci',
+  'There are no notes yet.': 'Il n’y a pas encore de notes.',
+  'Saved. Unzip it and open index.html, or put the folder on any web host.': 'Enregistré. Décompressez-le et ouvrez index.html, ou placez le dossier chez un hébergeur.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3237,6 +3246,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^Save ([\d.,\s\u202f\u00a0]+) pages?$/, (_, n) => `Enregistrer ${n} page${n === '1' ? '' : 's'}`],
   [/^ · ([\d.,\s\u202f\u00a0]+) bytes$/, ' · $1 octets'],
   [/^([\d.,\s\u202f\u00a0]+) labels?, on ([\d.,\s\u202f\u00a0]+) sheets?$/, 'Étiquettes : $1, feuilles : $2'],
   [/^Drawing sheet (\d+) of (\d+)…$/, 'Dessin de la feuille $1 sur $2…'],

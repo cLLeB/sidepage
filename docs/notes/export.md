@@ -26,6 +26,10 @@ Click **⋯** in the note's bar, then:
    - **Save as one file**: the book together with all its notes, as a `.sidepage` file. Open it in Sidepage on any device to get the book and its notes back. Good for sending a book with your notes to a friend.
    - **Stitch files and notes into one**: several files and notes of any kind in one `.sidepage` file, in your order. See [Stitch several into one file](/data/backup#stitch-several-into-one-file).
 
+## Notes as a website
+
+Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Notes as a website**. Tick the notes to put on it (**Show** narrows the list to a group or a tag; days of your journal are never ticked for you), give it a name and click **Save**. You get a zip with a page for each note, their pictures, the links between them, what links to each, their tags and a search. Unzip it and open **index.html**, or put the folder on GitHub Pages, Netlify or any web host. Links into a book, or to a note you left out, stay as plain words. Nothing is put online by Sidepage.
+
 ## Other things you can save
 
 | What | Where |

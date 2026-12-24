@@ -162,6 +162,7 @@ const TOOL_SHEETS = {
   'labels': lazy(() => import('./notes/Labels')),
   'metronome': lazy(() => import('./notes/Metronome')),
   'tuner': lazy(() => import('./notes/Tuner')),
+  'note-site': lazy(() => import('./notes/NoteSite')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1324,6 +1325,7 @@ export default function App() {
     { id: 'share', verb: 'keep', name: 'Share', does: 'Send this book to WhatsApp, an email or another app', icon: Send, needsBook: true, run: () => void shareBook() },
     { id: 'stitch', verb: 'keep', name: 'Stitch files and notes into one', does: 'Several files and notes of any kind in one .sidepage file, in your order, with a page of contents', icon: Combine, fresh: true,
       run: () => setStitching([...new Set((api.current?.panels ?? []).flatMap(panel => { const params = panel.params as { file?: File; notebook?: string } | undefined; return panel.id.startsWith('doc:') && params?.file ? [params.file.name] : panel.id.startsWith('note:') && params?.notebook && metaNow(params.notebook).free ? [params.notebook] : [] }))]) },
+    { id: 'note-site', verb: 'keep', name: 'Notes as a website', does: 'A page for each note you choose, linked as they are, with tags and a search, to put online or hand on', icon: Globe, fresh: true, run: () => setToolSheet('note-site') },
     { id: 'one-file', verb: 'keep', name: 'Save as one file', does: 'Save the book and all its notes together as one .sidepage file', icon: Package, needsBook: true, run: () => void saveWhole() },
     { id: 'export', verb: 'keep', name: 'Export notes', does: 'Save this book\'s notes, highlights and bookmarks as one Markdown file', icon: FileDown, needsBook: true, run: () => void exportNotes() },
     { id: 'cite', verb: 'keep', name: 'Cite this book', does: 'APA, MLA, Chicago, BibTeX or any of thousands of styles', icon: Quote, kinds: BOOK, needsBook: true, run: () => { const here = placeNow(); if (here) openCite({ book: here.book, place: here.place }) } },
