@@ -622,6 +622,11 @@ export const FRENCH: Record<string, string> = {
   'That would make more than 400 parts.': 'Cela ferait plus de 400 parties.',
   // ── The pitches of a sound ──
   'Its pitches as colours': 'Ses hauteurs en couleurs',
+  // ── A PDF in grey ──
+  'PDF in shades of grey': 'PDF en nuances de gris',
+  'A copy without its colours, to print without using up the colour ink': 'Une copie sans ses couleurs, pour imprimer sans user l’encre de couleur',
+  'Taking the colours out…': 'Retrait des couleurs…',
+  'Saved a copy in shades of grey.': 'Copie enregistrée en nuances de gris.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
