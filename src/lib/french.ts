@@ -740,6 +740,18 @@ export const FRENCH: Record<string, string> = {
   'On its side': 'En paysage',
   'With a margin line': 'Avec une ligne de marge',
   'Saved. Print it at its own size (100%).': 'Enregistré. Imprimez-le à sa taille réelle (100 %).',
+  // ── A calendar to print ──
+  'A calendar to print': 'Un calendrier à imprimer',
+  'A month on each page or the year on one, with your own days in it': 'Un mois par page ou l’année sur une seule, avec vos propres jours',
+  'A month on each page, or the whole year on one, with your own days in it.': 'Un mois par page, ou toute l’année sur une seule, avec vos propres jours.',
+  'Days from a calendar file': 'Jours d’un fichier de calendrier',
+  'A month on each page': 'Un mois par page',
+  'The year on one page': 'L’année sur une page',
+  'The week begins on': 'La semaine commence le',
+  'Your own days, one on each line': 'Vos jours, un par ligne',
+  'With the numbers of the weeks': 'Avec les numéros des semaines',
+  'There are no days in this calendar.': 'Ce calendrier ne contient aucun jour.',
+  '6 March Independence Day\n2027-05-14 Biology exam': '14 juillet Fête nationale\n2027-05-14 Examen de biologie',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3399,6 +3411,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^Not read as a day: (.+)$/, 'Pas lu comme un jour : $1'],
   [/^Drawing page (\d+) of (\d+)…$/, 'Dessin de la page $1 sur $2…'],
   [/^Course (\d+)$/, 'Cours $1'],
   [/^(\d+) of (\d+) left$/, '$1 sur $2 restants'],

@@ -120,6 +120,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | My marks | What a course comes to, and what you need in the rest |
 | Timetable | The lessons of your week, to print or put into your calendar |
 | Paper to print | Lines, squares, dots, graph paper, staves, Cornell |
+| A calendar to print | Month by month or the year, with your own days |
 | Record the screen | The screen, a window or a tab, with your voice (computers) |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |
