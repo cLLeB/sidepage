@@ -161,6 +161,7 @@ const TOOL_SHEETS = {
   'folder-list': lazy(() => import('./notes/FolderList')),
   'labels': lazy(() => import('./notes/Labels')),
   'metronome': lazy(() => import('./notes/Metronome')),
+  'tuner': lazy(() => import('./notes/Tuner')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1287,6 +1288,7 @@ export default function App() {
     { id: 'study-pack', verb: 'study', name: 'Make a study pack', does: 'Notes, highlights, glossary and questions for this book, as one document to print', icon: BookMarked, needsBook: true, run: () => void makeStudyPack() },
     { id: 'timer', verb: 'study', name: 'Study timer', does: 'Study for a stretch, then take a break', icon: Timer, run: () => setTimeout(() => window.dispatchEvent(new Event('sidepage:timer')), 0) },
     { id: 'metronome', verb: 'study', name: 'Metronome', does: 'A steady beat to practise with, set by the slider or by tapping along', icon: Metronome, fresh: true, run: () => setToolSheet('metronome') },
+    { id: 'tuner', verb: 'study', name: 'Tuner', does: 'Tune a guitar, a violin or a voice: the note heard, how far it is from true, and each string to listen to', icon: AudioWaveform, fresh: true, run: () => setToolSheet('tuner') },
     { id: 'together', verb: 'study', name: 'Study together', does: 'A room for your study group: see where each is reading, follow someone, send a few words, play a quiz duel', icon: Users, run: openTogether },
     { id: 'compare-files', verb: 'read', name: 'Compare two files', does: 'Two versions of a text or code file line by line, two spreadsheets cell by cell, or two pictures one over the other: what changed', icon: GitCompareArrows, fresh: true,
       run: () => void import('./lib/pdfTools').then(async ({ pickFiles }) => {

@@ -79,6 +79,10 @@ Under **Keep**, click **Join recordings** and choose two or more. Put them in or
 
 Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Metronome**. Set the speed with the slider or **−** and **+**, or tap along with **Tap the beat** (or <kbd>T</kbd>). <kbd>Space</kbd> starts and stops it. Choose the **Beats in a bar**, and **Each beat in** halves, thirds or quarters to hear what falls between.
 
+## Tuner
+
+Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Tuner**. Choose the **Instrument**, click **Listen** and play a string: the needle shows how far it is from true, and turns green when it is in tune. Tap a string's name to hear it instead. **A is (Hz)** changes what A is tuned to. The sound is listened to on your device and never kept.
+
 ## Record the screen
 
 On a computer, press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Record the screen**. Leave **With my voice** ticked to explain as you go, click **Record**, and pick the screen, a window or a browser tab. On Windows, a bar saying **sidepage is sharing your screen** stays up while it films, and stops it too. A small clock shows while it records; click **Stop** when you are done, then **Save** it or **Open it here** to cut it, add notes or make it smaller. It never leaves your device.
