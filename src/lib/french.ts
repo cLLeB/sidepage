@@ -536,6 +536,18 @@ export const FRENCH: Record<string, string> = {
   'First line in bold': 'Première ligne en gras',
   'With lines to cut along': 'Avec des lignes de découpe',
   'Cards to cut out · 85 × 54 mm': 'Cartes à découper · 85 × 54 mm',
+  // ── The bytes of a file ──
+  'Its bytes': 'Ses octets',
+  'The bytes of this file': 'Les octets de ce fichier',
+  'Words, or a place such as 0x400': 'Des mots, ou un endroit comme 0x400',
+  'Look for': 'Chercher',
+  'What is looked for': 'Ce qui est cherché',
+  'Bytes': 'Octets',
+  'Find the next one': 'Trouver le suivant',
+  'Tap a byte to read it as a number.': 'Touchez un octet pour le lire comme un nombre.',
+  'The file ends before that.': 'Le fichier finit avant.',
+  'Bytes are written in pairs, such as 4D 5A.': 'Les octets s’écrivent par paires, comme 4D 5A.',
+  'Not found.': 'Introuvable.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3195,6 +3207,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^ · ([\d.,\s\u202f\u00a0]+) bytes$/, ' · $1 octets'],
   [/^([\d.,\s\u202f\u00a0]+) labels?, on ([\d.,\s\u202f\u00a0]+) sheets?$/, 'Étiquettes : $1, feuilles : $2'],
   [/^Drawing sheet (\d+) of (\d+)…$/, 'Dessin de la feuille $1 sur $2…'],
   [/^Saved ([\d.,\s\u202f\u00a0]+) sheets?\. Print them at their own size \(100%\), and try one on plain paper first\.$/, 'Feuilles enregistrées : $1. Imprimez à taille réelle (100 %), et essayez d’abord sur papier ordinaire.'],

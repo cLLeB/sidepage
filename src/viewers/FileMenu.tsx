@@ -1,6 +1,6 @@
 import { uiLocale } from '../lib/language'
 import { useEffect, useState } from 'react'
-import { ArrowRightLeft, Download, Expand, FolderOpen, Hash, Info, Lock, MoreHorizontal, Printer, Share2, UserX } from 'lucide-react'
+import { ArrowRightLeft, Binary, Download, Expand, FolderOpen, Hash, Info, Lock, MoreHorizontal, Printer, Share2, UserX } from 'lucide-react'
 import { onDisk, pathOf, sizeOnDisk } from '../lib/disk'
 import { WRITES, canConvert, convertFile } from '../lib/convert'
 import { convertData, DATA_WRITES, dataTargets, type DataWrite } from '../lib/dataConvert'
@@ -10,6 +10,7 @@ import { shareFile } from '../lib/share'
 import { readSum, sumOf, SUMS, type Sum } from '../lib/checksum'
 import { hasDetails, officeDetails, withoutDetails, type Detail } from '../lib/officeDetails'
 import { sizeOf } from './MoreViews'
+import { BytesSheet } from './BytesSheet'
 
 // What every file can have done to it, whatever kind it is, kept in one quiet menu at the top of its tab so the
 // page itself stays clear: print it, keep a copy, send it on, see it alone on the screen, and know what it is.
@@ -95,6 +96,7 @@ function WhoMade({ file }: { file: File }) {
 export function FileMenu({ file }: { file: File }) {
   const [sums, setSums] = useState(false)
   const [who, setWho] = useState(false)
+  const [bytes, setBytes] = useState(false)
   const kind = extensionOf(file.name).toUpperCase()
   // One kind of document into another, by Pandoc.
   const [converting, setConverting] = useState('')
@@ -116,7 +118,8 @@ export function FileMenu({ file }: { file: File }) {
   const [lockState, setLockState] = useState('')
   const lock = () => { setLockState('Locking…'); void import('../lib/locked').then(({ lockFile }) => lockFile(file, password)).then(() => { setLockState('Saved a locked copy (.age).'); setPassword('') }, error => setLockState(String((error as Error)?.message ?? error))) }
   const alone = () => { const host = viewerHost(file.name); void host?.requestFullscreen?.() }
-  return (
+  return (<>
+    {bytes && <BytesSheet file={file} onClose={() => setBytes(false)} />}
     <Menu icon={MoreHorizontal} label="This file" hint="Print, save a copy, share, full screen, and what this file is" quiet>
       {close => <div className="file-menu">
         <div className="file-menu-head"><span className="any-icon small">{kind.slice(0, 5) || '?'}</span><div><b>{file.name}</b><small>{sizeOf(sizeOnDisk(file))}{file.lastModified ? ` · ${new Date(file.lastModified).toLocaleDateString(uiLocale())}` : ''}</small></div></div>
@@ -139,11 +142,12 @@ export function FileMenu({ file }: { file: File }) {
         </form>}
         {!kept && <button className="stay" aria-expanded={sums} onClick={() => setSums(!sums)}><Hash size={16} />Checksum</button>}
         {sums && <Checksum file={file} />}
+        {!kept && file.size > 0 && <button onClick={() => { close(); setBytes(true) }}><Binary size={16} />Its bytes</button>}
         {!kept && hasDetails(file.name) && <button className="stay" aria-expanded={who} onClick={() => setWho(!who)}><UserX size={16} />Names kept in it</button>}
         {who && <WhoMade file={file} />}
         {where && <button onClick={() => { close(); showInFolder() }}><FolderOpen size={16} />Show in its folder</button>}
         <p className="file-menu-note"><Info size={13} />{kept ? 'Read where it lies on this computer, never copied.' : where ? 'Edits are saved back into this file when you press Save.' : 'Opened in Sidepage; the file itself is never changed.'}</p>
       </div>}
     </Menu>
-  )
+  </>)
 }

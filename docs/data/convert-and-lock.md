@@ -64,6 +64,10 @@ Some sites give a **checksum** (MD5, SHA-1, SHA-256 and others) beside a downloa
 
 A file read where it lies on the computer, such as a film or an offline library, has no checksum here.
 
+## See the bytes of a file
+
+In the file's **⋯** menu, **Its bytes** shows what any file is made of, sixteen bytes to a line with the letters they stand for. Look for words, for bytes (`4D 5A`) or go to a place (`0x400`). Tap a byte to read it, and those after it, as numbers. Nothing in the file is changed.
+
 ## Convert data: JSON, YAML, TOML, XML and tables
 
 Open the file, then its **⋯** menu, **Convert to…**, and choose **JSON**, **YAML**, **TOML**, **XML**, **Table as CSV** or **Table as Excel**. A spreadsheet can be made into any of them too, a list with one entry for each row.
