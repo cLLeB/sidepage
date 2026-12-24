@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookMarked, WandSparkles } from 'lucide-react'
+import { BookMarked, Eraser, Search, WandSparkles } from 'lucide-react'
 import { ToolSheet } from '../notes/ToolSheet'
 import { plainProblem } from '../lib/problems'
 import { many } from '../lib/counts'
 import { asText, contentsNow, findHeadings, readContents, saveContents } from '../lib/pdfContents'
+import { findBlank, withoutPages } from '../lib/pdfBlank'
+import { readRanges } from '../lib/pdfParts'
 
 // A PDF's contents, a line for each, to write, mend or have found (lib/pdfContents.ts).
 export function PdfContentsSheet({ file, onClose }: { file: File; onClose(): void }) {
@@ -35,6 +37,31 @@ export function PdfContentsSheet({ file, onClose }: { file: File; onClose(): voi
           setText(back ? text.slice(0, from) + text.slice(from + 2) : `${text.slice(0, from)}  ${text.slice(from)}`)
           requestAnimationFrame(() => box.setSelectionRange(at + (back ? -2 : 2), at + (back ? -2 : 2))) }} />
       {wrong !== null && count > 0 && <p className="menu-note" role="alert">{`Line ${wrong} needs a page between 1 and ${count} at its end.`}</p>}
+    </ToolSheet>
+  )
+}
+
+// The empty pages of a scan, found and taken out (lib/pdfBlank.ts).
+export function PdfBlankSheet({ file, onClose }: { file: File; onClose(): void }) {
+  const [pages, setPages] = useState<string | null>(null)
+  const [count, setCount] = useState(0)
+  const [said, setSaid] = useState('')
+  const [busy, setBusy] = useState(false)
+  const stop = useRef(false)
+  useEffect(() => { stop.current = false; return () => { stop.current = true } }, [])
+  const work = async (doing: () => Promise<string>) => { setBusy(true); try { setSaid(await doing()) } catch (error) { if (!stop.current) setSaid(plainProblem(error)) } setBusy(false) }
+  const look = () => void work(async () => {
+    const { blank, count } = await findBlank(file, (done, total) => setSaid(`Looking at page ${done} of ${total}…`), () => stop.current)
+    setCount(count); setPages(blank.join(', '))
+    return blank.length ? `${many(blank.length, 'empty page', 'empty pages')} found. Change the list if you like.` : 'No empty pages were found. Type any you want taken out.'
+  })
+  const chosen = pages ? readRanges(pages, count)?.flatMap(part => part.pages.map(n => n + 1)) : undefined
+  return (
+    <ToolSheet name="Take out empty pages" note="The empty backs of sheets in a scan, left out of a copy." said={said} busy={busy} onClose={onClose} actions={<>
+      <button className={pages === null ? 'primary' : 'soft'} disabled={busy} onClick={look}><Search size={16} aria-hidden /> {pages === null ? 'Find them' : 'Look again'}</button>
+      {pages !== null && <button className="primary" disabled={busy || !chosen?.length} onClick={() => void work(async () => { const left = await withoutPages(file, chosen!); return `Saved a copy with ${many(left, 'page')}.` })}><Eraser size={16} aria-hidden /> Save a copy without them</button>}
+    </>}>
+      {pages !== null && <div className="tool-row"><label>Pages to take out<input value={pages} placeholder="2, 4, 8-10" onChange={e => setPages(e.target.value)} /></label></div>}
     </ToolSheet>
   )
 }

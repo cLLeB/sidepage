@@ -452,7 +452,7 @@ export const FRENCH: Record<string, string> = {
   // ── Moments of a video ──
   'Moments of it on one picture': 'Des moments réunis sur une image',
   'This video could not be read frame by frame.': 'Cette vidéo n’a pas pu être lue image par image.',
-  // ── Tables and contents of a PDF ──
+  // ── Tables, contents and empty pages of a PDF ──
   'Tables of a PDF into Excel': 'Tableaux d’un PDF vers Excel',
   'Every table found in its pages, a sheet for each, with its numbers as numbers': 'Chaque tableau trouvé dans ses pages, une feuille pour chacun, avec ses nombres comme nombres',
   'Looking for tables…': 'Recherche de tableaux…',
@@ -468,6 +468,14 @@ export const FRENCH: Record<string, string> = {
   'No headings were found: all its words are the same size.': 'Aucun titre trouvé : tous ses mots sont de la même taille.',
   'Saved a copy with these contents.': 'Copie enregistrée avec ce sommaire.',
   'Saved a copy without contents.': 'Copie enregistrée sans sommaire.',
+  'Take out empty pages': 'Retirer les pages vides',
+  'The empty backs of sheets in a scan, found and left out of a copy': 'Les versos vides d’une numérisation, trouvés et laissés de côté dans une copie',
+  'The empty backs of sheets in a scan, left out of a copy.': 'Les versos vides d’une numérisation, laissés de côté dans une copie.',
+  'Find them': 'Les trouver',
+  'Look again': 'Chercher à nouveau',
+  'Pages to take out': 'Pages à retirer',
+  'No empty pages were found. Type any you want taken out.': 'Aucune page vide trouvée. Saisissez celles à retirer.',
+  'That would leave no pages at all.': 'Il ne resterait plus aucune page.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3130,6 +3138,9 @@ export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)
   [/^Saved (\d+) tables? in a spreadsheet, a sheet for each\.$/, (_, n) => `${n} ${Number(n) > 1 ? 'tableaux enregistrés' : 'tableau enregistré'} dans un classeur, une feuille pour chacun.`],
   [/^([\d.,\s\u202f\u00a0]+) headings? found\. Look them over before you save\.$/, 'Titres trouvés : $1. Relisez-les avant d’enregistrer.'],
   [/^Line (\d+) needs a page between 1 and (\d+) at its end\.$/, 'La ligne $1 doit finir par une page entre 1 et $2.'],
+  [/^([\d.,\s\u202f\u00a0]+) empty pages? found\. Change the list if you like\.$/, 'Pages vides trouvées : $1. Modifiez la liste si vous voulez.'],
+  [/^Looking at page (\d+) of (\d+)…$/, 'Examen de la page $1 sur $2…'],
+  [/^Saved a copy with ([\d.,\s\u202f\u00a0]+) pages?\.$/, 'Copie enregistrée : $1 page(s).'],
   // Notes
   [/^([\d.,\s\u202f\u00a0]+) notes? brought in\.(?: ([\d.,\s\u202f\u00a0]+) already here\.)?$/, (_, n, m) => `${n} note${Number(n.replace(/\D/g, '')) > 1 ? 's importées' : ' importée'}.${m ? ` ${m} déjà ici.` : ''}`],
   [/^Press (.+) in any app to catch a note\.$/, 'Appuyez sur $1 dans n’importe quelle application pour noter.'],

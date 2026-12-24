@@ -97,6 +97,10 @@ A PDF's contents is the list of chapters a reader shows beside the pages. Choose
 2. Step a chapter's parts in with <kbd>Tab</kbd>, or two spaces.
 3. Click **Save a copy**.
 
+## Take out empty pages
+
+For a pile scanned on both sides. Choose **Take out empty pages**, then **Find them**. Change the list if you like, and click **Save a copy without them**.
+
 ## Cut double pages in two
 
 For a book scanned open, two pages at a time. Under **Keep**, click **Cut double pages in two**, say which page comes first (the left, or the right for Arabic, Hebrew and manga), and click **Save a copy**. Every page wider than it is tall becomes two; upright pages, such as the cover, stay whole. Nothing is redrawn, so the pages stay as sharp, and searchable words stay searchable.
