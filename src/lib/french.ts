@@ -620,6 +620,8 @@ export const FRENCH: Record<string, string> = {
   'No silence that long was found. Try a shorter one.': 'Aucun silence aussi long trouvé. Essayez plus court.',
   'It is shorter than that: there is nothing to cut.': 'Il est plus court que cela : il n’y a rien à couper.',
   'That would make more than 400 parts.': 'Cela ferait plus de 400 parties.',
+  // ── The pitches of a sound ──
+  'Its pitches as colours': 'Ses hauteurs en couleurs',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',

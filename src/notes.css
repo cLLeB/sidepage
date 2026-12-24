@@ -319,6 +319,8 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 .tuner-strings { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; } .tuner-strings button { min-width: 46px; padding: 9px 10px; border: 0; border-radius: 10px; background: var(--hover); color: inherit; font: inherit; font-weight: 600; cursor: pointer; } .tuner-strings .near { box-shadow: inset 0 0 0 2px var(--accent); } .tuner-strings .on { background: var(--accent); color: var(--on-accent, #fff); }
 /* The notes of a website to choose from (notes/NoteSite.tsx). */
 .site-notes { max-height: 40dvh; overflow: auto; }
+/* Under a recording's waveform (viewers/AddonViews.tsx). */
+.wave-pitches { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12.5px; } .wave-pitches input { margin: 0; }
 /* ── Tools that work on files picked in them (notes/ToolSheet.tsx) ── */
 .palette.tool-sheet { grid-template-columns: minmax(0, 1fr); } .tool-sheet > .study-sheet-head, .tool-sheet > .menu-note { margin: 0; padding: 0; max-width: none; }
 .tool-sheet .shrink-go { flex-wrap: wrap; } .tool-sheet .shrink-go button { white-space: nowrap; }

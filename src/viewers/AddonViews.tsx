@@ -1083,24 +1083,26 @@ function Recording({ file }: { file: File }) {
   // then keep that stretch as a sound file of its own or note it with its times. Kept to files a device can hold
   // whole, as the waveform is drawn from the whole sound.
   const [wave, setWave] = useState(false)
+  // …and its pitches as colours over time, low ones at the bottom, as Audacity's and Sonic Visualiser's spectrogram.
+  const [pitches, setPitches] = useState(false)
   const [stretch, setStretch] = useState<{ start: number; end: number } | null>(null)
   const waveHost = useRef<HTMLDivElement>(null)
   const surfer = useRef<O3D | null>(null)
   useEffect(() => {
     if (!wave || !waveHost.current || !player.current) return
     let gone = false
-    void Promise.all([addon<O3D>(fromNpm('wavesurfer.js@8.1.2', 'dist/wavesurfer.esm.js')), addon<O3D>(fromNpm('wavesurfer.js@8.1.2', 'dist/plugins/regions.esm.js'))]).then(([W, R]) => {
+    void Promise.all([addon<O3D>(fromNpm('wavesurfer.js@8.1.2', 'dist/wavesurfer.esm.js')), addon<O3D>(fromNpm('wavesurfer.js@8.1.2', 'dist/plugins/regions.esm.js')), pitches ? addon<O3D>(fromNpm('wavesurfer.js@8.1.2', 'dist/plugins/spectrogram.esm.js')) : null]).then(([W, R, S]) => {
       if (gone || !waveHost.current) return
       const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#4e5058'
       const regions = R.default.create()
-      const made = W.default.create({ container: waveHost.current, media: player.current, height: 72, waveColor: isDark() ? '#5c6068' : '#c4c8d0', progressColor: accent, cursorColor: accent, barWidth: 2, barGap: 1, barRadius: 2, plugins: [regions] })
+      const made = W.default.create({ container: waveHost.current, media: player.current, height: 72, ...(S ? { sampleRate: 16000 } : {}), waveColor: isDark() ? '#5c6068' : '#c4c8d0', progressColor: accent, cursorColor: accent, barWidth: 2, barGap: 1, barRadius: 2, plugins: [regions, ...(S ? [S.default.create({ height: 190, labels: true, labelsBackground: 'rgba(0, 0, 0, 0.35)', labelsColor: '#fff', labelsHzColor: '#fff', scale: 'mel', frequencyMax: 8000, splitChannels: false })] : [])] })
       regions.enableDragSelection({ color: 'rgba(120, 140, 255, 0.22)' })
       regions.on('region-created', (region: O3D) => { for (const other of regions.getRegions()) if (other !== region) other.remove(); setStretch({ start: region.start, end: region.end }) })
       regions.on('region-updated', (region: O3D) => setStretch({ start: region.start, end: region.end }))
       surfer.current = made
     }).catch(error => setBusy(addonProblem(error)))
     return () => { gone = true; surfer.current?.destroy(); surfer.current = null; setStretch(null) }
-  }, [wave, url]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [wave, pitches, url]) // eslint-disable-line react-hooks/exhaustive-deps
   const saveStretch = () => {
     const sound = surfer.current?.getDecodedData() as AudioBuffer | undefined
     if (!sound || !stretch) return
@@ -1179,6 +1181,7 @@ function Recording({ file }: { file: File }) {
             <button className="soft" onClick={saveStretch}>Keep as a sound file</button>
             <button className="primary" onClick={() => sendQuote({ text: `${clock(stretch.start)} – ${clock(stretch.end)}`, source: title, book: file.name, place: `t=${Math.floor(stretch.start)}` })}>Into notes</button>
           </div> : <p className="menu-note">Drag across the waveform to mark a stretch.</p>}
+          <label className="wave-pitches"><input type="checkbox" checked={pitches} onChange={e => setPitches(e.target.checked)} /> Its pitches as colours</label>
         </div>}
         {chapters.length > 0 && <ol className="media-chapters">
           {chapters.map((c, i) => <li key={i}><button onClick={() => { if (player.current) { player.current.currentTime = c.from; void player.current.play() } }}><span>{c.title}</span><span>{clock(c.from)}</span></button></li>)}

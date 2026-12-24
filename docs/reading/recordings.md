@@ -28,6 +28,8 @@ Under **Repeat, sleep and more**:
 
 Click **Waveform**, then drag across it. You can then **Play it**, **Keep as a sound file** (a WAV) or put its times **Into notes**.
 
+Tick **Its pitches as colours** to see a spectrogram under it: time from left to right, low sounds at the bottom and high ones at the top, brighter where they are louder. It shows birdsong, vowels, a hum or a beep in the background.
+
 ### Convert and cut
 
 **Convert and cut** makes another file from the recording, on your device:
