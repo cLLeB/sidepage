@@ -41,3 +41,7 @@ Get reminders in Google Calendar, Outlook or Apple Calendar.
 You get a daily reminder to read each planned book until its finish day, the finish day itself, and a short review session on each of the coming days when flashcards are due.
 
 The calendar file is a snapshot. When your plans change, make a new one.
+
+## Your timetable
+
+Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Timetable**. Click **Add a lesson**, or an empty hour of the week, and give its name, room, day and times. A lesson of the same name takes the same colour; click one to change or remove it. **Save to print** saves the week as a picture for an A4 sheet. **Into my calendar** saves a file for Google Calendar, Outlook or Apple's: every lesson, each week until the day you choose, with a reminder ten minutes before.
