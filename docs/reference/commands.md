@@ -101,6 +101,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | Tables of a PDF into Excel | Every table of the PDF in a workbook |
 | Contents of a PDF | The chapters beside the pages, found, mended or typed |
 | Take out empty pages | The empty backs in a scan |
+| A picture as a wall poster | A picture over several sheets of paper, to glue into one |
 | Record the screen | The screen, a window or a tab, with your voice (computers) |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |

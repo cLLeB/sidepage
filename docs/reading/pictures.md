@@ -75,6 +75,10 @@ Under **Keep**, click **Put your mark on pictures**, choose them, and write your
 
 To keep a whole page, a chat or a receipt as one picture, scroll and take screenshots that overlap a little. Then, under **Keep**, click **Join screenshots into a long one** and choose them. Sidepage finds where they meet, and keeps the bars that stay on the screen only once. If two have nothing in common, it says so and puts one under the other; tap a picture to move it earlier.
 
+## Print a picture as a poster
+
+Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **A picture as a wall poster**. Choose a picture and how many **Sheets across** it should be: the size it makes is shown in centimetres. **Save the sheets** makes a PDF with a page for each. Print it at its own size (100%), cut along the small marks in the margins, and glue each sheet over the strip of the one before (A1, A2, then B1…).
+
 ## Make a passport or ID photo
 
 1. Under **Keep**, click **Passport or ID photo** and choose a photo taken from the front, in even light.

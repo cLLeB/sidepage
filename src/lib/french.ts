@@ -489,6 +489,20 @@ export const FRENCH: Record<string, string> = {
   'Musical key': 'Tonalité',
   'An octave higher': 'Une octave plus haut',
   'An octave lower': 'Une octave plus bas',
+  // ── A picture as a poster ──
+  'A picture as a wall poster': 'Une image en affiche murale',
+  'Large, over several sheets of A4 or A3, to print, cut and glue into one': 'En grand, sur plusieurs feuilles A4 ou A3, à imprimer, découper et coller',
+  'Printed over several sheets that overlap a little, to cut and glue into one.': 'Imprimée sur plusieurs feuilles qui se recouvrent un peu, à découper et à coller.',
+  'Another picture': 'Une autre image',
+  'Save the sheets': 'Enregistrer les feuilles',
+  'Sheets across': 'Feuilles en largeur',
+  'The sheets': 'Les feuilles',
+  'Whichever saves paper': 'Au plus économe',
+  'Upright': 'En hauteur',
+  'On their side': 'En largeur',
+  'They overlap by': 'Recouvrement',
+  'Nothing': 'Aucun',
+  'This picture is small for this size: it will look blocky from near.': 'Cette image est petite pour cette taille : elle paraîtra pixelisée de près.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3148,6 +3162,8 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^(\d+) × (\d+) cm, on (\d+) sheets?$/, (_, w, h, n) => `${w} × ${h} cm, sur ${n} feuille${Number(n) > 1 ? 's' : ''}`],
+  [/^Saved (\d+) sheets?\. Print them at their own size \(100%\), cut along the marks and glue\.$/, (_, n) => `${n} feuille${Number(n) > 1 ? 's' : ''} : imprimez à taille réelle (100 %), découpez le long des repères et collez.`],
   [/^(\d+) half steps? (higher|lower)$/, (_, n, way) => `${n} demi-ton${Number(n) > 1 ? 's' : ''} plus ${way === 'higher' ? 'haut' : 'bas'}`],
   [/^Saved (\d+) tables? in a spreadsheet, a sheet for each\.$/, (_, n) => `${n} ${Number(n) > 1 ? 'tableaux enregistrés' : 'tableau enregistré'} dans un classeur, une feuille pour chacun.`],
   [/^([\d.,\s\u202f\u00a0]+) headings? found\. Look them over before you save\.$/, 'Titres trouvés : $1. Relisez-les avant d’enregistrer.'],
