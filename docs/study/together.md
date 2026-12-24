@@ -29,3 +29,7 @@ Write a few words under **Messages** and click **Send**: everyone in the room se
 ## Privacy
 
 The devices find each other through public relays, then talk straight to one another, encrypted with the room's code. Nothing goes through a server of Sidepage's, and nothing is kept once you click **Leave**. Only people with the code can join.
+
+## Pick a name or make groups
+
+Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Pick a name, make groups**. Type or paste the names, one on each line. **Pick a name** draws one, each as likely as any other, and with **Nobody twice** each comes up once before anyone comes up again. **Make groups** shuffles them into groups of so many people, or into so many groups, with nobody left alone; copy them or put them **Into notes**. The names stay on your device.

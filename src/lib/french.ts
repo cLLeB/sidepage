@@ -684,6 +684,18 @@ export const FRENCH: Record<string, string> = {
   'Birthday': 'Anniversaire',
   'Note': 'Note',
   'No names, phones or emails were found in these columns.': 'Aucun nom, téléphone ou e-mail trouvé dans ces colonnes.',
+  // ── Names picked and groups ──
+  'Pick a name, make groups': 'Tirer un nom, former des groupes',
+  'Someone drawn fairly from a list, or the list made into groups, for a class or a game': 'Quelqu’un tiré au sort dans une liste, ou la liste répartie en groupes, pour une classe ou un jeu',
+  'One name on each line. They stay on this device.': 'Un nom par ligne. Ils restent sur cet appareil.',
+  'Pick a name': 'Tirer un nom',
+  'Make groups': 'Former des groupes',
+  'Groups': 'Groupes',
+  'Of so many people': 'De tant de personnes',
+  'So many groups': 'Tant de groupes',
+  'Nobody twice': 'Personne deux fois',
+  'In your notes.': 'Dans vos notes.',
+  'Everyone has been picked. The next one begins again.': 'Tout le monde a été tiré. Le prochain recommence.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3343,6 +3355,8 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^(\d+) of (\d+) left$/, '$1 sur $2 restants'],
+  [/^(\d+) in the list$/, '$1 dans la liste'],
   [/^([\d.,\s\u202f\u00a0]+) (?:person|people) in it\.$/, 'Personnes dans la liste : $1.'],
   [/^Saved ([\d.,\s\u202f\u00a0]+) contacts?\. Open the file on your phone to add them all\.$/, 'Contacts enregistrés : $1. Ouvrez le fichier sur votre téléphone pour les ajouter tous.'],
   [/^([\d.,\s\u202f\u00a0]+) faces? found\. Tap one to show it, or tap anywhere to hide what is there\.$/, 'Visages trouvés : $1. Touchez-en un pour le montrer, ou touchez n’importe où pour cacher ce qui s’y trouve.'],

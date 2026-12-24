@@ -326,6 +326,9 @@ button.foot-item:hover { background: var(--fill-hover); color: var(--text); }
 /* A photo whose faces are hidden (notes/HideFaces.tsx): each tap shows or hides one. */
 .faces-view { max-height: 52dvh; cursor: pointer; }
 .contact-parts { max-height: 44dvh; overflow: auto; padding: 1px; } .contact-parts label { flex: 0 1 calc(33.3% - 8px); min-width: 150px; }
+/* A name drawn, and groups made (notes/PickNames.tsx). */
+.picked-name { margin: 0; padding: 22px 12px; border-radius: 14px; background: var(--hover); font-size: 34px; font-weight: 650; line-height: 1.2; text-align: center; overflow-wrap: anywhere; } .picked-name[data-turning] { color: var(--muted); }
+.made-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; max-height: 34dvh; overflow: auto; } .made-groups > div { padding: 10px 12px; border-radius: 10px; background: var(--hover); font-size: 13.5px; } .made-groups ul { margin: 4px 0 0; padding: 0; list-style: none; }
 /* ── Tools that work on files picked in them (notes/ToolSheet.tsx) ── */
 .palette.tool-sheet { grid-template-columns: minmax(0, 1fr); } .tool-sheet > .study-sheet-head, .tool-sheet > .menu-note { margin: 0; padding: 0; max-width: none; }
 .tool-sheet .shrink-go { flex-wrap: wrap; } .tool-sheet .shrink-go button { white-space: nowrap; }
