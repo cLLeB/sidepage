@@ -13,3 +13,7 @@ Tests, puzzles, paper, calendars, certificates and invoices, made on your device
 ## A test
 
 **A test to print** makes a test from your flashcards of a book, or from questions typed or pasted in, one on each line: `Capital of Ghana = Accra`. A list copied from Quizlet or a spreadsheet works too. It can be a choice of four (the wrong ones come from the other answers), written answers with lines as long as they need, or two columns to match. Make up to six versions, each in its own order, for a class that sits close together; the answers to each are at the end.
+
+## A word search
+
+**Word search** hides your words in a square of letters: across and down, slanting, or backwards too. The second page shows where they are. Words in any writing can be used, and those of two words are written together.

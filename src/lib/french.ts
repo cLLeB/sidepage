@@ -770,6 +770,17 @@ export const FRENCH: Record<string, string> = {
   'With the answers at the end': 'Avec les réponses à la fin',
   'Test': 'Contrôle',
   'Answers': 'Réponses',
+  // ── Word search ──
+  'Word search': 'Mots mêlés',
+  'Your words hidden in a square of letters, to print, with where they are': 'Vos mots cachés dans une grille de lettres, à imprimer, avec la solution',
+  'Your words hidden in a square of letters, to print.': 'Vos mots cachés dans une grille de lettres, à imprimer.',
+  'Hide them again': 'Les cacher à nouveau',
+  'Words, one on each line': 'Mots, un par ligne',
+  'How they are hidden': 'Comment ils sont cachés',
+  'Across and down': 'En travers et vers le bas',
+  'Slanting too': 'En diagonale aussi',
+  'Backwards too': 'À l’envers aussi',
+  'Saved, with where the words are on the second page.': 'Enregistré, avec la solution sur la deuxième page.',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3429,6 +3440,7 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^No room was found for: (.+)$/, 'Pas de place trouvée pour : $1'],
   [/^(\d[\d,.\s\u202f]*) questions?$/, '$1 questions'],
   [/^Not read as a day: (.+)$/, 'Pas lu comme un jour : $1'],
   [/^Drawing page (\d+) of (\d+)…$/, 'Dessin de la page $1 sur $2…'],
