@@ -75,6 +75,10 @@ New episodes appear with your other feeds. Click **Listen** to play an episode i
 
 Under **Keep**, click **Join recordings** and choose two or more. Put them in order with the arrows and click **Join**: sound becomes one MP3, videos one MP4 (up to 1280 pixels, in the shape of the first). Voice notes, lectures in parts and clips from different phones all work. It is done on your device, so long videos take a while.
 
+## Metronome
+
+Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Metronome**. Set the speed with the slider or **−** and **+**, or tap along with **Tap the beat** (or <kbd>T</kbd>). <kbd>Space</kbd> starts and stops it. Choose the **Beats in a bar**, and **Each beat in** halves, thirds or quarters to hear what falls between.
+
 ## Record the screen
 
 On a computer, press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Record the screen**. Leave **With my voice** ticked to explain as you go, click **Record**, and pick the screen, a window or a browser tab. On Windows, a bar saying **sidepage is sharing your screen** stays up while it films, and stops it too. A small clock shows while it records; click **Stop** when you are done, then **Save** it or **Open it here** to cut it, add notes or make it smaller. It never leaves your device.

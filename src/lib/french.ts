@@ -548,6 +548,16 @@ export const FRENCH: Record<string, string> = {
   'The file ends before that.': 'Le fichier finit avant.',
   'Bytes are written in pairs, such as 4D 5A.': 'Les octets s’écrivent par paires, comme 4D 5A.',
   'Not found.': 'Introuvable.',
+  // ── The metronome ──
+  'A steady beat to practise with, set by the slider or by tapping along': 'Un battement régulier pour s’exercer, réglé au curseur ou en tapant la mesure',
+  'Tap the beat': 'Taper la mesure',
+  'Beats in a bar': 'Temps par mesure',
+  'Each beat in': 'Chaque temps en',
+  'One': 'Un',
+  'Halves': 'Deux',
+  'Thirds': 'Trois',
+  'Quarters': 'Quatre',
+  'The first beat stands out': 'Le premier temps ressort',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',

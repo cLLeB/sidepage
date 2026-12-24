@@ -105,6 +105,7 @@ Every command can be run from **Go to…**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (
 | The colours of a picture | The few colours it is made of, to copy or save |
 | List the files of a folder | A spreadsheet of every file in it |
 | Labels, badges and cards | A sheet of labels, from a list or all the same |
+| Metronome | A steady beat to practise with |
 | Record the screen | The screen, a window or a tab, with your voice (computers) |
 | Pack files into a zip | Several files into one zip |
 | Convert pictures to JPEG, Convert pictures to PNG | Many pictures at once |
