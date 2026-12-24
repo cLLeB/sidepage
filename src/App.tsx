@@ -159,6 +159,7 @@ const TOOL_SHEETS = {
   'poster': lazy(() => import('./notes/Poster')),
   'palette': lazy(() => import('./notes/PaletteSheet')),
   'folder-list': lazy(() => import('./notes/FolderList')),
+  'labels': lazy(() => import('./notes/Labels')),
   'join-pdfs': lazy(() => import('./notes/JoinPdfs')),
 } satisfies Record<string, React.LazyExoticComponent<React.ComponentType<{ onClose(): void }>>>
 type ToolSheetName = keyof typeof TOOL_SHEETS
@@ -1352,6 +1353,7 @@ export default function App() {
     { id: 'rename-files', verb: 'keep', name: 'Rename many files', does: 'Numbered, dated by the day a photo was taken, or with some words replaced: copies under their new names', icon: PencilLine, fresh: true, run: () => setToolSheet('rename-files') },
     { id: 'data-convert', verb: 'keep', name: 'Convert a data file', does: 'JSON, YAML, TOML, XML, CSV and Excel, one into another: open it, then ⋯, Convert to…', icon: ArrowLeftRight, kinds: ['json', 'yaml', 'yml', 'toml', 'xml', 'jsonl', ...TABLES], fresh: true, run: () => pickAndOpen('Data', ['json', 'yaml', 'yml', 'toml', 'xml', 'jsonl', ...TABLES])() },
     { id: 'mail-merge', verb: 'keep', name: 'Letters from a list', does: 'Mail merge: a Word letter filled in for everyone on a spreadsheet, each in a file of its own', icon: Mails, fresh: true, run: () => setToolSheet('mail-merge') },
+    { id: 'labels', verb: 'keep', name: 'Labels, badges and cards', does: 'Sticky labels, name badges or cards on the sheets sold for them, filled in from a list or all the same', icon: Tags, fresh: true, run: () => setToolSheet('labels') },
     { id: 'zip', verb: 'keep', name: 'Pack files into a zip or 7z', does: 'Pick files; they are packed together into one zip or 7z to send or keep, locked with a password if you like', icon: ArchiveIcon, fresh: true,
       run: () => setPacking(true) },
     { id: 'pictures-jpeg', verb: 'keep', name: 'Convert pictures to JPEG', does: 'Many at once: iPhone photos (HEIC), camera RAW, Photoshop, TIFF, PNG and more', icon: ImageIcon, fresh: true,

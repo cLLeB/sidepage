@@ -518,6 +518,24 @@ export const FRENCH: Record<string, string> = {
   'A spreadsheet of every file in it: its name, kind, size and when it was last changed': 'Un tableur de tous ses fichiers : nom, type, taille et dernière modification',
   'A spreadsheet of every file in it and in its folders: its name, kind, size and when it was last changed.': 'Un tableur de tous ses fichiers et de ceux de ses dossiers : nom, type, taille et dernière modification.',
   'There are no files in this folder.': 'Il n’y a aucun fichier dans ce dossier.',
+  // ── Labels ──
+  'Labels, badges and cards': 'Étiquettes, badges et cartes',
+  'Sticky labels, name badges or cards on the sheets sold for them, filled in from a list or all the same': 'Étiquettes autocollantes, badges ou cartes sur les planches du commerce, remplis à partir d’une liste ou tous identiques',
+  'Addresses, name badges, jars, books: a sheet to print, from a list or the same on every one.': 'Adresses, badges, bocaux, livres : une planche à imprimer, à partir d’une liste ou identique partout.',
+  'Fill in from a list': 'Remplir avec une liste',
+  'What each label says': 'Ce que dit chaque étiquette',
+  'Labels': 'Étiquettes',
+  'Another size': 'Une autre taille',
+  'Labels across': 'En largeur',
+  'Labels down': 'En hauteur ',
+  'Width (mm)': 'Largeur (mm)',
+  'Height (mm)': 'Hauteur (mm)',
+  'Labels of this size do not fit on an A4 sheet.': 'Des étiquettes de cette taille ne tiennent pas sur une feuille A4.',
+  'Size of the letters': 'Taille des lettres',
+  'Already used on the first sheet': 'Déjà utilisées sur la première feuille',
+  'First line in bold': 'Première ligne en gras',
+  'With lines to cut along': 'Avec des lignes de découpe',
+  'Cards to cut out · 85 × 54 mm': 'Cartes à découper · 85 × 54 mm',
   // ── The screen recorded ──
   'Record the screen': 'Enregistrer l’écran',
   'The screen, a window or a tab, with your voice if you like, to show someone how or to keep a lesson': 'L’écran, une fenêtre ou un onglet, avec votre voix si vous voulez, pour montrer comment faire ou garder un cours',
@@ -3177,6 +3195,9 @@ const COLOURS: Record<string, string> = { Red: 'rouge', Orange: 'orange', Green:
 const KINDS_FR: Record<string, string> = { 'a PDF': 'un PDF', 'an e-book': 'un livre numérique', 'a comic': 'une BD', 'a document': 'un document', 'a slide deck': 'une présentation', 'a map': 'une carte', 'a recording': 'un enregistrement', 'a spreadsheet': 'un tableur', 'a web page': 'une page web' }
 const UNITS: Record<string, string> = { file: 'fichier', row: 'ligne', line: 'ligne', field: 'champ', item: 'élément', page: 'page', track: 'piste', layer: 'calque', table: 'table', contact: 'contact', event: 'événement', reference: 'référence', word: 'mot', character: 'caractère', task: 'tâche' }
 export const FRENCH_PATTERNS: [RegExp, string | ((...parts: string[]) => string)][] = [
+  [/^([\d.,\s\u202f\u00a0]+) labels?, on ([\d.,\s\u202f\u00a0]+) sheets?$/, 'Étiquettes : $1, feuilles : $2'],
+  [/^Drawing sheet (\d+) of (\d+)…$/, 'Dessin de la feuille $1 sur $2…'],
+  [/^Saved ([\d.,\s\u202f\u00a0]+) sheets?\. Print them at their own size \(100%\), and try one on plain paper first\.$/, 'Feuilles enregistrées : $1. Imprimez à taille réelle (100 %), et essayez d’abord sur papier ordinaire.'],
   [/^Saved a list of ([\d.,\s\u202f\u00a0]+) files?\.( Only the first 5,000 are in it\.)?$/, (_, n, cut) => `Liste enregistrée : ${n} fichier${n === '1' ? '' : 's'}.${cut ? ' Seuls les 5 000 premiers y sont.' : ''}`],
   [/^(\d+)% of the picture$/, '$1 % de l’image'],
   [/^(\d+) × (\d+) cm, on (\d+) sheets?$/, (_, w, h, n) => `${w} × ${h} cm, sur ${n} feuille${Number(n) > 1 ? 's' : ''}`],

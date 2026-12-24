@@ -79,6 +79,14 @@ When data becomes a table, the first list in it makes the rows, and what lies de
 
 Each person's letter is a Word document of its own, together in a zip. A name the list does not have is pointed out before you save. The letters are made on your device.
 
+## Labels, name badges and cards
+
+1. Press <kbd>Ctrl</kbd> <kbd>K</kbd> and choose **Labels, badges and cards**.
+2. Type what each label says. For addresses or names, click **Fill in from a list** and choose a spreadsheet whose first row names its columns; a click on a column's name puts it in. A line whose columns are empty is left out.
+3. Choose the **Labels** you have: the Avery number is on their box, and other brands print it too. **Another size** takes any grid.
+4. If some of the first sheet is gone, say how many under **Already used on the first sheet**.
+5. Click **Save the sheets**, and print the PDF at its own size (100%).
+
 ## Related
 
 - [Edit and save files](/reading/edit-files)
